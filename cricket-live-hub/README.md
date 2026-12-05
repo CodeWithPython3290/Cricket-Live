@@ -25,6 +25,16 @@ A cartoon cricket game. It runs without an internet connection: its 3D engine (t
 | | Batting | Bowling |
 |---|---|---|
 | Keys | `Space` / click to swing · hold `←` `→` to aim · hold `↑` to loft · hold `↓` to defend | `A` `D` line · `W` `S` length · `Q` fast/spin · `F` bowl |
+| Footwork (hold while batting) | `B` back foot (for short balls) · `R` front foot (for full balls) · `S` step down the pitch (great against spin) | |
+| Reviews | click **DRS** or press `D` when a decision goes against you | same |
+
+**Umpire, DRS and no-balls:**
+- **The umpire:** decides LBWs and catches behind the wicket, and gets about 85% of them right.
+- **Reviewing a decision:** each side has two reviews per innings, and keeps a review if it succeeds.
+- **Caught-behind reviews:** these show a slow-motion close-up with an UltraEdge trace. A spike means the ball touched the bat, so it's out.
+- **LBW reviews:** these show ball tracking. Pitching outside leg, or hitting the pad outside the line, is not out. Then the projected path decides it: hitting the stumps is out, just clipping the bails is umpire's call (the decision stands), and missing is not out.
+- **No-balls:** about 4% of deliveries. A no-ball adds a run, the ball doesn't count, and the next ball is a free hit. Nobody is out off a no-ball or a free hit.
+- **Online matches:** the umpire's decision is final; DRS is only in matches against the computer and in season mode.
 
 ### IPL season mode
 
