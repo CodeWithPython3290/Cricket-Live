@@ -88,6 +88,13 @@
   .vs-mid { font-weight: 900; color: var(--muted); }
   .msg-title { font-size: 26px; font-weight: 900; letter-spacing: -.02em; margin-bottom: 6px; }
   .msg-body { font-size: 15px; line-height: 1.6; color: #334155; }
+  /* ---------- how to play ---------- */
+  .help .label { margin-top: 16px; }
+  .hk { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: center; padding: 6px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px; color: var(--muted); }
+  .hk span { color: var(--ink); }
+  .help kbd { background: #f1f5f9; color: var(--ink); border-color: #cbd5e1; margin-right: 3px; }
+  .help p { margin: 14px 0 0; line-height: 1.6; }
+
   /* ---------- IPL season ---------- */
   .card.wide { width: min(720px, 100%); }
   .ptable { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -198,18 +205,42 @@
   #drsBtn i { position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: #fbbf24; transform-origin: left; }
   #drsBtn.ticking i { animation: drsTime 6s linear forwards; }
   @keyframes drsTime { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-  #review { position: fixed; top: 76px; left: 16px; z-index: 12; width: 400px; max-width: calc(100% - 32px); padding: 14px 16px 16px;
-    border-radius: 16px; background: rgba(10,20,51,.92); color: #fff; box-shadow: 0 16px 40px rgba(0,0,0,.4); }
-  .rv-head { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; margin-bottom: 10px; }
-  .rv-badge { background: #fbbf24; color: #0a1433; border-radius: 6px; padding: 2px 8px; font-weight: 900; font-size: 13px; letter-spacing: .08em; }
-  #rvWave { display: block; width: 100%; height: 96px; border-radius: 10px; background: #020617; }
-  #rvWave.hidden { display: none; }
-  .rv-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 2px; border-bottom: 1px solid rgba(255,255,255,.1); font-weight: 700; }
-  .rv-row span { opacity: .7; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
-  .rv-pill { padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 900; letter-spacing: .04em; }
+  /* DRS, styled like the TV graphic: a dimmed "replay" frame, a broadcast card and a big verdict banner */
+  #rvShade { position: fixed; inset: 0; z-index: 11; pointer-events: none;
+    background: radial-gradient(ellipse at center, rgba(2,6,23,0) 45%, rgba(2,6,23,.65) 100%); }
+  #rvShade::before { content: "▶ REPLAY · DRS"; position: absolute; top: 18px; left: 18px; padding: 6px 12px; border-radius: 6px;
+    background: #dc2626; color: #fff; font: 900 13px Inter, sans-serif; letter-spacing: .14em; }
+  #rvShade::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px); }
+  #rvIntro { position: fixed; left: 0; right: 0; top: 42%; z-index: 13; pointer-events: none; text-align: center; color: #fff;
+    background: linear-gradient(90deg, transparent, #4c1d95 18%, #6d28d9 50%, #4c1d95 82%, transparent); padding: 18px 0;
+    font: 900 44px Inter, sans-serif; letter-spacing: .3em; opacity: 0; }
+  #rvIntro small { display: block; font-size: 14px; letter-spacing: .2em; opacity: .8; }
+  #rvIntro.show { animation: rvSweep 1.2s ease forwards; }
+  @keyframes rvSweep { 0% { opacity: 0; transform: scaleX(.2); } 20% { opacity: 1; transform: scaleX(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: scaleX(1.05); } }
+  #review { position: fixed; top: 70px; right: 16px; z-index: 12; width: 380px; max-width: calc(100% - 32px); overflow: hidden;
+    border-radius: 16px; background: rgba(10,20,51,.94); color: #fff; box-shadow: 0 18px 50px rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.1); }
+  .rv-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; font-weight: 800; font-size: 15px;
+    background: linear-gradient(90deg, #4c1d95, #6d28d9); }
+  .rv-badge { background: #fbbf24; color: #0a1433; border-radius: 6px; padding: 2px 8px; font-weight: 900; font-size: 12px; letter-spacing: .1em; }
+  .rv-pips { margin-left: auto; display: flex; gap: 4px; } .rv-pips i { width: 9px; height: 9px; border-radius: 50%; background: #fbbf24; }
+  .rv-pips i.used { background: rgba(255,255,255,.25); }
+  .rv-sub { padding: 10px 16px 0; font-size: 12px; font-weight: 800; letter-spacing: .14em; opacity: .65; text-transform: uppercase; }
+  #rvWave { display: block; width: calc(100% - 32px); margin: 8px 16px 0; height: 110px; border-radius: 10px; background: #020617; }
+  #rvRows { padding: 6px 16px 14px; }
+  .rv-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 2px; border-bottom: 1px solid rgba(255,255,255,.08);
+    font-weight: 700; animation: rvIn .35s ease both; }
+  .rv-row:last-child { border: 0; }
+  @keyframes rvIn { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+  .rv-row span { opacity: .7; font-size: 12.5px; letter-spacing: .1em; text-transform: uppercase; }
+  .rv-pill { padding: 5px 12px; border-radius: 8px; font-size: 13px; font-weight: 900; letter-spacing: .05em; }
   .rv-pill.ok { background: #16a34a; } .rv-pill.no { background: #dc2626; } .rv-pill.uc { background: #f59e0b; color: #1f2937; }
-  #rvVerdict { margin-top: 12px; text-align: center; font-size: 28px; font-weight: 900; letter-spacing: -.01em; min-height: 34px; }
-  #rvVerdict small { display: block; font-size: 13px; font-weight: 700; opacity: .75; letter-spacing: 0; }
+  .rv-pill.wait { background: rgba(255,255,255,.12); color: rgba(255,255,255,.6); }
+  #rvVerdict { position: fixed; left: 50%; top: 40%; z-index: 13; transform: translate(-50%, -50%); text-align: center; pointer-events: none;
+    padding: 18px 46px; border-radius: 18px; color: #fff; font: 900 64px Inter, sans-serif; letter-spacing: -.01em; box-shadow: 0 20px 60px rgba(0,0,0,.45); }
+  #rvVerdict small { display: block; margin-top: 4px; font-size: 16px; font-weight: 800; letter-spacing: .06em; opacity: .9; }
+  #rvVerdict.out { background: linear-gradient(135deg, #b91c1c, #ef4444); } #rvVerdict.notout { background: linear-gradient(135deg, #15803d, #22c55e); }
+  #rvVerdict.uc { background: linear-gradient(135deg, #b45309, #f59e0b); }
+  #rvVerdict.show { animation: pop 2.6s ease forwards; }
 </style>
 </head>
 <body>
@@ -228,12 +259,15 @@
   </div>
   <div id="topR"><div id="fhChip" class="hidden">FREE HIT</div><div id="wx"></div><div id="speed"></div><button id="menuBtn" class="icon-btn" title="Menu">☰</button></div>
   <button id="drsBtn" class="hidden"><b>📺 DRS</b> Review the decision <small id="drsLeft"></small><i></i></button>
+  <div id="rvShade" class="hidden"></div>
+  <div id="rvIntro">DRS<small>DECISION REVIEW SYSTEM</small></div>
   <div id="review" class="hidden">
-    <div class="rv-head"><span class="rv-badge">DRS</span><span id="rvTitle"></span></div>
-    <canvas id="rvWave" width="400" height="96"></canvas>
+    <div class="rv-head"><span class="rv-badge">DRS</span><span id="rvTitle"></span><span class="rv-pips" id="rvPips"></span></div>
+    <div class="rv-sub" id="rvSub"></div>
+    <canvas id="rvWave" width="400" height="110"></canvas>
     <div id="rvRows"></div>
-    <div id="rvVerdict"></div>
   </div>
+  <div id="rvVerdict" class="hidden"></div>
   <div id="status" class="hidden"></div>
   <div id="flash"></div>
   <div id="timing"></div>
@@ -251,6 +285,7 @@
       <button class="big" data-go="season"><span class="ic">🏆</span><span>Play an IPL season<small>Sign in, pick your team and go for the title · saved as you play</small></span></button>
       <button class="big" data-go="online"><span class="ic">🌐</span><span>Play online<small>Sign in and play a friend on another computer</small></span></button>
     </div>
+    <div class="center"><button class="link" data-go="help">📖 How to play</button></div>
     <div id="homeUser" class="muted small center"></div>
   </div>
 
@@ -264,6 +299,34 @@
     </div>
     <div class="label">Difficulty</div><div class="chips" id="diffChips"></div>
     <button class="primary" id="setupStart">Start match</button>
+  </div>
+
+  <div class="card wide hidden" id="scrHelp">
+    <div class="head"><button class="back" data-back="scrHome">←</button><h2>How to play</h2></div>
+    <div class="help">
+      <div class="label">Batting</div>
+      <div class="hk"><kbd>Space</kbd> or click<span>Swing. Time it as the ball arrives: early sends it to the leg side, late to the off side</span></div>
+      <div class="hk"><kbd>←</kbd><kbd>→</kbd> hold<span>Aim the shot</span></div>
+      <div class="hk"><kbd>↑</kbd> hold<span>Hit it in the air (loft)</span></div>
+      <div class="hk"><kbd>↓</kbd> hold<span>Defend</span></div>
+      <div class="label">Footwork (hold while the ball comes in)</div>
+      <div class="hk"><kbd>B</kbd> hold<span>Back foot: step back and stand tall. Best against short balls</span></div>
+      <div class="hk"><kbd>F</kbd> hold<span>Front foot: step forward to the pitch of it. Best against full balls</span></div>
+      <div class="hk"><kbd>S</kbd> hold<span>Step down: two skips down the pitch. Great against spin, risky against a short ball</span></div>
+      <div class="hk"><kbd>L</kbd><kbd>R</kbd> hold<span>Move across the crease, left (towards the leg side) or right (towards the off side)</span></div>
+      <div class="label">Bowling</div>
+      <div class="hk"><kbd>A</kbd><kbd>D</kbd><span>Line: move the target left and right</span></div>
+      <div class="hk"><kbd>W</kbd><kbd>S</kbd><span>Length: fuller or shorter (a yorker is the fullest, and the hardest to land)</span></div>
+      <div class="hk"><kbd>Q</kbd><span>Switch between pace and spin</span></div>
+      <div class="hk"><kbd>F</kbd><span>Bowl</span></div>
+      <div class="label">Umpire and DRS</div>
+      <div class="hk"><kbd>D</kbd> or the DRS button<span>Review an LBW or caught-behind decision that went against you. Two reviews per innings</span></div>
+      <p class="muted small">The umpire gets about 85% of LBWs and catches behind right. A review of an edge shows UltraEdge (a spike means
+        the ball touched the bat: out). An LBW review shows ball tracking: pitching outside leg or hitting the pad outside the line is
+        not out; then hitting the stumps is out, just clipping the bails is umpire's call (the decision stands), and missing is not out.
+        About 1 ball in 25 is a no-ball: one extra run, the ball is bowled again, and the next ball is a free hit. Nobody can be out
+        off a no-ball or a free hit.</p>
+    </div>
   </div>
 
   <div class="card hidden" id="scrSeasonNew">
@@ -1449,7 +1512,7 @@
   const oversStr = (b) => `${Math.floor(b / 6)}.${b % 6}`;
 
   // ================================================================ UI helpers
-  const SCREENS = ["scrHome", "scrSetup", "scrSeasonNew", "scrSeason", "scrAuth", "scrLobby", "scrRoom"];
+  const SCREENS = ["scrHome", "scrHelp", "scrSetup", "scrSeasonNew", "scrSeason", "scrAuth", "scrLobby", "scrRoom"];
   function screen(id) { $("screens").classList.toggle("hidden", !id); SCREENS.forEach((s) => $(s).classList.toggle("hidden", s !== id)); }
   function restartAnim(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
   function showFlash(text, color, sub) {
@@ -1566,7 +1629,7 @@
         h = `Waiting for <b>${esc(S.teams[S.inn.bowl].name)}</b> to bowl…`;
       } else if (batKind() === "human") {
         h = `<span class="keys"><kbd>Space</kbd> swing · hold <kbd>←</kbd><kbd>→</kbd> aim · <kbd>↑</kbd> loft · <kbd>↓</kbd> defend · ` +
-          `<kbd>B</kbd> back foot · <kbd>R</kbd> front foot · <kbd>S</kbd> step down</span>`;
+          `<kbd>B</kbd> back · <kbd>F</kbd> front · <kbd>S</kbd> step down · <kbd>L</kbd><kbd>R</kbd> move</span>`;
       } else if (batKind() === "remote" && ph !== "aim") {
         h = `<b>${esc(S.teams[S.inn.bat].name)}</b> is batting…`;
       }
@@ -1685,7 +1748,7 @@
   function resetField() {
     S.del = null; S.swung = false; S.shot = null; S.lift = 0; S.pendingHit = null; S.crossed = false; S.bounced = false; S.frozen = false;
     S.cpuSwing = null; S.hit = null; S.result = null; S.stumpFx = null; S.catchFx = null; S.chaser = null; S.runners = null; S.celebrate = null; S.netResult = null;
-    S.foot = null; S.footK = 0; S.footLocked = false; S.padDone = false; S.padFx = null; S.shuffleX = S.shuffleXk = 0.5; S.shuffleSet = false; S.appeal = null;
+    S.foot = null; S.footFor = null; S.footLocked = false; S.moveX = 0; S.padDone = false; S.padFx = null; S.shuffleX = S.shuffleXk = 0.5; S.shuffleSet = false; S.appeal = null;
     clearReview(); umpireFinger(false);
     ball.visible = false; pitchMarker.visible = false; aimMarker.visible = false;
     batsman.position.set(0.5, 0, BAT_Z); batsman.rotation.y = Math.PI / 2;
@@ -1830,14 +1893,15 @@
     else if (foot === "down") m *= d.L > 7.4 ? 0.6 : d.type === "spin" ? 1.3 : 1.05; // stepping down smothers spin, but not a bouncer
     const early = err < 0, ae = Math.abs(err), W = early ? [0.06, 0.12, 0.2] : [0.035, 0.065, 0.1];
     let q = null;
-    if (Math.abs(d.xH) <= 1.15) { if (ae <= W[0] * m) q = "perfect"; else if (ae <= W[1] * m) q = "good"; else if (ae <= W[2] * m) q = "edge"; }
+    const rel = Object.assign({}, d, { xH: d.xH - (S.moveX || 0) }); // the line as the batter sees it, after moving across
+    if (Math.abs(rel.xH) <= 1.15) { if (ae <= W[0] * m) q = "perfect"; else if (ae <= W[1] * m) q = "good"; else if (ae <= W[2] * m) q = "edge"; }
     if (batKind() === "human") {
       if (t < 0) showTiming("TOO EARLY", "#f87171");
       else showTiming(q === "perfect" ? "PERFECT" : q === "good" ? "GOOD" : early ? "EARLY" : "LATE",
         q === "perfect" ? "#34d399" : q === "good" ? "#a3e635" : "#fbbf24");
     }
-    const raw = shotAngle(intent, d, err);
-    let shot = chooseShot(d, intent, raw);
+    const raw = shotAngle(intent, rel, err);
+    let shot = chooseShot(rel, intent, raw);
     if (foot === "back" && shot === "defend") shot = "backDefend"; else if (foot !== "back" && foot && shot === "backDefend") shot = "defend";
     const a = fitAngle(shot, raw);
     // when the timing is close, start the stroke so the bat meets the ball just as it arrives
@@ -2282,6 +2346,14 @@
   const padZ = (foot) => BAT_Z - ({ back: 0.05, front: 0.6, down: STEP + 0.45 }[foot] || 0.3);
   const arrivalT = (d, foot) => d.T - (foot === "down" ? STEP / d.vz2 : 0);
   const immune = () => !!(S.del && (S.del.nb || S.del.freeHit)); // nobody is out off a no-ball or a free hit
+  // The human batter's held keys: B / F / S footwork (until the shot is played) and L / R to move across the crease
+  // (L = towards the leg side, R = towards the off side, as seen from behind the bowler; up to 45 cm either way).
+  function batterKeys(dt, footwork) {
+    if (batKind() !== "human" || S.footLocked) return;
+    if (footwork) S.foot = keys.KeyB ? "back" : keys.KeyF ? "front" : keys.KeyS ? "down" : null;
+    const dir = (keys.KeyL ? 1 : 0) - (keys.KeyR ? 1 : 0);
+    if (dir) S.moveX = clamp((S.moveX || 0) + dir * 1.1 * dt, -0.45, 0.45);
+  }
 
   // Where the ball pitched, where it hit the pad, and where it was going: the facts an LBW is decided on.
   function lbwTrack(d, t) {
@@ -2323,9 +2395,8 @@
   function hideDrs() { $("drsBtn").classList.add("hidden"); }
   function finishAppeal(out, how) {
     const ap = S.appeal; if (!ap) return;
-    S.appeal = null; hideDrs(); clearReview(); umpireFinger(out);
+    S.appeal = null; hideDrs(); clearReview(!!how); umpireFinger(out); // (after a review, its verdict banner fades out by itself)
     const st = S.inn.batters[S.inn.striker], kind = ap.kind === "lbw" ? "lbw" : "caught";
-    if (how) showFlash(out ? "OUT!" : "NOT OUT", out ? "#ef4444" : "#f1f5f9", how);
     if (out) {
       sfx.wicket(); crowdCheer = 0.8; S.celebrate = { t0: NOW };
       boardEvent("OUT!", ap.kind === "lbw" ? `${st.name} lbw` : `${st.name} c ${fielderName(ap.catcher)}`, "#ef4444");
@@ -2334,105 +2405,122 @@
   }
 
   // ---------------- DRS
+  // Two reviews per side per innings, used up whether or not they succeed. Styled like the TV graphic: a "DRS" sweep,
+  // a dimmed replay frame, a broadcast card with the checks appearing one by one, and a big OUT / NOT OUT banner.
   const REVIEW = { objs: [], hidden: [] };
+  const pips = (left) => [0, 1].map((i) => `<i class="${i < left ? "" : "used"}"></i>`).join("");
   function startReview() {
-    const ap = S.appeal; if (!ap || S.phase !== "appeal" || ap.side === null) return;
+    const ap = S.appeal; if (!ap || S.phase !== "appeal" || ap.side === null || S.inn.drs[ap.side] <= 0) return;
     hideDrs(); ac();
     const d = S.del, lbw = ap.kind === "lbw";
+    S.inn.drs[ap.side]--; // a review is used up either way
     S.phase = "review";
-    S.review = { start: NOW, ap, d, lbw, done: false };
-    $("review").classList.remove("hidden");
-    $("rvTitle").textContent = `${S.teams[ap.side].name} review · ${lbw ? "LBW" : "Caught behind"}`;
-    $("rvRows").innerHTML = ""; $("rvVerdict").innerHTML = "";
+    S.review = { start: NOW, ap, d, lbw, done: false, shown: 0 };
+    $("rvTitle").textContent = `${S.teams[ap.side].key} review · ${lbw ? "LBW" : "Caught behind"}`;
+    $("rvPips").innerHTML = pips(S.inn.drs[ap.side]);
+    $("rvSub").textContent = lbw ? "Ball tracking" : "UltraEdge · bat and ball, frame by frame";
+    $("rvRows").innerHTML = lbw
+      ? ["Pitching", "Impact", "Wickets"].map((k) => pill(k, "checking…", "wait")).join("")
+      : pill("Edge", "checking…", "wait");
     $("rvWave").classList.toggle("hidden", lbw);
-    showToast(`📺 ${S.teams[ap.side].key} have gone upstairs!`);
+    for (const id of ["review", "rvShade"]) $(id).classList.remove("hidden");
+    restartAnim($("rvIntro"), "show");
     if (lbw) buildTracking(d, ap.track);
     else { // the batter frozen at the moment the ball passed the bat, for the close-up
       const sh = S.shot, saved = NOW;
       if (sh && SHOTS[sh.name]) { NOW = sh.start + SHOTS[sh.name].dur * SHOTS[sh.name].contact; S.review.pose = shotPose(sh); NOW = saved; }
       S.review.tc = arrivalT(d, S.foot);
-      S.review.wave = Array.from({ length: 200 }, () => (Math.random() - 0.5) * 0.12);
+      S.review.wave = Array.from({ length: 200 }, () => (Math.random() - 0.5) * 0.1);
     }
   }
-  // the ball's real path (red), its projected path on to the stumps (blue), where it pitched and hit the pad, and the
-  // wicket zone with the bails band. Everyone except the stumps is hidden, as on the TV graphic.
+  // Ball tracking: the wicket-to-wicket band on the pitch, the ball's real path (red) and its projected path on to the
+  // stumps (blue), each with a soft glow, a glowing ball that travels along them, rings where it pitched and where it
+  // hit the pad, and the stumps zone with the bails band. Everyone else is hidden, as on the TV graphic.
   function buildTracking(d, tr) {
+    const keep = (m) => { scene.add(m); REVIEW.objs.push(m); return m; };
+    const basic = (color, opacity = 1) => new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, depthWrite: opacity >= 1, side: THREE.DoubleSide });
     const pts = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => { const p = V(); ballPos(d, lerp(a, b, i / n), p); return p; });
-    const tube = (p, color, opacity) => {
-      const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), 80, 0.055, 8),
-        new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity }));
-      m.geometry.setDrawRange(0, 0); scene.add(m); REVIEW.objs.push(m); return m;
-    };
-    const real = tube(pts(0, tr.t, 60), 0xef4444, 1), proj = tube(pts(tr.t, tr.tS, 30), 0x38bdf8, 0.85);
-    const disc = (p, color, r) => {
-      const m = new THREE.Mesh(new THREE.CircleGeometry(r, 24), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
-      m.rotation.x = -Math.PI / 2; m.position.copy(p).setY(0.03); m.visible = false; scene.add(m); REVIEW.objs.push(m); return m;
-    };
-    const pitchMark = disc(d.B, tr.pitch === "outside leg" ? 0xdc2626 : 0x16a34a, 0.12);
-    const impMark = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 12), new THREE.MeshBasicMaterial({ color: tr.impact === "in line" ? 0x16a34a : 0xdc2626 }));
-    impMark.position.fromArray(tr.imp); impMark.visible = false; scene.add(impMark); REVIEW.objs.push(impMark);
-    const zone = (y0, y1, color, opacity) => {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(2 * 0.114, y1 - y0), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false }));
-      m.position.set(0, (y0 + y1) / 2, 0.02); m.visible = false; scene.add(m); REVIEW.objs.push(m); return m;
-    };
-    const wicket = zone(0, BAIL_LINE, 0x22c55e, 0.25), bails = zone(BAIL_LINE, 0.71, 0xf59e0b, 0.5);
-    const hitMark = new THREE.Mesh(new THREE.CircleGeometry(0.036, 20), new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide }));
-    hitMark.position.fromArray(tr.at).setZ(0.03); hitMark.visible = false; scene.add(hitMark); REVIEW.objs.push(hitMark);
-    Object.assign(S.review, { real, proj, pitchMark, impMark, wicket, bails, hitMark });
-    for (const p of [batsman, nonStriker, bowler, keeper, umpire, ball]) if (p.visible) { p.visible = false; REVIEW.hidden.push(p); }
+    const tube = (p, color, r, opacity) => { const m = keep(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), 80, r, 10), basic(color, opacity))); m.geometry.setDrawRange(0, 0); return m; };
+    const realPts = pts(0, tr.t, 60), projPts = pts(tr.t, tr.tS, 30);
+    const real = [tube(realPts, 0xef4444, 0.045, 1), tube(realPts, 0xf87171, 0.11, 0.25)];
+    const proj = [tube(projPts, 0x38bdf8, 0.045, 1), tube(projPts, 0x7dd3fc, 0.11, 0.25)];
+    const band = keep(new THREE.Mesh(new THREE.PlaneGeometry(2 * 0.114, 20.12), basic(0x38bdf8, 0.16)));
+    band.rotation.x = -Math.PI / 2; band.position.set(0, 0.028, -10.06);
+    const ring = (p, color, rot) => { const m = keep(new THREE.Mesh(new THREE.RingGeometry(0.09, 0.14, 32), basic(color, 0.95))); m.position.copy(p); if (rot) m.rotation.x = -Math.PI / 2; m.visible = false; return m; };
+    const pitchMark = ring(V(d.B.x, 0.032, d.B.z), tr.pitch === "outside leg" ? 0xdc2626 : 0x22c55e, true);
+    const impMark = ring(V().fromArray(tr.imp), tr.impact === "in line" ? 0x22c55e : 0xdc2626, false);
+    const zone = (y0, y1, color, opacity) => { const m = keep(new THREE.Mesh(new THREE.PlaneGeometry(2 * 0.114, y1 - y0), basic(color, opacity))); m.position.set(0, (y0 + y1) / 2, 0.02); return m; };
+    zone(0, BAIL_LINE, 0x22c55e, 0.22); zone(BAIL_LINE, 0.73, 0xf59e0b, 0.55);
+    const hitMark = keep(new THREE.Mesh(new THREE.CircleGeometry(0.036, 24), basic(tr.wickets === "missing" ? 0xdc2626 : tr.wickets === "hitting" ? 0x22c55e : 0xf59e0b)));
+    hitMark.position.fromArray(tr.at).setZ(0.035); hitMark.visible = false;
+    const tball = keep(new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 12), basic(0xffffff)));
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff6b6b, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+    glow.scale.set(0.6, 0.6, 1); tball.add(glow);
+    Object.assign(S.review, { real, proj, pitchMark, impMark, hitMark, tball, glow, realPts, projPts });
+    const nearPitch = fielders.filter((f) => f.position.distanceTo(V(0, 0, -10)) < 22); // (slips and the ring)
+    for (const p of [batsman, nonStriker, bowler, keeper, umpire, ball, ...nearPitch]) if (p.visible) { p.visible = false; REVIEW.hidden.push(p); }
   }
-  function clearReview() {
+  function clearReview(keepBanner) {
+    for (const id of keepBanner ? ["review", "rvShade"] : ["review", "rvShade", "rvVerdict"]) $(id).classList.add("hidden");
     if (!REVIEW.objs.length && !REVIEW.hidden.length && !S.review) return;
     for (const m of REVIEW.objs) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); }
     REVIEW.hidden.forEach((p) => { p.visible = true; });
     REVIEW.objs = []; REVIEW.hidden = []; S.review = null;
-    $("review").classList.add("hidden");
   }
   const pill = (label, value, cls) => `<div class="rv-row"><span>${label}</span><b class="rv-pill ${cls}">${value.toUpperCase()}</b></div>`;
+  const pillCls = (v) => (v === "in line" || v === "hitting" ? "ok" : v === "umpire's call" ? "uc" : v === "outside off" ? "ok" : "no");
   function reviewStep() {
-    const R = S.review, ap = R.ap, t = NOW - R.start;
+    const R = S.review, ap = R.ap, t = NOW - R.start - 0.6; // (after the DRS sweep)
     if (R.lbw) {
-      const tr = ap.track, k1 = clamp(t / 2.2, 0, 1), k2 = clamp((t - 2.2) / 1.0, 0, 1);
-      const reveal = (m, k) => m.geometry.setDrawRange(0, Math.floor(m.geometry.index.count * k / 48) * 48);
+      const tr = ap.track, k1 = clamp(t / 2.0, 0, 1), k2 = clamp((t - 2.0) / 1.1, 0, 1);
+      const reveal = (ms, k) => ms.forEach((m) => m.geometry.setDrawRange(0, Math.floor((m.geometry.index.count * k) / 60) * 60));
       reveal(R.real, k1); reveal(R.proj, k2);
-      R.pitchMark.visible = t > 2.2 * (tr.t > 0 ? R.d.t1 / tr.t : 1); R.impMark.visible = k1 >= 1;
-      R.wicket.visible = R.bails.visible = t > 0.3; R.hitMark.visible = k2 >= 1;
-      if (t > 3.4 && !R.rows) {
-        R.rows = true;
-        $("rvRows").innerHTML = pill("Pitching", tr.pitch, tr.pitch === "outside leg" ? "no" : "ok") +
-          pill("Impact", tr.impact, tr.impact === "in line" ? "ok" : "no") +
-          pill("Wickets", tr.wickets, tr.wickets === "hitting" ? "ok" : tr.wickets === "missing" ? "no" : "uc");
+      // the glowing ball travels the real path, then on along the projection
+      const along = (p, k) => p[Math.min(p.length - 1, Math.floor(k * (p.length - 1)))];
+      R.tball.visible = t > 0; R.tball.position.copy(k2 > 0 ? along(R.projPts, k2) : along(R.realPts, k1));
+      R.glow.material.color.setHex(k2 > 0 ? 0x7dd3fc : 0xff6b6b);
+      R.pitchMark.visible = t > 2.0 * (tr.t > 0 ? R.d.t1 / tr.t : 1); R.impMark.visible = k1 >= 1; R.hitMark.visible = k2 >= 1;
+      R.impMark.lookAt(camera.position);
+      // the three checks, one at a time
+      const rows = [["Pitching", tr.pitch], ["Impact", tr.impact], ["Wickets", tr.wickets]];
+      const due = t > 3.3 ? 3 : t > 2.0 ? 2 : t > 2.0 * (R.d.t1 / tr.t) ? 1 : 0;
+      if (due > R.shown) {
+        R.shown = due;
+        $("rvRows").innerHTML = rows.map(([k, v], i) => (i < due ? pill(k, v, pillCls(v)) : pill(k, "checking…", "wait"))).join("");
       }
     } else { // UltraEdge close-up: the ball creeps past the bat in slow motion while the trace scrolls
       const PRE = 0.05, POST = 0.04, k = clamp(t / 3, 0, 1), tt = lerp(R.tc - PRE, R.tc + POST, k), p = V();
       ballPos(R.d, tt, p);
       if (ap.truth && tt > R.tc) { p.x += (tt - R.tc) * 3; p.y += (tt - R.tc) * 4; } // the faint deflection off the edge
       ball.position.copy(p); ball.visible = true;
-      const g = $("rvWave").getContext("2d"), W = 400, H = 96, cols = Math.floor(k * 200), hitCol = Math.round((PRE / (PRE + POST)) * 200);
+      const g = $("rvWave").getContext("2d"), W = 400, H = 110, cols = Math.floor(k * 200), hitCol = Math.round((PRE / (PRE + POST)) * 200);
       g.fillStyle = "#020617"; g.fillRect(0, 0, W, H);
-      g.strokeStyle = "rgba(255,255,255,.12)"; g.beginPath(); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke();
-      g.strokeStyle = "#38bdf8"; g.lineWidth = 2; g.beginPath();
+      g.strokeStyle = "rgba(56,189,248,.12)"; g.lineWidth = 1;
+      for (let x = 0; x <= W; x += 25) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+      for (let y = 0; y <= H; y += 22) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+      g.fillStyle = "rgba(255,255,255,.5)"; g.font = "800 11px Inter, sans-serif"; g.fillText("ULTRAEDGE", 8, 15);
+      if (cols >= hitCol) { g.fillStyle = "rgba(251,191,36,.16)"; g.fillRect(hitCol * 2 - 6, 0, 12, H); }
+      g.lineWidth = 2; g.beginPath();
       for (let i = 0; i <= cols; i++) {
         const dist = i - hitCol, spike = ap.truth && dist >= 0 && dist < 14 ? Math.sin(dist * 1.9) * Math.exp(-dist / 4) * 0.9 : 0;
         const y = H / 2 - (R.wave[i] + spike) * (H / 2);
         if (i) g.lineTo(i * 2, y); else g.moveTo(0, y);
       }
-      g.stroke();
-      if (cols >= hitCol) { g.strokeStyle = "rgba(251,191,36,.6)"; g.beginPath(); g.moveTo(hitCol * 2, 0); g.lineTo(hitCol * 2, H); g.stroke(); }
-      if (t > 3.3 && !R.rows) { R.rows = true; $("rvRows").innerHTML = pill("UltraEdge", ap.truth ? "spike: bat" : "no spike", ap.truth ? "ok" : "no"); }
+      g.strokeStyle = ap.truth && cols > hitCol ? "#f87171" : "#38bdf8"; g.stroke();
+      if (t > 3.2 && !R.shown) { R.shown = 1; $("rvRows").innerHTML = pill("Edge", ap.truth ? "spike: it hit the bat" : "no spike", ap.truth ? "ok" : "no"); }
     }
     // the verdict: overturned, or the on-field call stands
-    if (t > 4.4 && !R.done) {
+    if (t > 4.2 && !R.done) {
       R.done = true;
       const tr = ap.track, uc = R.lbw && tr.out && tr.wickets === "umpire's call";
       R.final = R.lbw ? (uc ? ap.given : tr.out) : ap.truth;
-      const lost = R.final === ap.given && !uc; // an unsuccessful review is used up
-      if (lost) S.inn.drs[ap.side]--;
       R.how = uc ? "Umpire's call · decision stands" : R.final === ap.given ? "Decision stands" : "Decision overturned!";
-      $("rvVerdict").innerHTML = `${R.final ? "OUT" : "NOT OUT"}<small>${R.how}${lost ? ` · ${S.teams[ap.side].key} lose a review` : ""}</small>`;
-      $("rvVerdict").style.color = R.final ? "#f87171" : "#4ade80";
+      const v = $("rvVerdict"), left = S.inn.drs[ap.side];
+      v.className = uc ? "uc" : R.final ? "out" : "notout";
+      v.innerHTML = `${R.final ? "OUT" : "NOT OUT"}<small>${R.how} · ${S.teams[ap.side].key} have ${left} review${left === 1 ? "" : "s"} left</small>`;
+      restartAnim(v, "show");
     }
-    if (t > 6.6) finishAppeal(R.final, R.how);
+    if (t > 6.4) finishAppeal(R.final, R.how);
   }
 
   // ================================================================ per-frame update
@@ -2453,11 +2541,12 @@
           aimMarker.position.set(S.aim.x, 0.026, -S.aim.L); aimMarker.visible = true;
           if (moved) updateStatus();
         } else if (bowlKind() === "cpu" && NOW >= S.cpuBowlAt) startDelivery(cpuSpec());
+        batterKeys(dt, false);
         break;
       case "runup": {
         const u = (NOW - S.runupStart) / RUNUP, U = bowler.userData;
         bowler.position.set(-0.35, 0, lerp(-26.5, -20.6, Math.min(u, 1)));
-        if (batKind() === "human" && !S.footLocked) S.foot = keys.KeyB ? "back" : keys.KeyR ? "front" : keys.KeyS ? "down" : null; // held footwork
+        batterKeys(dt, true);
         if (u < 0.72) animRun(bowler, NOW * 13, 1);
         else { // delivery stride: front leg braced, bowling arm windmills over the top
           const k = Math.min(1, (u - 0.72) / 0.28);
@@ -2480,21 +2569,23 @@
           break;
         }
         if (S.cpuSwing && NOW >= S.cpuSwing.at) { const c = S.cpuSwing; S.cpuSwing = null; trySwing(c.intent); }
-        if (batKind() === "human" && !S.footLocked) S.foot = keys.KeyB ? "back" : keys.KeyR ? "front" : keys.KeyS ? "down" : null; // held footwork
+        batterKeys(dt, true);
+        const xr = d.xH - (S.moveX || 0); // the ball's line relative to where the batter is standing
         // a ball coming in at the pads: the batter's trigger movement takes them across in front of the stumps
         if (!S.shuffleSet && t > d.T - 0.35) {
           S.shuffleSet = true;
           const p = V(); ballPos(d, d.T, p);
-          if (d.xH > PAD_X[0] && d.xH < PAD_X[1] && p.y < PAD_TOP) S.shuffleX = clamp(d.xH + 0.15, 0.2, 0.5);
+          if (xr > PAD_X[0] && xr < PAD_X[1] && p.y < PAD_TOP) S.shuffleX = clamp(xr + 0.15, 0.2, 0.5);
         }
         // no shot offered: shoulder arms and let it go past
-        if (!S.swung && !S.shot && t > d.T - 0.3 && Math.abs(d.xH) > 0.35 && !S.cpuSwing) startShot("leave", 0, NOW);
+        if (!S.swung && !S.shot && t > d.T - 0.3 && Math.abs(xr) > 0.35 && !S.cpuSwing) startShot("leave", 0, NOW);
         if (S.pendingHit && t >= S.pendingHit.at) { const h = S.pendingHit; S.pendingHit = null; resolve({ kind: "hit", hit: computeHit(h) }); break; }
         // the ball reaching the batter's pads without touching the bat: a possible LBW
         if (!S.padDone && ball.position.z >= padZ(S.foot)) {
           S.padDone = true;
           const b = ball.position;
-          if (!S.pendingHit && b.y < PAD_TOP && b.x > PAD_X[0] && b.x < PAD_X[1]) { padHit(t); break; }
+          const bx = b.x - (S.moveX || 0); // the pads move with the batter
+          if (!S.pendingHit && b.y < PAD_TOP && bx > PAD_X[0] && bx < PAD_X[1]) { padHit(t); break; }
         }
         if (!S.crossed && ball.position.z >= 0) {
           S.crossed = true;
@@ -2632,13 +2723,14 @@
       [0.4, pose({ hx: 0.22, hy: 0.78, hz: -0.4, swing: 0.25, stride: 1, lean: 0.15 })],
       [0.68, pose({ hx: 0.18, hy: 1.15, hz: -0.28, swing: 1.9, stride: 1, lean: 0.05, twist: -0.2 })],
       [1, pose({ hx: 0.1, hy: 1.45, hz: -0.12, swing: 3.1, stride: 1, lean: -0.05, twist: -0.35 })]] },
+    // defence: a long stride with the knees bent and the back straight (no bending over), bat angled down
     defend: { dur: 0.45, contact: 0.6, keys: [
-      [0.3, pose({ hx: 0.12, hy: 0.85, hz: -0.36, swing: -0.9, stride: 0.8, lean: 0.25 })],
-      [0.6, pose({ hx: 0.28, hy: 0.64, hz: -0.38, swing: -0.25, stride: 1, lean: 0.35 })],
-      [1, pose({ hx: 0.28, hy: 0.64, hz: -0.38, swing: -0.25, stride: 1, lean: 0.35 })]] },
-    backDefend: { dur: 0.45, contact: 0.6, keys: [
-      [0.6, pose({ hx: -0.04, hy: 0.98, hz: -0.38, swing: -0.08, back: 1 })],
-      [1, pose({ hx: -0.04, hy: 0.98, hz: -0.38, swing: -0.08, back: 1 })]] },
+      [0.3, pose({ hx: 0.12, hy: 0.85, hz: -0.36, swing: -0.9, stride: 0.8, lean: 0.06, crouch: 0.15 })],
+      [0.6, pose({ hx: 0.27, hy: 0.7, hz: -0.38, swing: -0.25, stride: 1.2, lean: 0.1, crouch: 0.3 })],
+      [1, pose({ hx: 0.27, hy: 0.7, hz: -0.38, swing: -0.25, stride: 1.2, lean: 0.1, crouch: 0.3 })]] },
+    backDefend: { dur: 0.45, contact: 0.6, keys: [ // back and across, standing tall over it
+      [0.6, pose({ hx: -0.04, hy: 1.0, hz: -0.38, swing: -0.08, back: 1.1 })],
+      [1, pose({ hx: -0.04, hy: 1.0, hz: -0.38, swing: -0.08, back: 1.1 })]] },
     pull: { dur: 0.55, contact: 0.45, keys: [
       [0.2, pose({ hy: 1.12, hz: -0.32, swing: 1.6, yaw: 0.9, back: 1 })],
       [0.45, pose({ hx: 0.05, hy: 1.02, hz: -0.42, swing: 1.6, yaw: -0.1, back: 1, twist: -0.2 })],
@@ -2703,14 +2795,28 @@
       p = lerpPose(STANCE, BACKLIFT, S.lift);
       if (!ready) p.swing += Math.sin(NOW * 2.2) * 0.06 * (1 - S.lift); // tapping the bat while waiting
     }
-    // footwork (B back foot, R front foot, S step down): ease into it, in the legs and in where the batter stands
-    if (S.phase !== "review") S.footK = lerp(S.footK || 0, S.foot ? 1 : 0, 1 - Math.exp(-dt * 7));
-    const k = S.footK || 0, f = S.foot;
-    if (f === "front" || f === "down") { p.stride = Math.max(p.stride, 1.25 * k); p.back *= 1 - k; p.lean = Math.max(p.lean, 0.38 * k); }
-    if (f === "back") { p.back = Math.max(p.back, 1.2 * k); p.stride *= 1 - k; p.lean = Math.min(p.lean, -0.12 * k); p.crouch = Math.max(p.crouch, 0.15 * k); }
-    const dz = f === "down" ? -STEP * k : f === "back" ? 0.32 * k : f === "front" ? -0.25 * k : 0;
+    // footwork (B back foot, F front foot, S step down): real steps, timed from the moment the move starts, with the
+    // back kept upright (the knees do the work)
+    if (S.foot !== S.footFor) { S.footFor = S.foot; S.footT0 = NOW; }
+    const f = S.foot, ft = f ? NOW - S.footT0 : 0;
+    let dz = 0, hop = 0;
+    if (f === "front") { // one step forward: the front foot goes out and plants, the body moves with it
+      const u = smooth(clamp(ft / 0.28, 0, 1));
+      p.stride = Math.max(p.stride, 1.2 * u); p.back *= 1 - u; p.lean = Math.min(p.lean, 0.1); p.crouch = Math.max(p.crouch, 0.2 * u);
+      dz = -0.3 * u;
+    } else if (f === "back") { // the back foot steps back towards the stumps, standing tall
+      const u = smooth(clamp(ft / 0.25, 0, 1));
+      p.back = Math.max(p.back, 1.1 * u); p.stride *= 1 - u; p.lean = Math.min(p.lean, 0);
+      dz = 0.32 * u; hop = 0.03 * u;
+    } else if (f === "down") { // two quick skips down the pitch: front foot out, back foot closes up, and again
+      const u = clamp(ft / 0.6, 0, 1), i = u >= 1 ? 1 : Math.floor(u * 2), c = u >= 1 ? 1 : u * 2 - i;
+      dz = (-STEP * (i + smooth(c))) / 2;
+      p.stride = i === 0 ? Math.sin(Math.PI * c) * 1.1 : Math.max(p.stride, 1.1 * smooth(c)); // the second skip ends on the front foot
+      p.back *= 0.3; p.lean = Math.min(p.lean, 0.08);
+      hop = u < 1 ? 0.06 * Math.sin(Math.PI * c) : 0;
+    }
     S.shuffleXk = lerp(S.shuffleXk ?? 0.5, S.shuffleX ?? 0.5, 1 - Math.exp(-dt * 8)); // shuffling across in front of the stumps
-    batsman.position.set(S.shuffleXk, 0, BAT_Z + dz);
+    batsman.position.set(S.shuffleXk + (S.moveX || 0), hop, BAT_Z + dz); // L / R: where the batter has moved to on the crease
     batsman.rotation.y = Math.PI / 2;
     applyBatterPose(p);
   }
@@ -2787,7 +2893,7 @@
     } else if (S.phase === "review" && S.review) {
       speed = 60;
       if (S.review.lbw) { // ball tracking: high behind the bowler for the whole path, then pushing in behind the stumps
-        if (NOW - S.review.start < 2.3) { pos = V(0.4, 4.2, -12); look = V(0, 0, -3); }
+        if (NOW - S.review.start < 2.7) { pos = V(0.4, 4.2, -12); look = V(0, 0, -3); }
         else { pos = V(0.35, 0.95, -4.6); look = V(0, 0.42, 0); speed = 2.5; }
       } else { const f = V(); ballPos(S.review.d, S.review.tc, f); pos = f.clone().add(V(-3.3, 0.35, -0.2)); look = f; } // bat and ball, side on
     } else if (S.phase === "menu" || S.phase === "paused") {
@@ -3182,6 +3288,7 @@
     ac();
     if (b.dataset.go === "online") goOnline();
     else if (b.dataset.go === "season") openSeason();
+    else if (b.dataset.go === "help") screen("scrHelp");
     else { renderSetup(); screen("scrSetup"); }
   }));
   $("seasonCreate").onclick = () => { ac(); createSeason(); };
