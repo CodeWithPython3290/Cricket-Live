@@ -1370,18 +1370,22 @@
   }
   const jitter = () => rand(0.98, 1.02); // each hit pitched a touch differently, so it never sounds like a replay
   function batSound(q, defend) {
-    const bat = (o) => playSample("bat", Object.assign({ direct: true, tone: 3800 }, o, { rate: o.rate * jitter() }));
+    const bat = (o) => playSample("bat", Object.assign({ direct: true, tone: 3800, wet: 0.04 }, o, { rate: o.rate * jitter() })); // only a hint of echo
     if (defend) bat({ rate: 0.86, gain: 0.38, tone: 2200 });                                   // a dead-batted block
     else if (q === "edge") bat({ rate: 1.3, gain: 0.32, filter: "highpass", freq: 1400, tone: 5000 }); // a thin nick
     else bat({ rate: q === "perfect" ? 1 : 0.96, gain: q === "perfect" ? 0.68 : 0.52 });     // middled / well timed
   }
   // ball landing on the pitch: the bat recording, slowed right down and muffled into a soft knock
-  function bounceSound() { playSample("bat", { rate: 0.45 * jitter(), gain: 0.2, tone: 500, wet: 0.05, direct: true }); }
-  // ball into the stumps (wood on wood), then the two bails knocking as they fly off
+  function bounceSound() { playSample("bat", { rate: 0.45 * jitter(), gain: 0.2, tone: 500, wet: 0, direct: true }); }
+  // Bowled: not a single crack like the bat but a clatter. A deep, dull thump as the ball hits the stumps (the wood
+  // recording slowed and muffled), the stumps rattling back in the ground, then the bails flying off and bouncing
+  // away: a run of small, high, very short knocks, each quieter than the last.
   function stumpsSound() {
-    playSample("bat", { rate: 1.12 * jitter(), gain: 0.6, tone: 5000, direct: true, wet: 0.18 });
-    playSample("bat", { rate: 1.65 * jitter(), gain: 0.2, tone: 6000, direct: true, delay: 0.07 });
-    playSample("bat", { rate: 1.9 * jitter(), gain: 0.14, tone: 6000, direct: true, delay: 0.15 });
+    const wood = (o) => playSample("bat", Object.assign({ direct: true, wet: 0.05 }, o));
+    wood({ rate: 0.72 * jitter(), gain: 0.6, tone: 1800 });
+    wood({ rate: 0.8 * jitter(), gain: 0.3, tone: 1500, delay: 0.035 });
+    [[0.06, 0.3], [0.11, 0.22], [0.19, 0.17], [0.27, 0.12], [0.36, 0.08], [0.43, 0.05]].forEach(([t, gain]) =>
+      wood({ rate: rand(2.2, 2.9), gain, tone: 7000, delay: t + rand(-0.015, 0.015), dur: 0.05 }));
   }
   // the crowd: real applause, bigger and more excited for the big moments
   function applause(gain, dur, big, delay = 0) {
