@@ -1279,12 +1279,11 @@
   const pitchMarker = ringMarker(0xff3b3b), aimMarker = ringMarker(0xfacc15);
 
   // ================================================================ audio
-  // Every sound is made in the browser (no sound files, so the game still works offline), modelled on the real thing:
-  // - bat on ball: a sharp crack, then the willow blade ringing at a few resonant pitches. A middled shot is loud and
-  //   rings on, an edge is a thin high "nick", a block is a dull "thock".
-  // - the crowd: dozens of voices (a pitched buzz shaped by "aah"/"oh" mouth formants, so it sounds like people rather
-  //   than hiss), thousands of separate hand claps, whistles, and a dhol drum for sixes, all with a little stadium echo.
-  //   The crowd recordings are rendered once, a piece at a time, after the first click, so the game never stalls.
+  // The game's sounds, all kept in this file so it works offline:
+  // - bat on ball: a real recording (see BAT_WAV below); the ball bouncing is the same recording, muffled
+  // - the stumps being hit, on a bowled
+  // - a light cheer for fours, sixes and milestones: applause with a few voices under it, made in the browser once,
+  //   in a background worker, after the first click
   let AC = null, MIX = null;
   const CROWD = {};
   function ac() {
@@ -1422,70 +1421,24 @@
       }
     }
   }
-  function whistles(L, R, sr, count, from, to) {
-    for (let w = 0; w < count; w++) {
-      const i0 = Math.floor(rand(from, to) * sr), len = Math.floor(sr * rand(0.35, 0.9)), f = rand(2100, 3300), pan = Math.random();
-      const slide = Math.random() < 0.5 ? rand(-0.25, 0.25) : 0;
-      let ph = 0;
-      for (let k = 0; k < len && i0 + k < L.length; k++) {
-        const t = k / sr, fr = f * (1 + slide * (t / (len / sr))) * (1 + 0.01 * Math.sin(t * 38));
-        ph += fr / sr;
-        const s = Math.sin(2 * Math.PI * ph) * Math.min(1, t * 30, (len / sr - t) * 20) * 0.5;
-        L[i0 + k] += s * (1 - pan); R[i0 + k] += s * pan;
-      }
-    }
-  }
-  // dhol drum, as heard at every IPL ground: a deep "dha" and a sharp "ta" in a bhangra beat
-  function dhol(L, R, sr, from, bars) {
-    const beat = 0.15, pat = "D.tD.tD.D.ttD.t.";
-    for (let b = 0; b < bars; b++) for (let p = 0; p < pat.length; p++) {
-      if (pat[p] === ".") continue;
-      const i0 = Math.floor((from + (b * pat.length + p) * beat) * sr), deep = pat[p] === "D", len = Math.floor(sr * (deep ? 0.35 : 0.12));
-      let lp = 0;
-      for (let k = 0; k < len && i0 + k < L.length; k++) {
-        const t = k / sr; lp += (Math.random() * 2 - 1 - lp) * 0.3;
-        const s = deep ? Math.sin(2 * Math.PI * (95 - 40 * Math.min(1, t * 6)) * t) * Math.exp(-t / 0.12) + lp * 0.3 * Math.exp(-t / 0.01)
-          : (Math.sin(2 * Math.PI * 420 * t) * 0.6 + lp * 0.8) * Math.exp(-t / 0.035);
-        L[i0 + k] += s * 0.6; R[i0 + k] += s * 0.6;
-      }
-    }
-  }
   const stereo = (sr, dur) => [new Float32Array(Math.floor(sr * dur)), new Float32Array(Math.floor(sr * dur))];
   // envelope helper: rise over `a` seconds, hold, then fall away to `floor` by the end
   const swell = (a, hold, dur, floor = 0) => (t) => (t < a ? t / a : t < a + hold ? 1 : Math.max(floor, 1 - ((t - a - hold) / (dur - a - hold)) * (1 - floor)));
-  // The crowd's sounds, as stereo [L, R] sample arrays (no AudioContext needed, so this also runs in a worker).
+  // The only crowd sound: a light cheer for fours, sixes and milestones, mostly applause with a few voices under it.
+  // As stereo [L, R] sample arrays (no AudioContext needed, so this also runs in a worker).
   function crowdJobs(sr) {
     return [
-      ["bed", () => { // the background hum of a full ground: chatter, a few claps, the odd shout (loops)
-        const dur = 8, [L, R] = stereo(sr, dur);
-        voices(L, R, sr, 34, { f0: [100, 240], vowels: ["a", "e", "o", "u", "i"], syll: true, breath: 0.4 });
-        claps(L, R, sr, 60, () => 0.6, 0.5);
-        const x = Math.floor(sr * 0.5); // crossfade the end into the start so it loops without a seam
-        for (let i = 0; i < x; i++) { const k = i / x; for (const d of [L, R]) d[i] = d[i] * k + d[d.length - x + i] * (1 - k); }
-        return [L.slice(0, L.length - x), R.slice(0, R.length - x)];
-      }],
-      ["roar", () => { // a big cheer: thousands shouting "yeahh", then applause
-        const dur = 5, [L, R] = stereo(sr, dur), env = swell(0.25, 1.3, dur, 0.1);
-        voices(L, R, sr, 44, { f0: [160, 360], vowels: ["a", "ae", "e"], env, breath: 0.5, start: [0, 0.25] });
-        claps(L, R, sr, 2400, swell(0.6, 2.4, dur, 0), 2.2);
-        return [L, R];
-      }],
-      ["oh", () => { // the collective "OHHH!" when a wicket falls or a catch goes down
-        const dur = 2.2, [L, R] = stereo(sr, dur), env = swell(0.12, 0.5, dur, 0);
-        voices(L, R, sr, 40, { f0: [150, 330], vowels: ["o", "u"], env, breath: 0.45, glide: -0.12 });
-        return [L, R];
-      }],
-      ["party", () => { // extras for a six: whistles and the dhol
-        const dur = 4.5, [L, R] = stereo(sr, dur);
-        whistles(L, R, sr, 9, 0.2, 2.6);
-        dhol(L, R, sr, 0.3, 2);
+      ["roar", () => {
+        const dur = 3.5, [L, R] = stereo(sr, dur), env = swell(0.25, 0.9, dur, 0);
+        voices(L, R, sr, 24, { f0: [160, 340], vowels: ["a", "ae", "e"], env, breath: 0.5, start: [0, 0.25] });
+        claps(L, R, sr, 2400, swell(0.4, 1.6, dur, 0), 4);
         return [L, R];
       }],
     ];
   }
-  // Rendering the crowd takes a few seconds of number-crunching, so it runs in a background worker (built from the
-  // functions above) and the game never stutters. If workers aren't available it's done here, a piece at a time.
-  const CROWD_PEAK = { bed: 0.9, roar: 0.95, oh: 0.95, party: 0.9 };
+  // Rendering the cheer takes a moment of number-crunching, so it runs in a background worker (built from the
+  // functions above) and the game never stutters. If workers aren't available it's done here instead.
+  const CROWD_PEAK = { roar: 0.95 };
   function buildCrowd() {
     const sr = 32000, done = (name, L, R) => { CROWD[name] = toBuffer([L, R], sr, CROWD_PEAK[name]); };
     const onMain = () => {
@@ -1494,33 +1447,27 @@
     };
     try {
       const code = `const rand = ${rand}, pick = ${pick}, lerp = ${lerp}, stereo = ${stereo}, swell = ${swell}, VOWELS = ${JSON.stringify(VOWELS)};\n` +
-        [resonator, voices, claps, whistles, dhol, crowdJobs].map(String).join("\n") +
+        [resonator, voices, claps, crowdJobs].map(String).join("\n") +
         `\nonmessage = (e) => { for (const [name, fn] of crowdJobs(e.data)) { const [L, R] = fn(); postMessage({ name, L, R }, [L.buffer, R.buffer]); } };`;
       const url = URL.createObjectURL(new Blob([code], { type: "text/javascript" })), w = new Worker(url);
       let got = 0;
-      w.onmessage = (e) => { done(e.data.name, e.data.L, e.data.R); if (++got === 4) { w.terminate(); URL.revokeObjectURL(url); } };
+      w.onmessage = (e) => { done(e.data.name, e.data.L, e.data.R); if (++got === Object.keys(CROWD_PEAK).length) { w.terminate(); URL.revokeObjectURL(url); } };
       w.onerror = (e) => { e.preventDefault(); w.terminate(); if (!got) onMain(); };
       w.postMessage(sr);
     } catch (e) { onMain(); }
   }
-  // The background crowd plays all through a match, a little louder in big moments.
-  let bed = null;
-  function crowdAmbience(excited) {
-    if (!AC || !CROWD.bed) return;
-    const want = S.inn ? 0.16 + 0.12 * excited : 0.06;
-    if (!bed) { bed = play(CROWD.bed, { gain: 0, wet: 0.35 }); if (!bed) return; bed.s.loop = true; }
-    bed.g.gain.setTargetAtTime(want, AC.currentTime, 0.5);
-  }
+  // Sounds: the bat (a real recording), the stumps on a bowled, and a light cheer for fours, sixes and milestones.
+  // No background crowd, and no crowd reaction to wickets or drops.
   const vary = () => rand(0.95, 1.05); // each cheer at a slightly different pitch and speed
   const sfx = {
     hit: (q, defend) => batSound(q, defend),
     bounce: bounceSound,
-    four: () => play(CROWD.roar, { gain: 0.75, wet: 0.35, rate: vary() }),
-    six: () => { play(CROWD.roar, { gain: 1, wet: 0.35, rate: vary() }); play(CROWD.roar, { gain: 0.6, wet: 0.4, rate: vary(), delay: 0.12 }); play(CROWD.party, { gain: 0.55, wet: 0.3 }); },
-    wicket: () => { play(CROWD.oh, { gain: 0.9, wet: 0.35, rate: vary() }); play(CROWD.roar, { gain: 0.8, wet: 0.35, rate: vary(), delay: 0.35 }); },
-    bowled: () => { stumpsSound(); sfx.wicket(); },
-    dropped: () => play(CROWD.oh, { gain: 0.8, wet: 0.35, rate: vary() * 0.9 }),
-    milestone: () => { play(CROWD.roar, { gain: 0.9, wet: 0.35, rate: vary() }); play(CROWD.roar, { gain: 0.8, wet: 0.35, rate: vary(), delay: 1.6 }); },
+    four: () => play(CROWD.roar, { gain: 0.22, wet: 0.2, rate: vary() }),
+    six: () => play(CROWD.roar, { gain: 0.32, wet: 0.2, rate: vary() }),
+    milestone: () => play(CROWD.roar, { gain: 0.3, wet: 0.2, rate: vary() }),
+    wicket: () => {},
+    bowled: () => stumpsSound(),
+    dropped: () => {},
   };
 
   // ================================================================ state
@@ -3098,9 +3045,7 @@
     crowdCheer = Math.max(0, crowdCheer - el * 0.3); // the crowd settles down a few seconds after a cheer
     crowdUniforms.uTime.value = NOW; crowdUniforms.uCheer.value = Math.min(1, crowdCheer * 1.4);
     cloudGroup.rotation.y += el * 0.004; // clouds drift across the sky
-    waveFlags(NOW); updateCrowdLod();
-    if (AC && (crowdCheer > 0 || !bed || (NOW % 1) < el)) crowdAmbience(Math.min(1, crowdCheer)); // background crowd (about once a second)
-    updatePrecip(el);
+    waveFlags(NOW); updateCrowdLod();    updatePrecip(el);
     if (boardMsg && NOW < boardMsg.until + 0.3 && NOW - boardDrawnAt > 0.2) drawBoard(); // flashing, then back to the score
     if (EMBEDDED) $("kbHint").classList.toggle("show", !document.hasFocus() && !!S.inn && S.phase !== "menu");
     if (onScreen) renderer.render(scene, camera);
