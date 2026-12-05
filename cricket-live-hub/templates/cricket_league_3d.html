@@ -1349,23 +1349,25 @@
       AC.decodeAudioData(bytes.buffer, (buf) => { SAMPLES.bat = buf; }, () => {});
     } catch (e) { /* no sound rather than a broken game */ }
   }
-  function playBat({ rate = 1, gain = 1, filter = null, freq = 0, wet = 0.12 }) {
+  function playBat({ rate = 1, gain = 1, filter = null, freq = 0, wet = 0.12, tone = 3800 }) {
     const c = ac(); if (!c || !SAMPLES.bat) return;
     const s = c.createBufferSource(), g = c.createGain();
     s.buffer = SAMPLES.bat; s.playbackRate.value = rate * rand(0.98, 1.02); g.gain.value = gain;
-    let node = s;
-    if (filter) { const f = c.createBiquadFilter(); f.type = filter; f.frequency.value = freq; s.connect(f); node = f; }
+    const soft = c.createBiquadFilter(); soft.type = "lowpass"; soft.frequency.value = tone; soft.Q.value = 0.6; // takes the harsh edge off
+    s.connect(soft);
+    let node = soft;
+    if (filter) { const f = c.createBiquadFilter(); f.type = filter; f.frequency.value = freq; soft.connect(f); node = f; }
     node.connect(g); g.connect(c.destination); // straight out, not through the crowd's limiter, so the crack stays sharp
     if (wet) { const w = c.createGain(); w.gain.value = wet; g.connect(w); w.connect(MIX.verb); } // a touch of stadium echo
     s.start();
   }
   function batSound(q, defend) {
-    if (defend) playBat({ rate: 0.86, gain: 0.5, filter: "lowpass", freq: 2600 });            // a dead-batted block
-    else if (q === "edge") playBat({ rate: 1.3, gain: 0.45, filter: "highpass", freq: 1400 }); // a thin nick
-    else playBat({ rate: q === "perfect" ? 1 : 0.96, gain: q === "perfect" ? 0.95 : 0.75 });  // middled / well timed
+    if (defend) playBat({ rate: 0.86, gain: 0.38, tone: 2200 });                                  // a dead-batted block
+    else if (q === "edge") playBat({ rate: 1.3, gain: 0.32, filter: "highpass", freq: 1400, tone: 5000 }); // a thin nick
+    else playBat({ rate: q === "perfect" ? 1 : 0.96, gain: q === "perfect" ? 0.68 : 0.52 });    // middled / well timed
   }
   // ball landing on the pitch: the same recording, slowed right down and muffled into a soft knock
-  function bounceSound() { playBat({ rate: 0.45, gain: 0.22, filter: "lowpass", freq: 500, wet: 0.05 }); }
+  function bounceSound() { playBat({ rate: 0.45, gain: 0.2, tone: 500, wet: 0.05 }); }
   // stumps and bails flying: a clatter of wooden knocks
   function stumpsSound() {
     const c = ac(); if (!c) return;
@@ -1407,38 +1409,51 @@
     }
   }
   // applause: thousands of individual claps, each a few milliseconds of filtered noise; env(t) sets how many
-  function claps(L, R, sr, perSec, env, gain = 1) {
-    let t = 0; const dur = L.length / sr;
-    for (;;) {
-      t += -Math.log(1 - Math.random()) / perSec;
-      if (t >= dur) break;
-      const e = env(t); if (Math.random() > e) continue;
-      const i0 = Math.floor(t * sr), n = Math.floor(sr * rand(0.003, 0.008)), bp = resonator(rand(900, 2600), rand(1.2, 2.4), sr);
-      const a = rand(0.3, 1) * gain, pan = Math.random();
-      for (let k = 0; k < n * 4 && i0 + k < L.length; k++) {
-        const s = bp.run(k < n ? Math.random() * 2 - 1 : 0) * a * Math.exp(-k / (n * 0.6));
-        L[i0 + k] += s * (1 - pan); R[i0 + k] += s * pan;
+  // Applause: `people` separate clappers, each clapping at their own steady pace (3.5-5.5 claps a second) with their
+  // own hand sound - a sharp slap plus the ring of the cupped palms and a soft low thump - starting and stopping at
+  // slightly different times. A few are close by and louder, so single claps stand out from the rest. env(t) shapes it.
+  function claps(L, R, sr, people, env, gain = 1) {
+    const dur = L.length / sr;
+    for (let p = 0; p < people; p++) {
+      const near = p < 4, loud = (near ? rand(1.4, 2) : rand(0.35, 1)) * gain, pan = near ? rand(0.2, 0.8) : Math.random();
+      const pace = rand(3.5, 5.5), tone = resonator(rand(800, 1900), rand(2.2, 4), sr), thump = resonator(rand(250, 450), 1.5, sr);
+      const tail = rand(0.004, 0.007), stop = dur * rand(0.6, 0.97);
+      let t = rand(0, 0.3);
+      while (t < stop) {
+        const e = env(t), i0 = Math.floor(t * sr), n = Math.floor(sr * 0.035);
+        for (let k = 0; k < n && i0 + k < L.length; k++) {
+          const x = (Math.random() * 2 - 1) * Math.exp(-k / (sr * tail)); // the slap
+          const s = (tone.run(x) * 1.6 + thump.run(x) * 0.8 + x * 0.25) * loud * e;
+          L[i0 + k] += s * (1 - pan); R[i0 + k] += s * pan;
+        }
+        t += (1 / pace) * rand(0.93, 1.07) * (1 + 0.5 * (1 - e)); // claps slow down as the applause dies away
       }
     }
   }
   const stereo = (sr, dur) => [new Float32Array(Math.floor(sr * dur)), new Float32Array(Math.floor(sr * dur))];
   // envelope helper: rise over `a` seconds, hold, then fall away to `floor` by the end
   const swell = (a, hold, dur, floor = 0) => (t) => (t < a ? t / a : t < a + hold ? 1 : Math.max(floor, 1 - ((t - a - hold) / (dur - a - hold)) * (1 - floor)));
-  // The only crowd sound: a light cheer for fours, sixes and milestones, mostly applause with a few voices under it.
-  // As stereo [L, R] sample arrays (no AudioContext needed, so this also runs in a worker).
+  // The crowd's two sounds, as stereo [L, R] sample arrays (no AudioContext needed, so this also runs in a worker):
+  // - roar: a light cheer for fours and sixes, applause with a few voices under it
+  // - applause: clapping on its own, for wickets, catches, fifties and hundreds
   function crowdJobs(sr) {
     return [
       ["roar", () => {
-        const dur = 3.5, [L, R] = stereo(sr, dur), env = swell(0.25, 0.9, dur, 0);
-        voices(L, R, sr, 24, { f0: [160, 340], vowels: ["a", "ae", "e"], env, breath: 0.5, start: [0, 0.25] });
-        claps(L, R, sr, 2400, swell(0.4, 1.6, dur, 0), 4);
+        const dur = 3.5, [L, R] = stereo(sr, dur);
+        voices(L, R, sr, 14, { f0: [160, 340], vowels: ["a", "ae", "e"], env: swell(0.25, 0.8, dur, 0), breath: 0.5, start: [0, 0.25] });
+        claps(L, R, sr, 30, swell(0.3, 1.6, dur, 0), 3.5);
+        return [L, R];
+      }],
+      ["applause", () => {
+        const dur = 4, [L, R] = stereo(sr, dur);
+        claps(L, R, sr, 32, swell(0.3, 2, dur, 0), 1);
         return [L, R];
       }],
     ];
   }
-  // Rendering the cheer takes a moment of number-crunching, so it runs in a background worker (built from the
-  // functions above) and the game never stutters. If workers aren't available it's done here instead.
-  const CROWD_PEAK = { roar: 0.95 };
+  // Rendering these takes a moment of number-crunching, so it runs in a background worker (built from the functions
+  // above) and the game never stutters. If workers aren't available it's done here instead.
+  const CROWD_PEAK = { roar: 0.95, applause: 0.95 };
   function buildCrowd() {
     const sr = 32000, done = (name, L, R) => { CROWD[name] = toBuffer([L, R], sr, CROWD_PEAK[name]); };
     const onMain = () => {
@@ -1456,17 +1471,17 @@
       w.postMessage(sr);
     } catch (e) { onMain(); }
   }
-  // Sounds: the bat (a real recording), the stumps on a bowled, and a light cheer for fours, sixes and milestones.
-  // No background crowd, and no crowd reaction to wickets or drops.
-  const vary = () => rand(0.95, 1.05); // each cheer at a slightly different pitch and speed
+  // Sounds: the bat (a real recording), the stumps on a bowled, a light cheer for fours and sixes, and applause for
+  // wickets, catches, fifties and hundreds. No background crowd, and nothing for a dropped catch.
+  const vary = () => rand(0.97, 1.03); // each one at a slightly different speed, so it never sounds like a replay
   const sfx = {
     hit: (q, defend) => batSound(q, defend),
     bounce: bounceSound,
-    four: () => play(CROWD.roar, { gain: 0.22, wet: 0.2, rate: vary() }),
-    six: () => play(CROWD.roar, { gain: 0.32, wet: 0.2, rate: vary() }),
-    milestone: () => play(CROWD.roar, { gain: 0.3, wet: 0.2, rate: vary() }),
-    wicket: () => {},
-    bowled: () => stumpsSound(),
+    four: () => play(CROWD.roar, { gain: 0.22, wet: 0.22, rate: vary() }),
+    six: () => play(CROWD.roar, { gain: 0.32, wet: 0.22, rate: vary() }),
+    milestone: () => play(CROWD.applause, { gain: 0.34, wet: 0.25, rate: vary() }),
+    wicket: () => play(CROWD.applause, { gain: 0.28, wet: 0.25, rate: vary() }),
+    bowled: () => { stumpsSound(); play(CROWD.applause, { gain: 0.28, wet: 0.25, rate: vary(), delay: 0.25 }); },
     dropped: () => {},
   };
 
