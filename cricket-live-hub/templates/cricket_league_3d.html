@@ -1279,20 +1279,248 @@
   const pitchMarker = ringMarker(0xff3b3b), aimMarker = ringMarker(0xfacc15);
 
   // ================================================================ audio
-  let AC = null;
-  function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } } return AC; }
-  function noise(dur, freq, q, gain) {
-    const c = ac(); if (!c) return;
-    const len = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    const src = c.createBufferSource(); src.buffer = buf;
-    const f = c.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = freq; f.Q.value = q;
-    const g = c.createGain(); g.gain.setValueAtTime(gain, c.currentTime); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
-    src.connect(f); f.connect(g); g.connect(c.destination); src.start();
+  // Every sound is made in the browser (no sound files, so the game still works offline), modelled on the real thing:
+  // - bat on ball: a sharp crack, then the willow blade ringing at a few resonant pitches. A middled shot is loud and
+  //   rings on, an edge is a thin high "nick", a block is a dull "thock".
+  // - the crowd: dozens of voices (a pitched buzz shaped by "aah"/"oh" mouth formants, so it sounds like people rather
+  //   than hiss), thousands of separate hand claps, whistles, and a dhol drum for sixes, all with a little stadium echo.
+  //   The crowd recordings are rendered once, a piece at a time, after the first click, so the game never stalls.
+  let AC = null, MIX = null;
+  const CROWD = {};
+  function ac() {
+    if (!AC) {
+      try { AC = new (window.AudioContext || window.webkitAudioContext)(); setupMix(); loadSamples(); setTimeout(buildCrowd, 50); } catch (e) { AC = null; }
+    }
+    if (AC && AC.state === "suspended") AC.resume();
+    return AC;
   }
+  function setupMix() {
+    const c = AC, out = c.createDynamicsCompressor();
+    out.threshold.value = -16; out.knee.value = 10; out.ratio.value = 4; out.connect(c.destination);
+    const verb = c.createConvolver(), wet = c.createGain();
+    verb.buffer = stadiumEcho(c, 1.7); wet.gain.value = 0.9; verb.connect(wet); wet.connect(out);
+    MIX = { out, verb };
+  }
+  // impulse response for the echo: a dense, darkening decay with a couple of slap-backs off the stands
+  function stadiumEcho(c, dur) {
+    const sr = c.sampleRate, len = Math.floor(sr * dur), buf = c.createBuffer(2, len, sr);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch); let lp = 0;
+      for (let i = 0; i < len; i++) {
+        const t = i / sr, k = 0.15 + 0.8 * (t / dur); // high end dies away faster
+        lp += (Math.random() * 2 - 1 - lp) * (1 - k);
+        d[i] = lp * Math.exp(-t * 3.2) * 0.5;
+      }
+      for (const [t, a] of [[0.11 + ch * 0.013, 0.35], [0.24 + ch * 0.02, 0.2]]) d[Math.floor(t * sr)] += a;
+    }
+    return buf;
+  }
+  function play(buf, { gain = 1, wet = 0.2, delay = 0, rate = 1, offset = 0 } = {}) {
+    const c = ac(); if (!c || !buf) return null;
+    const s = c.createBufferSource(), g = c.createGain();
+    s.buffer = buf; s.playbackRate.value = rate; g.gain.value = gain;
+    s.connect(g); g.connect(MIX.out);
+    if (wet) { const w = c.createGain(); w.gain.value = wet; g.connect(w); w.connect(MIX.verb); }
+    s.start(c.currentTime + delay, offset);
+    return { s, g };
+  }
+  function toBuffer(chans, sr, peak) {
+    let m = 1e-9; chans.forEach((d) => { for (let i = 0; i < d.length; i++) m = Math.max(m, Math.abs(d[i])); });
+    const buf = AC.createBuffer(chans.length, chans[0].length, sr);
+    chans.forEach((d, ch) => { const o = buf.getChannelData(ch); for (let i = 0; i < d.length; i++) o[i] = (d[i] / m) * peak; });
+    return buf;
+  }
+  // band-pass resonator (RBJ biquad, 0 dB peak) whose centre can be moved while it runs
+  function resonator(f, q, sr) {
+    let b0, a1, a2, x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    const set = (freq) => { const w = (2 * Math.PI * freq) / sr, al = Math.sin(w) / (2 * q), a0 = 1 + al; b0 = al / a0; a1 = (-2 * Math.cos(w)) / a0; a2 = (1 - al) / a0; };
+    set(f);
+    return { set, run: (x) => { const y = b0 * (x - x2) - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; return y; } };
+  }
+
+  // ---------------- bat on ball: a real recording of a cricket bat hitting the ball (sound_sources/bat_hit.wav, cut
+  // from a Pixabay clip to just the crack), kept in the game file so it works offline. Each hit is pitched a touch
+  // differently; an edge plays it higher and thinner, a block lower and duller.
+  const BAT_WAV = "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OQAlABMAAADq/9j/yP+7/7X/uP/B/8X/vf+r/5r/k/+W/5v/nP+W/4r/gP97/3n/df9t/2n/bP92/4H/jf+e/7b/0v/p//X/+v8DABEAGwAeABsAFQATABUAHwAvAEQAVgBkAG4AcABqAGAAVgBQAFAAVQBXAFIASwBFAD4AOgA4ADYALgAdAAcA9v/w//X/+P/v/+H/0//K/8f/yf/K/8P/tP+l/5z/nP+c/5r/m/+i/6z/sv+y/7D/sf+3/8L/y//S/9v/6/8AABcAKgA5AEUAUgBfAGkAcgB6AH4AfgB8AHoAdABpAF4AUwBJAEIAPwA/AD8APAA3ADIAMQAxAC4AJgAXAAUA9f/r/+f/5f/h/9f/yf/A/77/vf+5/7P/r/+r/6f/o/+i/6X/qv+u/7H/s/+1/7f/uP+4/7n/uv+8/77/w//L/9j/6v/+/w4AGwApADkATABeAGwAdwB+AIEAewBwAGcAYwBiAF0AUQBAAC4AIQAZABIADAAFAP//+P/z/+//6//m/+D/2v/X/9n/3//m/+v/7f/w//T/9P/u/+n/5//o/+r/7f/u/+z/6//v//X/+f/6//n/+P/8/wMACwARABYAGgAhACsANAA4ADgANgA3ADsAPgA8ADgAMwAwACwAJgAeABQADQAJAAUA///1/+v/4v/b/9b/0f/M/8j/x//J/8n/y//R/9n/4f/n/+v/7f/r/+b/4f/d/9n/1f/R/8z/xv/B/7//wP/C/8X/yf/P/9f/3v/m/+//+P8AAAUACgAPABQAGAAaABsAHAAbABcAEAAIAAQAAwADAAQABQAHAAgABgAAAPv/9f/x/+7/7P/s/+3/7//x//P/9v/4//j/9v/2//f/+v/8//v/+f/3//f/+P/3//b/9f/2//f/+P/4//j/+v/+/wAABAAHAAoADgATABcAHAAfACIAJAAmACYAJwAnACgAKAAoACcAJgAjACAAGwAWABEACwAHAAMAAAD///7//f/7//n/9//2//X/8//z//P/9f/2//f/9v/2//b/9v/2//b/9//3//f/9//2//T/8v/w/+//7v/u/+7/7//x//P/9v/5//z/AAACAAYACQAMAA0ADgAQABIAEwATABEADwANAAwACwAKAAkACQALAA4AEQATABQAFQAVABUAFAATABAADQAKAAgABAAAAP3/+//5//j/9//1//T/9P/0//T/9P/0//X/9v/2//f/9//3//b/9//3//f/9//3//f/9//3//n/+v/7//3//v8AAAEAAgACAAMABAAEAAQABAADAAMABAAEAAMAAwACAAEAAQAAAAAAAAAAAP/////+//7//f/9//3//v//////AAAAAAAAAQACAAIAAwADAAMAAwAEAAMAAwADAAMAAwADAAMAAgABAAEAAQABAAEAAQABAAEAAQAAAAAAAAABAAEAAQABAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD////////////////////////+//////////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+  const SAMPLES = {};
+  function loadSamples() {
+    try {
+      const bin = atob(BAT_WAV), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      AC.decodeAudioData(bytes.buffer, (buf) => { SAMPLES.bat = buf; }, () => {});
+    } catch (e) { /* no sound rather than a broken game */ }
+  }
+  function playBat({ rate = 1, gain = 1, filter = null, freq = 0, wet = 0.12 }) {
+    const c = ac(); if (!c || !SAMPLES.bat) return;
+    const s = c.createBufferSource(), g = c.createGain();
+    s.buffer = SAMPLES.bat; s.playbackRate.value = rate * rand(0.98, 1.02); g.gain.value = gain;
+    let node = s;
+    if (filter) { const f = c.createBiquadFilter(); f.type = filter; f.frequency.value = freq; s.connect(f); node = f; }
+    node.connect(g); g.connect(c.destination); // straight out, not through the crowd's limiter, so the crack stays sharp
+    if (wet) { const w = c.createGain(); w.gain.value = wet; g.connect(w); w.connect(MIX.verb); } // a touch of stadium echo
+    s.start();
+  }
+  function batSound(q, defend) {
+    if (defend) playBat({ rate: 0.86, gain: 0.5, filter: "lowpass", freq: 2600 });            // a dead-batted block
+    else if (q === "edge") playBat({ rate: 1.3, gain: 0.45, filter: "highpass", freq: 1400 }); // a thin nick
+    else playBat({ rate: q === "perfect" ? 1 : 0.96, gain: q === "perfect" ? 0.95 : 0.75 });  // middled / well timed
+  }
+  // ball landing on the pitch: the same recording, slowed right down and muffled into a soft knock
+  function bounceSound() { playBat({ rate: 0.45, gain: 0.22, filter: "lowpass", freq: 500, wet: 0.05 }); }
+  // stumps and bails flying: a clatter of wooden knocks
+  function stumpsSound() {
+    const c = ac(); if (!c) return;
+    const sr = c.sampleRate, len = Math.floor(sr * 0.5), d = new Float32Array(len);
+    for (let k = 0; k < 6; k++) {
+      const at = Math.floor(sr * (k === 0 ? 0 : rand(0.02, 0.3))), f = rand(700, 1900), a = k === 0 ? 1 : rand(0.25, 0.6);
+      for (let i = at; i < len; i++) { const t = (i - at) / sr; d[i] += a * (Math.sin(2 * Math.PI * f * t) + 0.5 * Math.sin(2 * Math.PI * f * 2.7 * t)) * Math.exp(-t / 0.025); }
+    }
+    play(toBuffer([d], sr, 0.9), { gain: 0.7, wet: 0.2 });
+  }
+
+  // ---------------- the crowd
+  const VOWELS = { a: [820, 1250], ae: [700, 1750], e: [520, 1850], o: [520, 880], u: [380, 820], i: [320, 2300] };
+  // `n` people making a sustained vowel sound (or chatter, with syll) for `dur` seconds, into stereo arrays L/R.
+  // env(t) is how loud the whole crowd is over time.
+  function voices(L, R, sr, n, { f0 = [110, 260], vowels = ["a"], env = () => 1, syll = false, breath = 0.3, start = [0, 0], glide = 0 }) {
+    const len = L.length;
+    for (let v = 0; v < n; v++) {
+      const pan = Math.random(), gl = Math.cos((pan * Math.PI) / 2), gr = Math.sin((pan * Math.PI) / 2);
+      const base = rand(f0[0], f0[1]), i0 = Math.floor(rand(start[0], start[1]) * sr), level = rand(0.4, 1);
+      const va = VOWELS[pick(vowels)], vb = VOWELS[pick(vowels)], sc = rand(0.9, 1.12), vowRate = rand(0.3, 1.2);
+      const F1 = resonator(va[0] * sc, 4.5, sr), F2 = resonator(va[1] * sc, 6, sr), F3 = resonator(2700 * sc, 7, sr); // F3: the edge of a shout
+      let ph = Math.random(), amp = 0, pitch = base, sylLeft = 0, on = 1, lp = 0;
+      for (let i = i0; i < len; i++) {
+        const tl = (i - i0) / sr;
+        if ((i & 31) === 0) { // every 32 samples: pitch (scoop up, a wobble, an optional glide) and mouth shape
+          pitch = base * (0.85 + 0.15 * Math.min(1, tl * 5)) * (1 + 0.02 * Math.sin(tl * 5.5 + v)) * (1 + glide * tl);
+          const k = 0.5 + 0.5 * Math.sin(tl * vowRate * 6.283 + v);
+          F1.set(lerp(va[0], vb[0], k) * sc); F2.set(lerp(va[1], vb[1], k) * sc);
+          if (syll) { sylLeft -= 32 / sr; if (sylLeft <= 0) { on = on ? 0 : 1; sylLeft = on ? rand(0.12, 0.3) : rand(0.04, 0.5); } }
+        }
+        ph += pitch / sr; if (ph >= 1) ph -= 1;
+        lp += (Math.random() * 2 - 1 - lp) * 0.5;
+        const src = 2 * ph - 1 + lp * breath;
+        amp += ((syll ? on : 1) * env(i / sr) * level - amp) * 0.003;
+        const s = (F1.run(src) + 0.85 * F2.run(src) + 0.5 * F3.run(src)) * amp;
+        L[i] += s * gl; R[i] += s * gr;
+      }
+    }
+  }
+  // applause: thousands of individual claps, each a few milliseconds of filtered noise; env(t) sets how many
+  function claps(L, R, sr, perSec, env, gain = 1) {
+    let t = 0; const dur = L.length / sr;
+    for (;;) {
+      t += -Math.log(1 - Math.random()) / perSec;
+      if (t >= dur) break;
+      const e = env(t); if (Math.random() > e) continue;
+      const i0 = Math.floor(t * sr), n = Math.floor(sr * rand(0.003, 0.008)), bp = resonator(rand(900, 2600), rand(1.2, 2.4), sr);
+      const a = rand(0.3, 1) * gain, pan = Math.random();
+      for (let k = 0; k < n * 4 && i0 + k < L.length; k++) {
+        const s = bp.run(k < n ? Math.random() * 2 - 1 : 0) * a * Math.exp(-k / (n * 0.6));
+        L[i0 + k] += s * (1 - pan); R[i0 + k] += s * pan;
+      }
+    }
+  }
+  function whistles(L, R, sr, count, from, to) {
+    for (let w = 0; w < count; w++) {
+      const i0 = Math.floor(rand(from, to) * sr), len = Math.floor(sr * rand(0.35, 0.9)), f = rand(2100, 3300), pan = Math.random();
+      const slide = Math.random() < 0.5 ? rand(-0.25, 0.25) : 0;
+      let ph = 0;
+      for (let k = 0; k < len && i0 + k < L.length; k++) {
+        const t = k / sr, fr = f * (1 + slide * (t / (len / sr))) * (1 + 0.01 * Math.sin(t * 38));
+        ph += fr / sr;
+        const s = Math.sin(2 * Math.PI * ph) * Math.min(1, t * 30, (len / sr - t) * 20) * 0.5;
+        L[i0 + k] += s * (1 - pan); R[i0 + k] += s * pan;
+      }
+    }
+  }
+  // dhol drum, as heard at every IPL ground: a deep "dha" and a sharp "ta" in a bhangra beat
+  function dhol(L, R, sr, from, bars) {
+    const beat = 0.15, pat = "D.tD.tD.D.ttD.t.";
+    for (let b = 0; b < bars; b++) for (let p = 0; p < pat.length; p++) {
+      if (pat[p] === ".") continue;
+      const i0 = Math.floor((from + (b * pat.length + p) * beat) * sr), deep = pat[p] === "D", len = Math.floor(sr * (deep ? 0.35 : 0.12));
+      let lp = 0;
+      for (let k = 0; k < len && i0 + k < L.length; k++) {
+        const t = k / sr; lp += (Math.random() * 2 - 1 - lp) * 0.3;
+        const s = deep ? Math.sin(2 * Math.PI * (95 - 40 * Math.min(1, t * 6)) * t) * Math.exp(-t / 0.12) + lp * 0.3 * Math.exp(-t / 0.01)
+          : (Math.sin(2 * Math.PI * 420 * t) * 0.6 + lp * 0.8) * Math.exp(-t / 0.035);
+        L[i0 + k] += s * 0.6; R[i0 + k] += s * 0.6;
+      }
+    }
+  }
+  const stereo = (sr, dur) => [new Float32Array(Math.floor(sr * dur)), new Float32Array(Math.floor(sr * dur))];
+  // envelope helper: rise over `a` seconds, hold, then fall away to `floor` by the end
+  const swell = (a, hold, dur, floor = 0) => (t) => (t < a ? t / a : t < a + hold ? 1 : Math.max(floor, 1 - ((t - a - hold) / (dur - a - hold)) * (1 - floor)));
+  // The crowd's sounds, as stereo [L, R] sample arrays (no AudioContext needed, so this also runs in a worker).
+  function crowdJobs(sr) {
+    return [
+      ["bed", () => { // the background hum of a full ground: chatter, a few claps, the odd shout (loops)
+        const dur = 8, [L, R] = stereo(sr, dur);
+        voices(L, R, sr, 34, { f0: [100, 240], vowels: ["a", "e", "o", "u", "i"], syll: true, breath: 0.4 });
+        claps(L, R, sr, 60, () => 0.6, 0.5);
+        const x = Math.floor(sr * 0.5); // crossfade the end into the start so it loops without a seam
+        for (let i = 0; i < x; i++) { const k = i / x; for (const d of [L, R]) d[i] = d[i] * k + d[d.length - x + i] * (1 - k); }
+        return [L.slice(0, L.length - x), R.slice(0, R.length - x)];
+      }],
+      ["roar", () => { // a big cheer: thousands shouting "yeahh", then applause
+        const dur = 5, [L, R] = stereo(sr, dur), env = swell(0.25, 1.3, dur, 0.1);
+        voices(L, R, sr, 44, { f0: [160, 360], vowels: ["a", "ae", "e"], env, breath: 0.5, start: [0, 0.25] });
+        claps(L, R, sr, 2400, swell(0.6, 2.4, dur, 0), 2.2);
+        return [L, R];
+      }],
+      ["oh", () => { // the collective "OHHH!" when a wicket falls or a catch goes down
+        const dur = 2.2, [L, R] = stereo(sr, dur), env = swell(0.12, 0.5, dur, 0);
+        voices(L, R, sr, 40, { f0: [150, 330], vowels: ["o", "u"], env, breath: 0.45, glide: -0.12 });
+        return [L, R];
+      }],
+      ["party", () => { // extras for a six: whistles and the dhol
+        const dur = 4.5, [L, R] = stereo(sr, dur);
+        whistles(L, R, sr, 9, 0.2, 2.6);
+        dhol(L, R, sr, 0.3, 2);
+        return [L, R];
+      }],
+    ];
+  }
+  // Rendering the crowd takes a few seconds of number-crunching, so it runs in a background worker (built from the
+  // functions above) and the game never stutters. If workers aren't available it's done here, a piece at a time.
+  const CROWD_PEAK = { bed: 0.9, roar: 0.95, oh: 0.95, party: 0.9 };
+  function buildCrowd() {
+    const sr = 32000, done = (name, L, R) => { CROWD[name] = toBuffer([L, R], sr, CROWD_PEAK[name]); };
+    const onMain = () => {
+      const jobs = crowdJobs(sr), next = () => { const j = jobs.shift(); if (!j) return; const [L, R] = j[1](); done(j[0], L, R); setTimeout(next, 30); };
+      next();
+    };
+    try {
+      const code = `const rand = ${rand}, pick = ${pick}, lerp = ${lerp}, stereo = ${stereo}, swell = ${swell}, VOWELS = ${JSON.stringify(VOWELS)};\n` +
+        [resonator, voices, claps, whistles, dhol, crowdJobs].map(String).join("\n") +
+        `\nonmessage = (e) => { for (const [name, fn] of crowdJobs(e.data)) { const [L, R] = fn(); postMessage({ name, L, R }, [L.buffer, R.buffer]); } };`;
+      const url = URL.createObjectURL(new Blob([code], { type: "text/javascript" })), w = new Worker(url);
+      let got = 0;
+      w.onmessage = (e) => { done(e.data.name, e.data.L, e.data.R); if (++got === 4) { w.terminate(); URL.revokeObjectURL(url); } };
+      w.onerror = (e) => { e.preventDefault(); w.terminate(); if (!got) onMain(); };
+      w.postMessage(sr);
+    } catch (e) { onMain(); }
+  }
+  // The background crowd plays all through a match, a little louder in big moments.
+  let bed = null;
+  function crowdAmbience(excited) {
+    if (!AC || !CROWD.bed) return;
+    const want = S.inn ? 0.16 + 0.12 * excited : 0.06;
+    if (!bed) { bed = play(CROWD.bed, { gain: 0, wet: 0.35 }); if (!bed) return; bed.s.loop = true; }
+    bed.g.gain.setTargetAtTime(want, AC.currentTime, 0.5);
+  }
+  const vary = () => rand(0.95, 1.05); // each cheer at a slightly different pitch and speed
   const sfx = {
-    hit: () => noise(0.12, 1900, 2.5, 1.0), bounce: () => noise(0.05, 500, 3, 0.25), cheer: () => noise(2.4, 900, 0.35, 0.4),
-    wicket: () => { noise(0.25, 420, 1, 0.9); setTimeout(() => noise(2, 800, 0.4, 0.35), 150); },
+    hit: (q, defend) => batSound(q, defend),
+    bounce: bounceSound,
+    four: () => play(CROWD.roar, { gain: 0.75, wet: 0.35, rate: vary() }),
+    six: () => { play(CROWD.roar, { gain: 1, wet: 0.35, rate: vary() }); play(CROWD.roar, { gain: 0.6, wet: 0.4, rate: vary(), delay: 0.12 }); play(CROWD.party, { gain: 0.55, wet: 0.3 }); },
+    wicket: () => { play(CROWD.oh, { gain: 0.9, wet: 0.35, rate: vary() }); play(CROWD.roar, { gain: 0.8, wet: 0.35, rate: vary(), delay: 0.35 }); },
+    bowled: () => { stumpsSound(); sfx.wicket(); },
+    dropped: () => play(CROWD.oh, { gain: 0.8, wet: 0.35, rate: vary() * 0.9 }),
+    milestone: () => { play(CROWD.roar, { gain: 0.9, wet: 0.35, rate: vary() }); play(CROWD.roar, { gain: 0.8, wet: 0.35, rate: vary(), delay: 1.6 }); },
   };
 
   // ================================================================ state
@@ -1983,7 +2211,7 @@
     S.hit = { path: h.path, n, pdt: h.pdt, start: NOW, o, dirV: dirVec(o.a), P0, P1: endP, flashT: h.flashT, flashed: false };
     S.phase = "hit"; ball.visible = true;
     S.hitEnd = NOW + Math.max(Math.min(dur, h.flashT + 3) + 1.2, S.runners ? o.runs * 1.25 + 1.0 : 0, 2.2);
-    pitchMarker.visible = false; sfx.hit();
+    pitchMarker.visible = false; sfx.hit(o.q, o.defend);
   }
   const capFirst = (s) => s[0].toUpperCase() + s.slice(1);
   function announce(o) {
@@ -2000,13 +2228,13 @@
       sfx.wicket(); crowdCheer = 0.7; S.celebrate = { t0: NOW };
       showFlash("CAUGHT!", "#ef4444", `${st.name} c ${fielderName(o.catcher)} ${st.runs} (${st.balls + 1})`);
       boardEvent("OUT!", `${st.name} c ${fielderName(o.catcher)}`, "#ef4444");
-    } else if (o.dropped) showFlash("DROPPED!", "#fb923c", o.dive ? `${capFirst(fielderName(o.dropper))} dives but can't hold on` : `${capFirst(fielderName(o.dropper))} puts it down`);
+    } else if (o.dropped) sfx.dropped(), showFlash("DROPPED!", "#fb923c", o.dive ? `${capFirst(fielderName(o.dropper))} dives but can't hold on` : `${capFirst(fielderName(o.dropper))} puts it down`);
     else if (o.runs === 6) {
-      sfx.cheer(); crowdCheer = 1;
+      sfx.six(); crowdCheer = 1;
       const where = { rope: "Over the rope", crowd: "Into the crowd!", upper: "Into the top tier!", out: "OUT OF THE GROUND!" }[o.sixKind] || "";
       showFlash("SIX!", "#c084fc", `${where} · ${o.sixDist}m`);
       boardEvent("SIX!", `${st.name} · ${o.sixDist}m`, "#9333ea");
-    } else if (o.runs === 4) { sfx.cheer(); crowdCheer = 0.8; showFlash("FOUR!", "#60a5fa", shotName(o)); boardEvent("FOUR!", shotName(o), "#2563eb"); }
+    } else if (o.runs === 4) { sfx.four(); crowdCheer = 0.8; showFlash("FOUR!", "#60a5fa", shotName(o)); boardEvent("FOUR!", shotName(o), "#2563eb"); }
     else if (o.runs === 0) showFlash(o.defend ? "DEFENDED" : "DOT BALL", "#f1f5f9", shotName(o));
     else showFlash(`${o.runs} RUN${o.runs > 1 ? "S" : ""}`, "#f8fafc", shotName(o));
   }
@@ -2021,7 +2249,7 @@
       S.swung = !!r.swung; S.shot = { name: r.shot.name, yawOff: r.shot.yawOff, start: NOW - SHOTS[r.shot.name].dur * SHOTS[r.shot.name].contact };
     }
     if (r.bowled) {
-      sfx.wicket(); boardEvent("BOWLED!", r.sub, "#ef4444");
+      sfx.bowled(); boardEvent("BOWLED!", r.sub, "#ef4444");
       S.stumpFx = { t0: NOW, vel: stumps.bails.map(() => V(rand(-1.5, 1.5), rand(2.5, 4), rand(2, 4))), tilt: stumps.parts.map(() => rand(0.4, 1.1)) };
     }
     deadBall(r.res, r.text, r.color, r.sub);
@@ -2074,7 +2302,7 @@
   const MILESTONE_TITLE = { 50: "FIFTY!", 100: "HUNDRED!", 150: "150!", 200: "DOUBLE HUNDRED!", 300: "TRIPLE HUNDRED!" };
   function celebrateMilestone(batter, runs, then) {
     S.phase = "celebrate"; S.milestone = { batter, runs, start: NOW, end: NOW + 4.4, then };
-    resetField(); ball.visible = false; crowdCheer = 1; sfx.cheer();
+    resetField(); ball.visible = false; crowdCheer = 1; sfx.milestone();
     updateHUD();
     showFlash(MILESTONE_TITLE[runs] || `${runs}!`, "#fbbf24", `${batter.name} · ${runs} off ${batter.balls} balls`);
     boardEvent(MILESTONE_TITLE[runs] || `${runs} UP`, `${batter.name} · ${runs} (${batter.balls})`, "#f59e0b", 4.6);
@@ -2871,6 +3099,7 @@
     crowdUniforms.uTime.value = NOW; crowdUniforms.uCheer.value = Math.min(1, crowdCheer * 1.4);
     cloudGroup.rotation.y += el * 0.004; // clouds drift across the sky
     waveFlags(NOW); updateCrowdLod();
+    if (AC && (crowdCheer > 0 || !bed || (NOW % 1) < el)) crowdAmbience(Math.min(1, crowdCheer)); // background crowd (about once a second)
     updatePrecip(el);
     if (boardMsg && NOW < boardMsg.until + 0.3 && NOW - boardDrawnAt > 0.2) drawBoard(); // flashing, then back to the score
     if (EMBEDDED) $("kbHint").classList.toggle("show", !document.hasFocus() && !!S.inn && S.phase !== "menu");
