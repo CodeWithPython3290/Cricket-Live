@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.streamlit/secrets.toml
+.DS_Store
+Thumbs.db
+cricket_multiplayer.db
+cricket_multiplayer.db-wal
+cricket_multiplayer.db-shm
