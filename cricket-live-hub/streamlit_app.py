@@ -594,8 +594,13 @@ def page_head(eyebrow, title, subtitle, meta):
 
 
 @st.cache_data(show_spinner=False)
-def load_template(file_name):
+def _read_template(file_name, modified):
     return (TEMPLATE_DIR / file_name).read_text(encoding="utf-8")
+
+
+def load_template(file_name):
+    """A template's HTML, cached until the file changes (so an edited game shows up without restarting the app)."""
+    return _read_template(file_name, (TEMPLATE_DIR / file_name).stat().st_mtime)
 
 
 # Links to files in a GitHub repository. raw.githubusercontent.com (and github.com/.../raw|blob/...) is meant for
