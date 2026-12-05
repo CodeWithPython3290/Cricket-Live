@@ -67,6 +67,13 @@ Because it all runs inside the Streamlit app, **anyone who can open the deployed
 - **Accounts can be wiped on Streamlit Community Cloud.** Its disk isn't permanent, so the database is wiped whenever the app restarts or is redeployed, and players then need to create accounts again. Run the app on your own computer or server to keep accounts permanently.
 - **`cricket_multiplayer.db` isn't uploaded to GitHub.** It's listed in `.gitignore`.
 
+## Sounds
+
+The game's sounds are real recordings, built into `templates/cricket_league_3d.html` so it works offline:
+
+- **Bat hitting the ball:** cut from "Cricket ball hitting bat and crowd people" on [Pixabay](https://pixabay.com/sound-effects/) (Pixabay Content License). The same recording is used, re-pitched, for the ball bouncing and for the ball hitting the stumps.
+- **Applause:** "Applause i.ogg" from [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Applause_i.ogg) (public domain).
+
 ## Data sources
 
 - Scores: `https://static.cricinfo.com/rss/livescores.xml` (free, public RSS feed)
