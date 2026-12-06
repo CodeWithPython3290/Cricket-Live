@@ -2724,6 +2724,7 @@
       if (m.geometry === GEO.pad) pads.push(m);
       if (m.geometry === GEO.shoe) shoes.push(m);
       if (m.geometry === GEO.sole) { m.visible = false; undo.push(() => { m.visible = true; }); return; } // (the detailed shoe has its own)
+      if ([GEO.eye, GEO.pupil, GEO.shine, GEO.brow].includes(m.geometry)) { m.visible = false; undo.push(() => { m.visible = true; }); return; } // (just the helmet: no cartoon eyes)
       if (m.geometry === GEO.glove) gloves.push(m);
       if (m.geometry === GEO.vbar) vbars.push(m);
       if (m.geometry === GEO.helmet) helmets.push(m);
