@@ -348,6 +348,50 @@ def op_season_reset(conn, d, rid):
     return {"ok": True}
 
 
+# --------------------------------------------------------------------------- #
+# Admin view (for the app's password-protected "Accounts" page): read-only, and never includes password hashes,
+# salts or sign-in tokens
+# --------------------------------------------------------------------------- #
+def admin_overview():
+    init_db()
+    with closing(connect()) as conn:
+        users = [dict(r) for r in conn.execute(
+            "select id, username, team, wins, losses, created, "
+            "(select count(*) from sessions s where s.user_id = users.id) as sign_ins from users order by created desc")]
+        names = {u["id"]: u["username"] for u in users}
+        seasons = []
+        for row in conn.execute("select user_id, data, updated from seasons order by updated desc"):
+            try:
+                sn = json.loads(row["data"])
+            except ValueError:
+                continue
+            team, fixtures = sn.get("team"), sn.get("fixtures") or []
+            mine = [f for f in fixtures if f.get("res") and team in (f.get("home"), f.get("away"))]
+            won = sum(1 for f in mine if (f.get("res") or {}).get("winner") == team)
+            seasons.append({"player": names.get(row["user_id"], f"#{row['user_id']}"), "team": team, "year": sn.get("year"),
+                            "played": len(mine), "won": won, "lost": len(mine) - won,
+                            "matches_done": f"{sum(1 for f in fixtures if f.get('res'))}/74",
+                            "champion": sn.get("champion") or "", "updated": row["updated"]})
+        totals = {
+            "accounts": len(users),
+            "seasons": len(seasons),
+            "rooms": conn.execute("select count(*) from rooms").fetchone()[0],
+            "open_rooms": conn.execute("select count(*) from rooms where closed = 0").fetchone()[0],
+            "match_messages": conn.execute("select count(*) from events").fetchone()[0],
+        }
+    return {"users": users, "seasons": seasons, "totals": totals}
+
+
+def admin_db_bytes():
+    """A consistent copy of the whole database file (including anything not yet written out of the WAL)."""
+    init_db()
+    with closing(connect()) as conn:
+        if hasattr(conn, "serialize"):  # Python 3.11+
+            return conn.serialize()
+        conn.execute("pragma wal_checkpoint(full)")
+    return DB_PATH.read_bytes()
+
+
 OPS = {
     "signup": op_signup, "login": op_login, "me": op_me, "logout": op_logout, "team": op_team, "result": op_result,
     "room_create": op_room_create, "room_join": op_room_join, "room_leave": op_room_leave,
