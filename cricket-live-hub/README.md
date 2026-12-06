@@ -34,7 +34,7 @@ The game's **📖 How to play** screen on the main menu lists every control and 
 
 **Umpire, DRS and no-balls:**
 - **The umpire:** decides LBWs and catches behind the wicket, and gets about 85% of them right.
-- **Reviewing a decision:** each side has a maximum of two reviews per innings, used up whether or not they succeed.
+- **Reviewing a decision:** each side has two reviews per innings. A review is only lost when it fails: if the decision is overturned, or it's umpire's call, the side keeps it.
 - **Caught-behind reviews:** these show a slow-motion close-up with an UltraEdge trace. A spike means the ball touched the bat, so it's out.
 - **LBW reviews:** these show ball tracking. Pitching outside leg, or hitting the pad outside the line, is not out. Then the projected path decides it: hitting the stumps is out, just clipping the bails is umpire's call (the decision stands), and missing is not out.
 - **No-balls:** about 4% of deliveries. A no-ball adds a run, the ball doesn't count, and the next ball is a free hit. Nobody is out off a no-ball or a free hit.

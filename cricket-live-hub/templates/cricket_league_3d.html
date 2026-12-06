@@ -210,7 +210,7 @@
     padding: 13px 22px 15px; background: #4c1d95; color: #fff; font-size: 15px; font-weight: 700; box-shadow: 0 10px 30px rgba(76,29,149,.5); }
   #drsBtn:hover { background: #5b21b6; } #drsBtn b { color: #fbbf24; margin-right: 6px; } #drsBtn small { opacity: .75; margin-left: 6px; }
   #drsBtn i { position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: #fbbf24; transform-origin: left; }
-  #drsBtn.ticking i { animation: drsTime 6s linear forwards; }
+  #drsBtn.ticking i { animation: drsTime 5s linear forwards; }
   @keyframes drsTime { from { transform: scaleX(1); } to { transform: scaleX(0); } }
   /* DRS, styled like the TV graphic: a dimmed "replay" frame, a broadcast card and a big verdict banner */
   #rvShade { position: fixed; inset: 0; z-index: 11; pointer-events: none;
@@ -329,7 +329,7 @@
       <div class="hk"><kbd>Q</kbd><span>Switch between pace and spin</span></div>
       <div class="hk"><kbd>F</kbd><span>Bowl</span></div>
       <div class="label">Umpire and DRS</div>
-      <div class="hk"><kbd>D</kbd> or the DRS button<span>Review an LBW or caught-behind decision that went against you. Two reviews per innings</span></div>
+      <div class="hk"><kbd>D</kbd> or the DRS button<span>Review an LBW or caught-behind decision that went against you. Two reviews per innings, only lost when the review fails</span></div>
       <p class="muted small">The umpire gets about 85% of LBWs and catches behind right. A review of an edge shows UltraEdge (a spike means
         the ball touched the bat: out). An LBW review shows ball tracking: pitching outside leg or hitting the pad outside the line is
         not out; then hitting the stumps is out, just clipping the bails is umpire's call (the decision stands), and missing is not out.
@@ -2556,18 +2556,20 @@
   // ---------------- the appeal and the on-field decision
   function startAppeal(ap) {
     const inn = S.inn, label = ap.kind === "lbw" ? "LBW" : "Caught behind";
-    S.appeal = Object.assign({}, ap, { until: NOW + 2.4, cpuAt: 0, side: null });
+    S.appeal = Object.assign({}, ap, { until: NOW + 2.2, cpuAt: 0, side: null, t0: NOW });
     S.phase = "appeal"; S.celebrate = { t0: NOW }; pitchMarker.visible = false; // bowler and fielders go up
     showFlash(ap.given ? "OUT!" : "NOT OUT", ap.given ? "#ef4444" : "#f1f5f9", ap.given ? `${label} · umpire's decision` : `${label} appeal turned down`);
     umpireFinger(ap.given);
     if (S.mode === "online") return; // online: the umpire's word is final
     const side = ap.given ? inn.bat : inn.bowl; // the side the decision went against
     if (!inn.drs || inn.drs[side] <= 0) return;
-    S.appeal.side = side; S.appeal.until = NOW + 6;
+    S.appeal.side = side;
     if (S.teams[side].kind === "human") {
+      S.appeal.until = NOW + 5; // your window to review
       $("drsLeft").textContent = `(${inn.drs[side]} left · or press D)`;
       const b = $("drsBtn"); b.classList.remove("hidden", "ticking"); void b.offsetWidth; b.classList.add("ticking");
-    } else if (Math.random() < (ap.given !== ap.truth ? 0.8 : 0.12)) S.appeal.cpuAt = NOW + rand(1.5, 2.8); // the computer reviews too
+    } else if (Math.random() < (ap.given !== ap.truth ? 0.8 : 0.12)) { S.appeal.cpuAt = NOW + rand(1.3, 2.2); S.appeal.until = NOW + 3; } // the computer reviews too
+    // (if it doesn't, play just moves on after the umpire's decision: no waiting around)
   }
   function hideDrs() { $("drsBtn").classList.add("hidden"); }
   function finishAppeal(out, how) {
@@ -2715,7 +2717,7 @@
       made.set(om, nm); return nm;
     };
     const inBat = (m) => { for (let p = m; p; p = p.parent) if (p === batBlade) return true; return false; };
-    const pads = [], shoes = [], gloves = [], vbars = [];
+    const pads = [], shoes = [], gloves = [], vbars = [], helmets = [];
     batsman.traverse((m) => {
       if (!m.isMesh || inBat(m)) return;
       if (m.material === OUTLINE || m.material === OUTLINE_BOX) { m.visible = false; undo.push(() => { m.visible = true; }); return; } // no cartoon outlines
@@ -2724,6 +2726,7 @@
       if (m.geometry === GEO.sole) { m.visible = false; undo.push(() => { m.visible = true; }); return; } // (the detailed shoe has its own)
       if (m.geometry === GEO.glove) gloves.push(m);
       if (m.geometry === GEO.vbar) vbars.push(m);
+      if (m.geometry === GEO.helmet) helmets.push(m);
       const om = m.material, og = m.geometry;
       if (om && om.isMeshToonMaterial) m.material = real(om);
       const hg = hiRes(og); if (hg) m.geometry = hg;
@@ -2735,9 +2738,19 @@
     pads.forEach((m, i) => { m.visible = false; undo.push(() => { m.visible = true; }); const p = PRO.pads[i]; p.position.set(0, 0.07, -0.04); add(m.parent, p); });
     PRO.shoes = PRO.shoes || [makeProShoe(), makeProShoe()];
     shoes.forEach((m, i) => { m.visible = false; undo.push(() => { m.visible = true; }); const s = PRO.shoes[i]; s.position.copy(m.position).add(V(0, -0.01, 0)); s.rotation.set(0, -Math.PI / 2, 0); add(m.parent, s); });
-    // gloves: rolls along the back of the fingers
-    PRO.fingers = PRO.fingers || new THREE.CapsuleGeometry(0.014, 0.07, 6, 16);
-    gloves.forEach((m) => { for (let k = 0; k < 4; k++) { const f = new THREE.Mesh(PRO.fingers, mt.pad); f.position.set(-0.03 + k * 0.02, -0.02, -0.06); f.rotation.x = Math.PI / 2; add(m.parent, f); } });
+    // gloves: slimmer than the cartoon ones, with finger rolls down the back of the hand
+    PRO.fingers = PRO.fingers || new THREE.CapsuleGeometry(0.011, 0.045, 6, 16);
+    gloves.forEach((m) => {
+      const s0 = m.scale.clone(); m.scale.set(s0.x * 0.72, s0.y * 0.9, s0.z * 0.72); undo.push(() => m.scale.copy(s0));
+      for (let k = 0; k < 4; k++) { const f = new THREE.Mesh(PRO.fingers, mt.pad); f.position.copy(m.position).add(V(-0.03 + k * 0.02, -0.035, -0.04)); add(m.parent, f); }
+    });
+    // helmet: seated down on the head, with a padded rim so there's no gap under it
+    helmets.forEach((m) => {
+      const s0 = m.scale.clone(), p0 = m.position.clone();
+      m.scale.multiplyScalar(0.93); m.position.y -= 0.012; undo.push(() => { m.scale.copy(s0); m.position.copy(p0); });
+      PRO.rim = PRO.rim || new THREE.TorusGeometry(0.272, 0.016, 12, 64);
+      const rim = new THREE.Mesh(PRO.rim, mt.strap); rim.rotation.x = Math.PI / 2; rim.position.copy(m.position).add(V(0, 0.016, 0)); add(m.parent, rim);
+    });
     // helmet grille: two more vertical bars either side of the middle one
     vbars.forEach((m) => { for (const dx of [-0.05, 0.05]) { const b = new THREE.Mesh(hiRes(GEO.vbar), real(m.material === FACE.metal ? FACE.metal : m.material)); b.position.copy(m.position).add(V(dx, 0, 0.012)); add(m.parent, b); } });
     // the bat
@@ -2751,8 +2764,7 @@
     const ap = S.appeal; if (!ap || S.phase !== "appeal" || ap.side === null || S.inn.drs[ap.side] <= 0) return;
     hideDrs(); ac();
     const d = S.del, lbw = ap.kind === "lbw";
-    S.inn.drs[ap.side]--; // a review is used up either way
-    S.phase = "review";
+    S.phase = "review"; // (a review is only lost if it fails: see the verdict below)
     S.review = { start: NOW, ap, d, lbw, done: false, shown: 0 };
     $("rvTitle").textContent = `${S.teams[ap.side].key} review · ${lbw ? "LBW" : "Caught behind"}`;
     $("rvPips").innerHTML = pips(S.inn.drs[ap.side]);
@@ -2860,6 +2872,8 @@
       const tr = ap.track, uc = R.lbw && tr.out && tr.wickets === "umpire's call";
       R.final = R.lbw ? (uc ? ap.given : tr.out) : ap.truth;
       R.how = uc ? "Umpire's call · decision stands" : R.final === ap.given ? "Decision stands" : "Decision overturned!";
+      if (R.final === ap.given && !uc) S.inn.drs[ap.side]--; // an unsuccessful review is lost; overturned or umpire's call, it's kept
+      $("rvPips").innerHTML = pips(S.inn.drs[ap.side]);
       const v = $("rvVerdict"), left = S.inn.drs[ap.side];
       v.className = uc ? "uc" : R.final ? "out" : "notout";
       v.innerHTML = `${R.final ? "OUT" : "NOT OUT"}<small>${R.how} · ${S.teams[ap.side].key} have ${left} review${left === 1 ? "" : "s"} left</small>`;
@@ -2985,6 +2999,7 @@
         if (NOW >= S.deadEnd) finishBall(S.result);
         break;
       case "appeal": // waiting for the umpire / a review
+        if (!S.appeal.given && NOW - S.appeal.t0 > 1.1) S.celebrate = null; // turned down: the arms come down
         if (S.appeal.cpuAt && NOW >= S.appeal.cpuAt) startReview();
         else if (NOW >= S.appeal.until) finishAppeal(S.appeal.given);
         break;
