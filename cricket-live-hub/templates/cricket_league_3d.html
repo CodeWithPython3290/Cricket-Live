@@ -520,7 +520,8 @@
   const hemi = new THREE.HemisphereLight(0xffffff, 0x3b6b35, 0.8); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffffff, 0.85);
   sun.position.set(25, 55, -30); sun.target.position.set(0, 0, -8);
-  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004;
+  sun.castShadow = true; sun.shadow.bias = -0.0004;
+  sun.shadow.mapSize.setScalar(EMBEDDED ? 1024 : 2048); // (the app's preview is a small box: half-size shadows look the same there)
   Object.assign(sun.shadow.camera, { left: -38, right: 38, top: 38, bottom: -38, near: 1, far: 160 });
   sun.shadow.camera.updateProjectionMatrix();
   scene.add(sun, sun.target);
@@ -801,7 +802,7 @@
   }
   const FAN_GEO = buildFan(false), FAN_LO = buildFan(true), crowdLods = [];
   // in the app's preview the whole crowd uses the simple fan, a little more spread out, to keep it smooth there
-  const CROWD_LOD_DIST = EMBEDDED ? 0 : 90, CROWD_SPREAD = EMBEDDED ? 1.3 : 1;
+  const CROWD_LOD_DIST = EMBEDDED ? 0 : 90, CROWD_SPREAD = EMBEDDED ? 1.6 : 1;
   function updateCrowdLod() { // far-away sectors switch to the simpler fan
     for (const s of crowdLods) s.mesh.geometry = camera.position.distanceTo(s.c) > CROWD_LOD_DIST ? s.lo : s.hi;
   }
@@ -994,7 +995,7 @@
     scene.fog.color.setHex(W.fog); scene.fog.near = W.fogNear; scene.fog.far = W.fogFar;
     sun.intensity = W.sun; hemi.intensity = W.hemi;
     cloudMats.forEach((m) => m.color.setHex(W.cloud));
-    cloudGroup.children.forEach((s, i) => { s.visible = i < W.clouds; });
+    cloudGroup.children.forEach((s, i) => { s.visible = i < (EMBEDDED ? W.clouds / 2 : W.clouds); }); // (fewer in the app's preview)
     rain.visible = W.precip === "rain"; snow.visible = W.precip === "snow";
     setFloodlights(!!W.lights);
     ground.material.emissive.setHex(W.frost ? 0x3a4440 : 0x000000); // a frosty, whitened outfield in the snow
@@ -2717,17 +2718,16 @@
       made.set(om, nm); return nm;
     };
     const inBat = (m) => { for (let p = m; p; p = p.parent) if (p === batBlade) return true; return false; };
-    const pads = [], shoes = [], gloves = [], vbars = [], helmets = [];
+    const pads = [], shoes = [], gloves = [], helmets = [];
     batsman.traverse((m) => {
       if (!m.isMesh || inBat(m)) return;
       if (m.material === OUTLINE || m.material === OUTLINE_BOX) { m.visible = false; undo.push(() => { m.visible = true; }); return; } // no cartoon outlines
       if (m.geometry === GEO.pad) pads.push(m);
       if (m.geometry === GEO.shoe) shoes.push(m);
       if (m.geometry === GEO.sole) { m.visible = false; undo.push(() => { m.visible = true; }); return; } // (the detailed shoe has its own)
-      if ([GEO.eye, GEO.pupil, GEO.shine, GEO.brow].includes(m.geometry)) { m.visible = false; undo.push(() => { m.visible = true; }); return; } // (just the helmet: no cartoon eyes)
+      // no helmet or grille in the close-up: a cap instead (added below)
+      if ([GEO.helmet, GEO.peak, GEO.bar, GEO.vbar].includes(m.geometry)) { if (m.geometry === GEO.helmet) helmets.push(m); m.visible = false; undo.push(() => { m.visible = true; }); return; }
       if (m.geometry === GEO.glove) gloves.push(m);
-      if (m.geometry === GEO.vbar) vbars.push(m);
-      if (m.geometry === GEO.helmet) helmets.push(m);
       const om = m.material, og = m.geometry;
       if (om && om.isMeshToonMaterial) m.material = real(om);
       const hg = hiRes(og); if (hg) m.geometry = hg;
@@ -2745,15 +2745,13 @@
       const s0 = m.scale.clone(); m.scale.set(s0.x * 0.72, s0.y * 0.9, s0.z * 0.72); undo.push(() => m.scale.copy(s0));
       for (let k = 0; k < 4; k++) { const f = new THREE.Mesh(PRO.fingers, mt.pad); f.position.copy(m.position).add(V(-0.03 + k * 0.02, -0.035, -0.04)); add(m.parent, f); }
     });
-    // helmet: seated down on the head, with a padded rim so there's no gap under it
+    // a cap in the team's colour where the helmet was (fitted to the head, like the fielders' caps)
     helmets.forEach((m) => {
-      const s0 = m.scale.clone(), p0 = m.position.clone();
-      m.scale.multiplyScalar(0.93); m.position.y -= 0.012; undo.push(() => { m.scale.copy(s0); m.position.copy(p0); });
-      PRO.rim = PRO.rim || new THREE.TorusGeometry(0.272, 0.016, 12, 64);
-      const rim = new THREE.Mesh(PRO.rim, mt.strap); rim.rotation.x = Math.PI / 2; rim.position.copy(m.position).add(V(0, 0.016, 0)); add(m.parent, rim);
+      const key = S.inn ? S.teams[S.inn.bat].key : "MI", capM = new THREE.MeshStandardMaterial({ color: IPL[key] ? IPL[key].c1 : 0x1e3a8a, map: fabric, roughness: 0.8 });
+      made.set(capM, capM); // (disposed with the rest after the replay)
+      const cap = new THREE.Mesh(hiRes(GEO.cap), capM); cap.position.set(0, 0.02, 0); cap.scale.set(1, 1, 1.03); add(m.parent, cap);
+      const brim = new THREE.Mesh(GEO.brim, capM); brim.position.set(0, 0.1, -0.3); brim.rotation.x = -0.12; add(m.parent, brim);
     });
-    // helmet grille: two more vertical bars either side of the middle one
-    vbars.forEach((m) => { for (const dx of [-0.05, 0.05]) { const b = new THREE.Mesh(hiRes(GEO.vbar), real(m.material === FACE.metal ? FACE.metal : m.material)); b.position.copy(m.position).add(V(dx, 0, 0.012)); add(m.parent, b); } });
     // the bat
     PRO.bat = PRO.bat || makeProBat();
     const blades = batBlade.children.slice(); blades.forEach((c) => { c.visible = false; }); add(batBlade, PRO.bat);
@@ -3725,6 +3723,7 @@
   applyConditions({ venue: "MI", weather: "sunny", temp: 32 }); // menu backdrop; each match picks its own
   resetField(); renderHome();
   let last = performance.now() / 1000;
+  const slow = { on: false, n: 0, t: 0, frame: 0 };
   function loop() {
     requestAnimationFrame(loop);
     // One game clock for everything (ball, fielders, batters). On a slow frame the game is stepped forward in small
@@ -3739,7 +3738,13 @@
     waveFlags(NOW); updateCrowdLod();    updatePrecip(el);
     if (boardMsg && NOW < boardMsg.until + 0.3 && NOW - boardDrawnAt > 0.2) drawBoard(); // flashing, then back to the score
     if (EMBEDDED) $("kbHint").classList.toggle("show", !document.hasFocus() && !!S.inn && S.phase !== "menu");
-    if (onScreen) renderer.render(scene, camera);
+    // In the app's preview on a slow computer (under ~40 fps for a few seconds), draw every other frame: half the work
+    // for the graphics card, while the game itself still runs every frame. Fast computers never switch this on.
+    if (EMBEDDED && !slow.on && real > 5) {
+      slow.n++; slow.t += el;
+      if (slow.t >= 3) { slow.on = slow.t / slow.n > 1 / 40; slow.n = 0; slow.t = 0; }
+    }
+    if (onScreen && !(slow.on && (++slow.frame & 1))) renderer.render(scene, camera);
   }
   loop();
 })();
