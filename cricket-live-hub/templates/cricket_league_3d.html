@@ -89,11 +89,16 @@
   .msg-title { font-size: 26px; font-weight: 900; letter-spacing: -.02em; margin-bottom: 6px; }
   .msg-body { font-size: 15px; line-height: 1.6; color: #334155; }
   /* ---------- how to play ---------- */
-  .help .label { margin-top: 16px; }
-  .hk { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: center; padding: 6px 0; border-bottom: 1px solid #f1f5f9; font-size: 14px; color: var(--muted); }
-  .hk span { color: var(--ink); }
-  .help kbd { background: #f1f5f9; color: var(--ink); border-color: #cbd5e1; margin-right: 3px; }
-  .help p { margin: 14px 0 0; line-height: 1.6; }
+  .help .label { margin: 22px 0 6px; padding-bottom: 6px; border-bottom: 2px solid #f1f5f9; }
+  .hk { display: grid; grid-template-columns: 210px 1fr; column-gap: 18px; align-items: center; min-height: 48px; padding: 8px 0;
+    border-bottom: 1px solid #f1f5f9; font-size: 14px; line-height: 1.5; }
+  .hk:last-of-type { border-bottom: 0; }
+  .hk .keys { display: flex; align-items: center; gap: 8px; }
+  .hk .keys i { font-style: normal; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .hk > span { color: var(--ink); }
+  .help kbd { display: inline-grid; place-items: center; box-sizing: border-box; width: 52px; height: 32px; min-width: 0; padding: 0; margin: 0;
+    border-radius: 8px; background: #f8fafc; color: var(--ink); border: 1px solid #cbd5e1; border-bottom-width: 3px; font-size: 12px; }
+  .help p { margin: 16px 0 0; padding: 12px 14px; border-radius: 12px; background: #f8fafc; line-height: 1.6; }
 
   /* ---------- IPL season ---------- */
   .card.wide { width: min(720px, 100%); }
@@ -340,23 +345,23 @@
     <div class="head"><button class="back" data-back="scrHome">←</button><h2>How to play</h2></div>
     <div class="help">
       <div class="label">Batting</div>
-      <div class="hk"><kbd>Space</kbd> or click<span>Swing. Time it as the ball arrives: early sends it to the leg side, late to the off side</span></div>
-      <div class="hk"><kbd>←</kbd><kbd>→</kbd> hold<span>Aim the shot</span></div>
-      <div class="hk"><kbd>↑</kbd> hold<span>Hit it in the air (loft)</span></div>
-      <div class="hk"><kbd>↓</kbd> hold<span>Defend</span></div>
-      <div class="hk"><kbd>Space</kbd> or RUN<span>After you hit it: run one run. Press again for another, up to 4. A fielder has to pick the ball up and throw it in: if the stumps are broken (a direct hit, or by the keeper or bowler) while a batter is short of the crease, they're run out</span></div>
+      <div class="hk"><div class="keys"><kbd>Space</kbd><i>or click</i></div><span>Swing. Time it as the ball arrives: early sends it to the leg side, late to the off side</span></div>
+      <div class="hk"><div class="keys"><kbd>←</kbd><kbd>→</kbd><i>hold</i></div><span>Aim the shot</span></div>
+      <div class="hk"><div class="keys"><kbd>↑</kbd><i>hold</i></div><span>Hit it in the air (loft)</span></div>
+      <div class="hk"><div class="keys"><kbd>↓</kbd><i>hold</i></div><span>Defend</span></div>
+      <div class="hk"><div class="keys"><kbd>Space</kbd><i>or RUN</i></div><span>After you hit it: run one run. Press again for another, up to 4. A fielder has to pick the ball up and throw it in: if the stumps are broken (a direct hit, or by the keeper or bowler) while a batter is short of the crease, they're run out</span></div>
       <div class="label">Footwork (hold while the ball comes in)</div>
-      <div class="hk"><kbd>B</kbd> hold<span>Back foot: step back and stand tall. Best against short balls</span></div>
-      <div class="hk"><kbd>F</kbd> hold<span>Front foot: step forward to the pitch of it. Best against full balls</span></div>
-      <div class="hk"><kbd>S</kbd> hold<span>Step down: two skips down the pitch. Great against spin, risky against a short ball</span></div>
-      <div class="hk"><kbd>L</kbd><kbd>R</kbd> hold<span>Move across the crease, left (towards the leg side) or right (towards the off side)</span></div>
+      <div class="hk"><div class="keys"><kbd>B</kbd><i>hold</i></div><span>Back foot: step back and stand tall. Best against short balls</span></div>
+      <div class="hk"><div class="keys"><kbd>F</kbd><i>hold</i></div><span>Front foot: step forward to the pitch of it. Best against full balls</span></div>
+      <div class="hk"><div class="keys"><kbd>S</kbd><i>hold</i></div><span>Step down: two skips down the pitch. Great against spin, risky against a short ball</span></div>
+      <div class="hk"><div class="keys"><kbd>L</kbd><kbd>R</kbd><i>hold</i></div><span>Move across the crease, left (towards the leg side) or right (towards the off side)</span></div>
       <div class="label">Bowling</div>
-      <div class="hk"><kbd>A</kbd><kbd>D</kbd><span>Line: move the target left and right</span></div>
-      <div class="hk"><kbd>W</kbd><kbd>S</kbd><span>Length: fuller or shorter (a yorker is the fullest, and the hardest to land)</span></div>
-      <div class="hk"><kbd>Q</kbd><span>Switch between pace and spin</span></div>
-      <div class="hk"><kbd>F</kbd><span>Bowl</span></div>
+      <div class="hk"><div class="keys"><kbd>A</kbd><kbd>D</kbd></div><span>Line: move the target left and right</span></div>
+      <div class="hk"><div class="keys"><kbd>W</kbd><kbd>S</kbd></div><span>Length: fuller or shorter (a yorker is the fullest, and the hardest to land)</span></div>
+      <div class="hk"><div class="keys"><kbd>Q</kbd></div><span>Switch between pace and spin</span></div>
+      <div class="hk"><div class="keys"><kbd>F</kbd></div><span>Bowl</span></div>
       <div class="label">Umpire and DRS</div>
-      <div class="hk"><kbd>D</kbd> or the DRS button<span>Review an LBW or caught-behind decision that went against you. Two reviews per innings, only lost when the review fails</span></div>
+      <div class="hk"><div class="keys"><kbd>D</kbd><i>or DRS</i></div><span>Review an LBW or caught-behind decision that went against you. Two reviews per innings, only lost when the review fails</span></div>
       <p class="muted small">The umpire gets about 85% of LBWs and catches behind right. A review of an edge shows UltraEdge (a spike means
         the ball touched the bat: out). An LBW review shows ball tracking: pitching outside leg or hitting the pad outside the line is
         not out; then hitting the stumps is out, just clipping the bails is umpire's call (the decision stands), and missing is not out.
