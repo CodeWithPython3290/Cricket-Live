@@ -265,7 +265,7 @@
     <div class="rb-info" id="rbInfo"></div>
   </div>
   <div id="topR"><div id="fhChip" class="hidden">FREE HIT</div><div id="wx"></div><div id="speed"></div><button id="menuBtn" class="icon-btn" title="Menu">☰</button></div>
-  <button id="runBtn" class="hidden">🏃 RUN <small id="runCount"></small></button>
+  <button id="runBtn" class="hidden">RUN <small id="runCount"></small></button>
   <button id="drsBtn" class="hidden"><b>📺 DRS</b> Review the decision <small id="drsLeft"></small><i></i></button>
   <div id="rvShade" class="hidden"></div>
   <div id="rvIntro">DRS<small>DECISION REVIEW SYSTEM</small></div>
@@ -317,7 +317,7 @@
       <div class="hk"><kbd>←</kbd><kbd>→</kbd> hold<span>Aim the shot</span></div>
       <div class="hk"><kbd>↑</kbd> hold<span>Hit it in the air (loft)</span></div>
       <div class="hk"><kbd>↓</kbd> hold<span>Defend</span></div>
-      <div class="hk"><kbd>Space</kbd> or 🏃 RUN<span>After you hit it: run one run. Press again for another, up to 4. If a batter is short of the crease when the throw comes in, they're run out</span></div>
+      <div class="hk"><kbd>Space</kbd> or RUN<span>After you hit it: run one run. Press again for another, up to 4. A fielder has to pick the ball up and throw it in: if the stumps are broken (a direct hit, or by the keeper or bowler) while a batter is short of the crease, they're run out</span></div>
       <div class="label">Footwork (hold while the ball comes in)</div>
       <div class="hk"><kbd>B</kbd> hold<span>Back foot: step back and stand tall. Best against short balls</span></div>
       <div class="hk"><kbd>F</kbd> hold<span>Front foot: step forward to the pitch of it. Best against full balls</span></div>
@@ -1135,8 +1135,7 @@
     }
     scene.add(g); return { g, parts, bails };
   }
-  const stumps = makeStumps(0);
-  makeStumps(BOWL_STUMPS);
+  const stumps = makeStumps(0), bowlStumps = makeStumps(BOWL_STUMPS);
 
   // ================================================================ cartoon players
   // Chunky "Cricket League" style: big round heads with faces, short limbs, cel shading and black outlines.
@@ -1470,7 +1469,12 @@
     if (dur) { g.gain.setValueAtTime(gain, t0 + Math.max(0, dur - 0.8)); g.gain.linearRampToValueAtTime(0, t0 + dur); s.stop(t0 + dur + 0.05); }
   }
   const jitter = () => rand(0.98, 1.02); // each hit pitched a touch differently, so it never sounds like a replay
-  function batSound(q, defend) {
+  // A faint tick: the sound of a thin nick, and also of a ball that just beats the bat (brushing the pad, the bat
+  // tapping the ground). The same sound for both, so you can't tell an edge from a miss by ear: that's for the
+  // umpire and DRS to decide.
+  function faintTick() { playSample("bat", { rate: 1.35 * jitter(), gain: 0.16, tone: 7000, filter: "highpass", freq: 1800, wet: 0.02, direct: true }); }
+  function batSound(q, defend, thin) {
+    if (thin) return faintTick();
     const bat = (o) => playSample("bat", Object.assign({ direct: true, tone: 3800, wet: 0.04 }, o, { rate: o.rate * jitter() })); // only a hint of echo
     if (defend) bat({ rate: 0.86, gain: 0.38, tone: 2200 });                                   // a dead-batted block
     else if (q === "edge") bat({ rate: 1.3, gain: 0.32, filter: "highpass", freq: 1400, tone: 5000 }); // a thin nick
@@ -1494,7 +1498,8 @@
     if (big) playSample("applause", { gain: gain * 0.75, dur: dur - 0.3, rate: rand(1.06, 1.1), offset: 1.2, delay: delay + 0.15, wet: 0.3 });
   }
   const sfx = {
-    hit: (q, defend) => batSound(q, defend),
+    hit: (q, defend, thin) => batSound(q, defend, thin),
+    faint: () => faintTick(),
     bounce: bounceSound,
     four: () => applause(0.5, 3.2, false),
     six: () => applause(0.6, 5, true),
@@ -1643,7 +1648,7 @@
         h = `<b>${esc(S.teams[S.inn.bat].name)}</b> is batting…`;
       }
     }
-    if (ph === "hit" && S.running) h = `<b>🏃 Click RUN or press <kbd>Space</kbd> to run</b><span class="keys">one run per press · up to 4</span>`;
+    if (ph === "hit" && S.running) h = `<b>Click RUN or press <kbd>Space</kbd> to run</b><span class="keys">one run per press · up to 4</span>`;
     $("status").innerHTML = h; $("status").classList.toggle("hidden", !h);
     $("fhChip").classList.toggle("hidden", !(S.inn && (S.del ? S.del.freeHit : S.freeHitNext) && live));
   }
@@ -1758,7 +1763,7 @@
   function resetField() {
     S.del = null; S.swung = false; S.shot = null; S.lift = 0; S.pendingHit = null; S.crossed = false; S.bounced = false; S.frozen = false;
     S.cpuSwing = null; S.hit = null; S.result = null; S.stumpFx = null; S.catchFx = null; S.chaser = null; S.runners = null; S.celebrate = null; S.netResult = null;
-    S.foot = null; S.footFor = null; S.footLocked = false; S.moveX = 0; S.padDone = false; S.padFx = null; S.shuffleX = S.shuffleXk = 0.5; S.shuffleSet = false; S.appeal = null;
+    S.foot = null; S.footFor = null; S.footLocked = false; S.moveX = 0; S.padDone = false; S.padFx = null; S.loose = null; S.missTick = false; S.shuffleX = S.shuffleXk = 0.5; S.shuffleSet = false; S.appeal = null;
     S.prevT = null; S.running = null; if ($("runBtn")) $("runBtn").classList.add("hidden");
     clearReview(); umpireFinger(false);
     ball.visible = false; pitchMarker.visible = false; aimMarker.visible = false;
@@ -1767,8 +1772,10 @@
     bowler.position.set(-0.35, 0, -26.5); bowler.rotation.y = Math.PI; stand(bowler);
     keeper.position.copy(keeper.userData.home); keeper.rotation.set(0, 0, 0); // (also undoes a dive)
     fielders.forEach((f) => { f.position.copy(f.userData.home); f.rotation.set(0, 0, 0); face(f, 0, ZH); stand(f); });
-    stumps.parts.forEach((p) => p.rotation.set(0, 0, 0));
-    stumps.bails.forEach((b) => { b.position.copy(b.userData.home); b.rotation.set(0, 0, 0); });
+    for (const set of [stumps, bowlStumps]) {
+      set.parts.forEach((p) => p.rotation.set(0, 0, 0));
+      set.bails.forEach((b) => { b.position.copy(b.userData.home); b.rotation.set(0, 0, 0); });
+    }
   }
   function nextBall() {
     resetField(); S.phase = "aim";
@@ -1960,7 +1967,10 @@
         ? rand(2.2, 2.9) * (Math.random() < 0.75 ? 1 : -1)            // top or inside edge, fine on the leg side
         : -(Math.PI - rand(0.2, 0.75)) * (Math.random() < 0.85 ? 1 : -1); // outside edge towards the slips / third man
       if (big) { o.aerial = true; o.carry = rand(12, 40); o.apex = rand(10, 22); } // skied top edge
-      else if (Math.random() < 0.55) { o.aerial = true; o.carry = rand(4, 16); o.apex = rand(1.0, 3.2); } // nick that carries
+      else if (Math.random() < 0.55) { // a thin nick: barely deflected, flat and low straight through to the keeper or slip
+        o.aerial = true; o.thin = true; o.carry = rand(3.4, 7); o.apex = rand(0.5, 1.0);
+        o.a = (Math.PI - rand(0.03, 0.35)) * (Math.random() < 0.85 ? -1 : 1);
+      }
       else o.dist = rand(8, 40); // runs away fine
     } else if (block) {
       o.dist = q === "perfect" && shot === "dig" ? rand(20, 50) : rand(3, 12); o.hop = 0.5;
@@ -2171,8 +2181,9 @@
     const path = [], round = (v) => Math.round(v * 100) / 100; // every other step is plenty for playback
     for (let i = 0; i < pts.length; i += 2) path.push(...pts[i].map(round));
     if ((pts.length - 1) % 2) path.push(...pts[pts.length - 1].map(round));
-    // a thin edge taken by the keeper or slip has to be given by the umpire, who gets it right 85% of the time
-    if (o.out && o.edge && !immune() && (o.catcher === -1 || FIELD_SPEC[o.catcher][0] === "slip")) {
+    // a thin nick taken by the keeper or slip has to be given by the umpire, who gets it right 85% of the time
+    // (a skied edge is plain to see: no decision needed)
+    if (o.out && o.edge && o.thin && !immune() && (o.catcher === -1 || FIELD_SPEC[o.catcher][0] === "slip")) {
       o.appeal = { kind: "edge", truth: true, given: Math.random() < UMPIRE_ACC, catcher: o.catcher };
     }
     return { path, pdt: SIM_DT * 2, flashT: flashI * SIM_DT, eventT: eventI !== null ? eventI * SIM_DT : null, who, o };
@@ -2217,26 +2228,23 @@
     }
     S.chaser = { f, target, speed, start: NOW + delay };
     const dur = (n - 1) * h.pdt;
-    // You're batting (not online), it's in play: you call the runs yourself with the RUN button. Work out when a
-    // fielder will have the ball in hand and when the throw reaches the nearer end, for run outs.
+    // You're batting (not online), it's in play: you call the runs yourself with the RUN button. A fielder has to get
+    // to the ball and throw it in (see runningStep). If it's lying close to the pitch, the keeper or bowler goes for it.
     if (S.mode !== "online" && batKind() === "human" && !o.out && o.runs !== 4 && o.runs !== 6) {
-      let tc, cp;
-      if (h.who !== null && h.who !== undefined && o.stopped) { tc = h.eventT; cp = at(Math.min(n - 1, Math.round(h.eventT / h.pdt))); }
-      else { // it stops (or is spilled) somewhere: the chaser, or the keeper/bowler if it's close, picks it up
-        cp = endP.clone();
-        const byFielder = REACT + f.position.distanceTo(target) / speed;
-        const close = Math.min(cp.distanceTo(keeper.userData.home), cp.distanceTo(V(0, 0, -18))), byKeeper = close < 9 ? 0.4 + close / 5 : Infinity;
-        tc = Math.max(dur * (o.dropped ? 0.5 : 1), Math.min(byFielder, byKeeper)) + 0.25;
+      if (!o.stopped && !o.dropped) {
+        const toKeeper = endP.distanceTo(keeper.userData.home), toBowler = endP.distanceTo(V(-0.35, 0, -18.5));
+        if (Math.min(toKeeper, toBowler) < 9) {
+          S.chaser = toKeeper <= toBowler ? { f: keeper, target: endP.clone().setY(0), speed: 5, start: NOW + 0.3 }
+            : { f: bowler, target: endP.clone().setY(0), speed: 5, start: NOW + 0.8 }; // (after the follow-through)
+        }
       }
-      const ends = [V(0, 0.75, 0.1), V(0, 0.75, BOWL_STUMPS - 0.1)], end = cp.distanceTo(ends[0]) <= cp.distanceTo(ends[1]) ? 0 : 1;
-      S.running = { legs: [], tCollect: tc, tReturn: tc + 0.35 + cp.distanceTo(ends[end]) / 30, from: cp.clone().setY(1.3), to: ends[end],
-        end, resolved: false, endAt: 0, final: null };
+      S.running = { legs: [], stage: "loose", end: 0, resolved: false, endAt: 0, final: null };
       S.runners = null;
     } else S.runners = !o.out && o.runs >= 1 && o.runs <= 3 ? { start: NOW + 0.25, runs: o.runs } : null; // the CPU runs its own
     S.hit = { path: h.path, n, pdt: h.pdt, start: NOW, o, dirV: dirVec(o.a), P0, P1: endP, flashT: h.flashT, flashed: false };
     S.phase = "hit"; ball.visible = true;
     S.hitEnd = NOW + Math.max(Math.min(dur, h.flashT + 3) + 1.2, S.runners ? o.runs * 1.25 + 1.0 : 0, 2.2);
-    pitchMarker.visible = false; sfx.hit(o.q, o.defend);
+    pitchMarker.visible = false; sfx.hit(o.q, o.defend, o.thin);
   }
   // ---------------- running between the wickets (when you're batting)
   // Each press of RUN (or Space) runs one run, up to four, one at a time. The fielder gathers the ball and throws it
@@ -2248,48 +2256,104 @@
     if (R.legs.length >= 4 || (i >= 0 && NOW - R.legs[i] < RUN_T)) return;
     R.legs.push(NOW); sfx.bounce();
   }
+  // The ball, from the batter's hit to dead:
+  //   loose   - a fielder runs to it (or the keeper / bowler if it's near the pitch)
+  //   pickup  - in their hand, turning to throw at the nearer end
+  //   throw   - in the air to the stumps: sometimes a direct hit, otherwise to the keeper or bowler standing over them
+  //   gathered- the keeper / bowler takes it and breaks the stumps
+  // A batter is run out only if the stumps are broken (by the direct hit or by hand) while they're short of the
+  // crease at that end. Otherwise the ball is dead once it's back at the stumps.
+  const ENDS = [{ z: 0, stumps: () => stumps, glove: V(0.25, 0.85, 0.55) }, { z: BOWL_STUMPS, stumps: () => bowlStumps, glove: V(-0.25, 0.85, BOWL_STUMPS - 0.55) }];
   function runningStep(H) {
     const R = S.running, t = NOW - H.start, i = R.legs.length - 1;
-    // the throw: gathered, then flat and hard to the nearer end
-    if (t >= R.tCollect) {
-      const k = clamp((t - R.tCollect - 0.35) / Math.max(0.1, R.tReturn - R.tCollect - 0.35), 0, 1);
-      ball.position.lerpVectors(R.from, R.to, k); ball.position.y += Math.sin(Math.PI * k) * 1.6; ball.visible = true;
-    }
+    const moving = i >= 0 && NOW - R.legs[i] < RUN_T;
     // the batters: up and down the pitch, one run per press
-    const p = i >= 0 ? (NOW - R.legs[i]) / RUN_T : 0, moving = i >= 0 && p < 1;
     if (i >= 0) {
-      const u = i % 2 === 0 ? clamp(p, 0, 1) : 1 - clamp(p, 0, 1); // 0 = each at their own end, 1 = crossed over
+      const p = clamp((NOW - R.legs[i]) / RUN_T, 0, 1), u = i % 2 === 0 ? p : 1 - p; // 0 = each at their own end, 1 = crossed
       batsman.position.set(0.6, 0, lerp(BAT_Z, -19.0, u)); nonStriker.position.set(-0.6, 0, lerp(-19.4, -1.3, u));
       batsman.rotation.set(0, i % 2 === 0 ? 0 : Math.PI, 0); nonStriker.rotation.set(0, i % 2 === 0 ? Math.PI : 0, 0);
       if (moving) { animRun(batsman, NOW * 13, 1); animRun(nonStriker, NOW * 13 + 1, 1); } else { stand(batsman); stand(nonStriker); }
       carryBat();
     }
-    const canRun = !R.resolved && R.legs.length < 4 && !moving && t < R.tReturn;
-    $("runBtn").classList.toggle("hidden", !canRun);
-    $("runCount").textContent = R.legs.length ? `${R.legs.length} run${R.legs.length === 1 ? "" : "s"} · max 4` : "max 4";
-    // the throw arrives: safe, or run out
-    if (!R.resolved && t >= R.tReturn) {
-      R.resolved = true; $("runBtn").classList.add("hidden");
-      const short = moving ? RUN_T - (NOW - R.legs[i]) : 0; // how far from the crease, in seconds of running
-      if (moving && Math.random() < (short > 0.3 ? 0.9 : short > 0.12 ? 0.6 : 0.3)) {
-        const outNon = (i % 2 === 0 ? 1 : 0) !== R.end; // whoever was running to the end the ball went to
-        const inn = S.inn, who = inn.batters[outNon ? inn.non : inn.striker];
-        R.final = { out: "run out", runs: i, outNon };
-        showFlash("RUN OUT!", "#ef4444", `${who.name} is short of the crease`); boardEvent("RUN OUT!", `${who.name} run out`, "#ef4444");
-        crowdCheer = 0.8; S.celebrate = { t0: NOW };
-        if (R.end === 0) { sfx.bowled(); S.stumpFx = { t0: NOW, vel: stumps.bails.map(() => V(rand(-1.5, 1.5), rand(2.5, 4), rand(2, 4))), tilt: stumps.parts.map(() => rand(0.4, 1.1)) }; }
-        else { stumpsSound(); sfx.wicket(); }
-        R.endAt = NOW + 1.8;
-      } else {
-        if (moving && short > 0.05) showFlash("SAFE!", "#4ade80", "Just made it");
-        R.final = { runs: R.legs.length }; R.endAt = NOW + (moving ? short : 0) + 0.5;
+    const stopped = t >= (H.n - 1) * H.pdt; // the ball has come to rest (or been stopped)
+    if (R.stage === "loose") {
+      const f = S.chaser && S.chaser.f, flat = V(ball.position.x, 0, ball.position.z);
+      // picked up when the fielder gets to it (and, if nobody's chasing after a long wait, the nearest one fetches it)
+      if (f && stopped && f.position.distanceTo(flat) < 0.9) pickUp(f);
+      else if (stopped && (!f || t > (H.n - 1) * H.pdt + 7)) { const g = fielders[nearestFielderIdx(flat)]; g.position.copy(flat); pickUp(g); }
+    }
+    if (R.stage === "pickup") { // ball in the hand, shaping to throw
+      const f = R.f, e = ENDS[R.end];
+      face(f, 0, e.z); stand(f); f.userData.shR.rotation.set(-2.4, 0, 0.3);
+      f.updateMatrixWorld(true); ball.position.copy(f.userData.elR.localToWorld(V(0, -ARM.fore - 0.06, 0))); ball.visible = true;
+      if (NOW - R.at >= 0.35) { // release: at the stumps (a direct hit), or to the keeper / bowler standing over them
+        const from = ball.position.clone(), dist = Math.hypot(from.x, from.z - e.z);
+        R.direct = Math.random() < clamp(0.6 - dist / 50, 0.15, 0.55);
+        R.from = from; R.to = R.direct ? V(rand(-0.06, 0.06), 0.45, e.z) : e.glove.clone();
+        R.t0 = NOW; R.t1 = NOW + Math.max(0.25, R.from.distanceTo(R.to) / 30); R.stage = "throw"; stand(f);
       }
     }
+    if (R.stage === "throw") {
+      const k = clamp((NOW - R.t0) / (R.t1 - R.t0), 0, 1), arc = Math.min(3, R.from.distanceTo(R.to) * 0.04);
+      ball.position.lerpVectors(R.from, R.to, k); ball.position.y += Math.sin(Math.PI * k) * arc; ball.visible = true;
+      if (k >= 1) {
+        if (R.direct) breakStumps(R.end, true);
+        else { R.stage = "gathered"; R.at = NOW; }
+      }
+    }
+    if (R.stage === "gathered") { // keeper / bowler takes it; whips the bails off if there's a run out on
+      ball.position.copy(ENDS[R.end].glove);
+      if (NOW - R.at >= 0.3) {
+        if (shortAt(R.end, i, moving) !== null) breakStumps(R.end, false); else settle(i, moving);
+      }
+    }
+    if (R.stage === "done" && !S.loose) { // the throw's done: the ball drops and rolls on in the direction it was going
+      const dir = R.to && R.from ? R.to.clone().sub(R.from).setY(0).normalize() : V(0, 0, 1);
+      looseBall(dir.multiplyScalar(R.direct ? 2.2 : 0.8).setY(0.4));
+    }
+    const canRun = !R.resolved && R.legs.length < 4 && !moving && R.stage !== "gathered";
+    $("runBtn").classList.toggle("hidden", !canRun);
+    $("runCount").textContent = R.legs.length ? `${R.legs.length} run${R.legs.length === 1 ? "" : "s"} · max 4` : "max 4";
     if (R.resolved && NOW >= R.endAt) {
       const r = R.final;
       if (!r.out) showFlash(r.runs ? `${r.runs} RUN${r.runs > 1 ? "S" : ""}` : "DOT BALL", "#f8fafc", shotName(H.o));
       S.running = null; finishBall(r);
     }
+  }
+  function pickUp(f) {
+    const R = S.running;
+    R.stage = "pickup"; R.f = f; R.at = NOW; S.chaser = null;
+    // throw to the nearer end
+    R.end = Math.abs(f.position.z - 0) <= Math.abs(f.position.z - BOWL_STUMPS) ? 0 : 1;
+  }
+  // If a batter is on their way to this end and hasn't made their ground, how far short (in seconds of running)?
+  function shortAt(end, i, moving) {
+    if (!moving) return null;
+    const left = RUN_T - (NOW - S.running.legs[i]);
+    const strikerTo = i % 2 === 0 ? 1 : 0; // the striker runs to the bowler's end on the 1st and 3rd runs
+    return left > 0.04 ? { left, outNon: strikerTo !== end } : null; // (a dive at the end makes up the last few cm)
+  }
+  function breakStumps(end, direct) {
+    const R = S.running, i = R.legs.length - 1, moving = i >= 0 && NOW - R.legs[i] < RUN_T, set = ENDS[end].stumps();
+    S.stumpFx = { t0: NOW, set, vel: set.bails.map(() => V(rand(-1.5, 1.5), rand(2.5, 4), rand(-2, 2))), tilt: set.parts.map(() => (direct ? rand(0.3, 0.9) : 0)) };
+    stumpsSound();
+    const short = shortAt(end, i, moving);
+    if (short) {
+      const inn = S.inn, who = inn.batters[short.outNon ? inn.non : inn.striker];
+      R.final = { out: "run out", runs: i, outNon: short.outNon };
+      showFlash("RUN OUT!", "#ef4444", `${direct ? "Direct hit! " : ""}${who.name} is short of the crease`);
+      boardEvent("RUN OUT!", `${who.name} run out`, "#ef4444"); sfx.wicket(); crowdCheer = 0.8; S.celebrate = { t0: NOW };
+      R.resolved = true; R.stage = "done"; R.endAt = NOW + 1.8; $("runBtn").classList.add("hidden");
+    } else {
+      if (direct) showFlash(moving ? "SAFE!" : "DIRECT HIT", "#4ade80", moving ? "Made it in time" : "");
+      settle(i, moving);
+    }
+  }
+  function settle(i, moving) { // the ball's dead: any run under way is completed
+    const R = S.running;
+    R.final = { runs: R.legs.length }; R.resolved = true; R.stage = "done";
+    R.endAt = NOW + (moving ? RUN_T - (NOW - R.legs[i]) : 0) + 0.5;
+    $("runBtn").classList.add("hidden");
   }
   const capFirst = (s) => s[0].toUpperCase() + s.slice(1);
   function announce(o) {
@@ -2329,8 +2393,11 @@
     if (r.shot && !S.shot && SHOTS[r.shot.name]) { // online: show the batter's stroke (or leave)
       S.swung = !!r.swung; S.shot = { name: r.shot.name, yawOff: r.shot.yawOff, start: NOW - SHOTS[r.shot.name].dur * SHOTS[r.shot.name].contact };
     }
-    if (r.pad) S.padFx = { t0: NOW, p: ball.position.clone() }; // off the pads
+    if (r.pad) { S.padFx = true; looseBall(V(rand(-0.4, 1.0), 1.2, -1.8)); } // pops off the pad and rolls away
+    // online, watching the other player bat: the same faint tick for a close play-and-miss as on their screen
+    if (S.mode === "online" && batKind() === "remote" && r.swung && !r.bowled && !r.pad && !S.missTick && S.del && Math.abs(S.del.xH) < 0.5) { S.missTick = true; sfx.faint(); }
     if (r.bowled) {
+      looseBall(V(rand(-0.8, 0.8), 0.7, 1.6)); // deflects off the stumps, drops and rolls on
       sfx.bowled(); boardEvent(r.res.out ? "BOWLED!" : "NOT OUT", r.sub, r.res.out ? "#ef4444" : "#f59e0b");
       S.stumpFx = { t0: NOW, vel: stumps.bails.map(() => V(rand(-1.5, 1.5), rand(2.5, 4), rand(2, 4))), tilt: stumps.parts.map(() => rand(0.4, 1.1)) };
     }
@@ -2443,12 +2510,14 @@
     const U = batsman.userData; batsman.updateMatrixWorld(true);
     const legs = ["L", "R"].map((s) => [U["hip" + s].getWorldPosition(V()), U["kn" + s].getWorldPosition(V()),
       U["kn" + s].localToWorld(V(0, -(LEG.shin + LEG.foot), 0))]);
+    const hips = U.hips.getWorldPosition(V()), chest = U.spine.localToWorld(V(0, 0.45, 0)); // the body counts too
     const steps = 10;
     for (let i = 1; i <= steps; i++) {
       const t = lerp(t0, t1, i / steps); ballPos(d, t, _bp);
       for (const [hip, knee, ankle] of legs) {
         if (segDist(_bp, hip, knee) < 0.12 + 0.036 || segDist(_bp, knee, ankle) < 0.125 + 0.036) return t;
       }
+      if (segDist(_bp, hips, chest) < 0.2 + 0.036) return t;
     }
     return null;
   }
@@ -2475,6 +2544,7 @@
   }
   function padHit(t) {
     const tr = lbwTrack(S.del, t), close = tr.out || (tr.pitch !== "outside leg" && Math.abs(tr.at[0]) < 0.35);
+    tr.pose = batterSnapshot(V().fromArray(tr.imp)); // (for the detailed leg and bat in the replay)
     if (immune() || !(tr.out || (close && Math.random() < 0.6))) return resolveDead({ runs: 0 }, "PADDED AWAY", "#f1f5f9", "", false, true);
     resolveDead({ runs: 0, appeal: { kind: "lbw", truth: tr.out, given: Math.random() < (tr.out ? UMPIRE_ACC : 1 - UMPIRE_ACC), track: tr } }, "", "", "", false, true);
   }
@@ -2515,7 +2585,142 @@
   // ---------------- DRS
   // Two reviews per side per innings, used up whether or not they succeed. Styled like the TV graphic: a "DRS" sweep,
   // a dimmed replay frame, a broadcast card with the checks appearing one by one, and a big OUT / NOT OUT banner.
-  const REVIEW = { objs: [], hidden: [] };
+  const REVIEW = { objs: [], hidden: [], restore: [] };
+
+  // ---------------- high-detail models, only for the DRS replay (when nothing else is being drawn)
+  // A proper bat (shaped willow blade with a spine, bevelled edges, grain, sticker, rubber grip), a batting pad
+  // (vertical bolsters, knee roll, straps) and a shoe, and branded stumps with grooved tops and LED bails that flash
+  // when the projected ball hits them. They're swapped in for the replay and the normal models come back after it.
+  const PRO = {};
+  function proMats() {
+    if (PRO.mats) return PRO.mats;
+    const willow = canvasTex(256, 512, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, "#d4a96d"); gr.addColorStop(0.5, "#f3d9a6"); gr.addColorStop(1, "#d4a96d");
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 80; i++) { // the grain
+        const x = Math.random() * w; g.strokeStyle = `rgba(140,95,45,${rand(0.06, 0.22)})`; g.lineWidth = rand(0.6, 2.2);
+        g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + rand(-6, 6), h / 3, x + rand(-6, 6), (2 * h) / 3, x + rand(-4, 4), h); g.stroke();
+      }
+    });
+    const grip = canvasTex(64, 256, (g, w, h) => {
+      g.fillStyle = "#991b1b"; g.fillRect(0, 0, w, h); g.strokeStyle = "#450a0a"; g.lineWidth = 5;
+      for (let y = -w; y < h + w; y += 13) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + w * 0.6); g.stroke(); }
+    });
+    const sticker = canvasTex(256, 128, (g, w, h) => {
+      g.fillStyle = "#0a1433"; g.fillRect(0, 0, w, h); g.fillStyle = "#fbbf24"; g.font = "900 54px Inter, Arial"; g.textAlign = "center";
+      g.textBaseline = "middle"; g.fillText("CL3D", w / 2, h / 2 - 8); g.fillStyle = "#e11d48"; g.fillRect(0, h - 20, w, 20);
+    });
+    const stump = canvasTex(64, 512, (g, w, h) => {
+      g.fillStyle = "#f8f3e6"; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 30; i++) { g.fillStyle = `rgba(170,140,90,${rand(0.05, 0.15)})`; g.fillRect(rand(0, w), 0, rand(0.5, 1.5), h); }
+      g.fillStyle = "#1d4ed8"; g.fillRect(0, h * 0.3, w, h * 0.34); // sponsor panel
+      g.save(); g.translate(w / 2, h * 0.47); g.rotate(-Math.PI / 2); g.fillStyle = "#fff"; g.font = "900 30px Inter, Arial";
+      g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("IPL", 0, 0); g.restore();
+    });
+    const std = (o) => new THREE.MeshStandardMaterial(o);
+    PRO.mats = {
+      willow: std({ map: willow, roughness: 0.55 }), edge: std({ color: 0xc3955a, roughness: 0.6 }), grip: std({ map: grip, roughness: 0.9 }),
+      sticker: std({ map: sticker, roughness: 0.35 }), cap: std({ color: 0x111827, roughness: 0.6 }),
+      pad: std({ color: 0xf8fafc, roughness: 0.42 }), strap: std({ color: 0x1e293b, roughness: 0.7 }),
+      shoe: std({ color: 0xffffff, roughness: 0.5 }), sole: std({ color: 0x334155, roughness: 0.85 }),
+      stump: std({ map: stump, roughness: 0.5 }), bail: std({ color: 0xfde68a, emissive: 0x000000, roughness: 0.35 }),
+    };
+    return PRO.mats;
+  }
+  function makeProBat() { // same frame as makeBat: handle top at the origin, blade down -y, face towards -z
+    const mt = proMats(), g = new THREE.Group(), s = new THREE.Shape();
+    s.moveTo(-0.062, -0.021); s.lineTo(0.062, -0.021); s.quadraticCurveTo(0.067, -0.02, 0.067, -0.005); s.lineTo(0.066, 0.006);
+    s.quadraticCurveTo(0.045, 0.02, 0.02, 0.036); s.quadraticCurveTo(0, 0.045, -0.02, 0.036); s.quadraticCurveTo(-0.045, 0.02, -0.066, 0.006);
+    s.lineTo(-0.067, -0.005); s.quadraticCurveTo(-0.067, -0.02, -0.062, -0.021);
+    const blade = new THREE.ExtrudeGeometry(s, { depth: 0.5, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.004, bevelSegments: 3, curveSegments: 10 });
+    blade.rotateX(Math.PI / 2); blade.translate(0, -0.24, 0);
+    g.add(new THREE.Mesh(blade, [mt.edge, mt.willow]));
+    const st = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.055), mt.sticker); st.position.set(0, -0.36, -0.0285); st.rotation.y = Math.PI; g.add(st);
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.016, 0.25, 24), mt.grip); handle.position.y = -0.12; g.add(handle);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.018, 16, 8), mt.cap); cap.scale.y = 0.5; cap.position.y = 0.004; g.add(cap);
+    return g;
+  }
+  function makeProPad(len) { // knee at the origin, down -y; the bolsters face -z
+    const mt = proMats(), g = new THREE.Group(), h = len * 0.92;
+    for (let k = -2; k <= 2; k++) { // vertical bolsters across the front
+      const a = k * 0.42, m = new THREE.Mesh(new THREE.CapsuleGeometry(0.027, h - 0.054, 4, 14), mt.pad);
+      m.position.set(Math.sin(a) * 0.074, -h / 2 - 0.02, -Math.cos(a) * 0.074); g.add(m);
+    }
+    const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.064, h, 24, 1, true), mt.pad); shell.position.y = -h / 2 - 0.02; g.add(shell);
+    const knee = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.032, 12, 28, Math.PI * 1.15), mt.pad); // knee roll
+    knee.rotation.set(Math.PI / 2, 0, Math.PI * 0.92); knee.position.y = 0.02; g.add(knee);
+    for (const y of [-h * 0.22, -h * 0.62]) { // straps
+      const sp = new THREE.Mesh(new THREE.TorusGeometry(0.087, 0.008, 6, 28), mt.strap); sp.rotation.x = Math.PI / 2; sp.position.y = y; g.add(sp);
+    }
+    const flap = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.06, 0.03), mt.pad); flap.position.set(0, -h - 0.02, -0.06); flap.rotation.x = 0.4; g.add(flap);
+    return g;
+  }
+  function makeProShoe() { // pointing -x (where the side-on batter faces)
+    const mt = proMats(), g = new THREE.Group();
+    const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.16, 6, 16), mt.shoe); upper.rotation.z = Math.PI / 2; upper.scale.set(1, 1, 0.85); g.add(upper);
+    const sole = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.018, 0.09), mt.sole); sole.position.y = -0.045; g.add(sole);
+    for (const x of [-0.05, 0.03]) { const lace = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.006, 0.07), mt.sole); lace.position.set(x, 0.048, 0); g.add(lace); }
+    return g;
+  }
+  function makeProStumps() {
+    const mt = proMats(), g = new THREE.Group(), bails = [];
+    for (const x of [-0.11, 0, 0.11]) {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.69, 32), mt.stump); m.position.set(x, 0.345, 0); g.add(m);
+      const top = new THREE.Mesh(new THREE.SphereGeometry(0.019, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), mt.stump); top.position.set(x, 0.69, 0); g.add(top);
+      const groove = new THREE.Mesh(new THREE.TorusGeometry(0.0195, 0.0025, 6, 28), mt.sole); groove.rotation.x = Math.PI / 2; groove.position.set(x, 0.672, 0); g.add(groove);
+    }
+    for (const x of [-0.055, 0.055]) { // bails: a barrel with a spigot at each end
+      const prof = [[0.0005, -0.056], [0.006, -0.056], [0.006, -0.044], [0.011, -0.04], [0.012, -0.02], [0.009, -0.006], [0.009, 0.006], [0.012, 0.02], [0.011, 0.04], [0.006, 0.044], [0.006, 0.056], [0.0005, 0.056]]
+        .map(([r, y]) => new THREE.Vector2(r, y));
+      const m = new THREE.Mesh(new THREE.LatheGeometry(prof, 20), mt.bail); m.rotation.z = Math.PI / 2; m.position.set(x, 0.705, 0); g.add(m); bails.push(m);
+    }
+    g.visible = false; scene.add(g); return g;
+  }
+  // Swap the detailed models in for a replay; everything is put back by clearReview().
+  function proSwapIn(lbw, track) {
+    const mt = proMats();
+    PRO.stumps = PRO.stumps || makeProStumps();
+    stumps.g.visible = false; PRO.stumps.visible = true;
+    REVIEW.restore.push(() => { stumps.g.visible = true; PRO.stumps.visible = false; mt.bail.emissive.setHex(0x000000); });
+    if (lbw) { // the batter's leg and bat exactly where they were when the ball hit the pad
+      const pose = track.pose; if (!pose) return;
+      const hip = V().fromArray(pose.hip), knee = V().fromArray(pose.knee), ankle = V().fromArray(pose.ankle), g = new THREE.Group();
+      const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, hip.distanceTo(knee), 6, 18),
+        new THREE.MeshStandardMaterial({ color: darken(IPL[pose.team] ? IPL[pose.team].c1 : 0x1e3a8a, 0.62), roughness: 0.8 }));
+      thigh.position.copy(hip).add(knee).multiplyScalar(0.5); thigh.quaternion.setFromUnitVectors(V(0, 1, 0), knee.clone().sub(hip).normalize()); g.add(thigh);
+      const pad = makeProPad(knee.distanceTo(ankle) + 0.06); pad.position.copy(knee);
+      pad.quaternion.setFromUnitVectors(V(0, -1, 0), ankle.clone().sub(knee).normalize()); g.add(pad);
+      const shoe = makeProShoe(); shoe.position.copy(ankle).add(V(-0.05, -0.02, 0)); g.add(shoe);
+      scene.add(g); REVIEW.objs.push(g);
+      // the bat, if it was down by the pad (where it matters); one held up high would just float, with the batter hidden
+      PRO.lbwBat = PRO.lbwBat || makeProBat();
+      PRO.lbwBat.position.fromArray(pose.batP); PRO.lbwBat.quaternion.fromArray(pose.batQ);
+      const toe = PRO.lbwBat.localToWorld(V(0, -0.6, 0)), imp = V().fromArray(track.imp);
+      if (toe.distanceTo(imp) < 0.8) { scene.add(PRO.lbwBat); REVIEW.restore.push(() => scene.remove(PRO.lbwBat)); }
+    } else { // the close-up: the batter's own bat and pads become the detailed ones
+      PRO.bat = PRO.bat || makeProBat();
+      const blades = batBlade.children.slice(); blades.forEach((c) => { c.visible = false; }); batBlade.add(PRO.bat);
+      const pads = []; batsman.traverse((m) => { if (m.isMesh && m.geometry === GEO.pad && !m.parent.isMesh) pads.push(m); }); // (not their outlines)
+      PRO.pads = PRO.pads || [makeProPad(0.4), makeProPad(0.4)];
+      pads.forEach((m, i) => { m.visible = false; const p = PRO.pads[i]; p.position.set(0, 0.07, -0.04); m.parent.add(p); });
+      REVIEW.restore.push(() => {
+        batBlade.remove(PRO.bat); blades.forEach((c) => { c.visible = true; });
+        pads.forEach((m, i) => { m.visible = true; m.parent.remove(PRO.pads[i]); });
+      });
+    }
+  }
+  // the batter's hit leg and bat, recorded at the moment the ball hits the pad (for the replay)
+  function batterSnapshot(imp) {
+    const U = batsman.userData; batsman.updateMatrixWorld(true);
+    let best = null;
+    for (const s of ["L", "R"]) {
+      const hip = U["hip" + s].getWorldPosition(V()), knee = U["kn" + s].getWorldPosition(V()), ankle = U["kn" + s].localToWorld(V(0, -(LEG.shin + LEG.foot), 0));
+      const dist = Math.min(segDist(imp, hip, knee), segDist(imp, knee, ankle));
+      if (!best || dist < best.dist) best = { dist, hip: hip.toArray(), knee: knee.toArray(), ankle: ankle.toArray() };
+    }
+    const p = V(), q = new THREE.Quaternion(), sc = V(); batBlade.matrixWorld.decompose(p, q, sc);
+    return { hip: best.hip, knee: best.knee, ankle: best.ankle, batP: p.toArray(), batQ: q.toArray(), team: S.teams[S.inn.bat].key };
+  }
   const pips = (left) => [0, 1].map((i) => `<i class="${i < left ? "" : "used"}"></i>`).join("");
   function startReview() {
     const ap = S.appeal; if (!ap || S.phase !== "appeal" || ap.side === null || S.inn.drs[ap.side] <= 0) return;
@@ -2533,8 +2738,9 @@
     $("rvWave").classList.toggle("hidden", lbw);
     for (const id of ["review", "rvShade"]) $(id).classList.remove("hidden");
     restartAnim($("rvIntro"), "show");
-    if (lbw) buildTracking(d, ap.track);
+    if (lbw) { buildTracking(d, ap.track); proSwapIn(true, ap.track); }
     else { // the batter frozen at the moment the ball passed the bat, for the close-up
+      proSwapIn(false);
       const sh = S.shot, saved = NOW;
       if (sh && SHOTS[sh.name]) { NOW = sh.start + SHOTS[sh.name].dur * SHOTS[sh.name].contact; S.review.pose = shotPose(sh); NOW = saved; }
       S.review.tc = arrivalT(d, S.foot);
@@ -2570,10 +2776,15 @@
   }
   function clearReview(keepBanner) {
     for (const id of keepBanner ? ["review", "rvShade"] : ["review", "rvShade", "rvVerdict"]) $(id).classList.add("hidden");
-    if (!REVIEW.objs.length && !REVIEW.hidden.length && !S.review) return;
-    for (const m of REVIEW.objs) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); }
+    if (!REVIEW.objs.length && !REVIEW.hidden.length && !REVIEW.restore.length && !S.review) return;
+    const keep = new Set(PRO.mats ? Object.values(PRO.mats) : []); // the detailed models' materials are reused
+    for (const o of REVIEW.objs) {
+      scene.remove(o);
+      o.traverse((m) => { if (m.geometry) m.geometry.dispose(); [].concat(m.material || []).forEach((x) => { if (!keep.has(x)) x.dispose(); }); });
+    }
+    REVIEW.restore.forEach((fn) => fn()); // the normal bat, pads and stumps come back
     REVIEW.hidden.forEach((p) => { p.visible = true; });
-    REVIEW.objs = []; REVIEW.hidden = []; S.review = null;
+    REVIEW.objs = []; REVIEW.hidden = []; REVIEW.restore = []; S.review = null;
   }
   const pill = (label, value, cls) => `<div class="rv-row"><span>${label}</span><b class="rv-pill ${cls}">${value.toUpperCase()}</b></div>`;
   const pillCls = (v) => (v === "in line" || v === "hitting" ? "ok" : v === "umpire's call" ? "uc" : v === "outside off" ? "ok" : "no");
@@ -2588,6 +2799,7 @@
       R.tball.visible = t > 0; R.tball.position.copy(k2 > 0 ? along(R.projPts, k2) : along(R.realPts, k1));
       R.glow.material.color.setHex(k2 > 0 ? 0x7dd3fc : 0xff6b6b);
       R.pitchMark.visible = t > 2.0 * (tr.t > 0 ? R.d.t1 / tr.t : 1); R.impMark.visible = k1 >= 1; R.hitMark.visible = k2 >= 1;
+      if (k2 >= 1 && tr.wickets !== "missing") proMats().bail.emissive.setHex(Math.floor(NOW * 6) % 2 ? 0xff1a1a : 0x4a0000); // LED bails light up
       R.impMark.lookAt(camera.position);
       // the three checks, one at a time
       const rows = [["Pitching", tr.pitch], ["Impact", tr.impact], ["Wickets", tr.wickets]];
@@ -2632,11 +2844,18 @@
   }
 
   // ================================================================ per-frame update
-  function update(dt) {
-    if (S.padFx && S.phase !== "delivery" && S.phase !== "review") { // the ball dropping off the pads
-      const k = NOW - S.padFx.t0, p = S.padFx.p;
-      ball.position.set(p.x + 0.25 * k, Math.max(0.04, p.y + 0.6 * k - 4.9 * k * k), p.z - 1.4 * (1 - Math.exp(-k * 3)));
+  // A dead ball that's come off something (the pads, the stumps, a throw): falls, bounces low and rolls to a stop.
+  function looseBall(v) { S.loose = { p: ball.position.clone(), v: v.clone() }; }
+  function looseStep(dt) {
+    const L = S.loose, r = 0.04;
+    L.v.y -= G * dt; L.p.addScaledVector(L.v, dt);
+    if (L.p.y < r) {
+      L.p.y = r; L.v.y = L.v.y < -0.8 ? -L.v.y * 0.3 : 0;
+      const k = Math.max(0, 1 - 2.4 * dt); L.v.x *= k; L.v.z *= k; // grass slows it
     }
+    ball.position.copy(L.p);
+  }
+  function update(dt) {
     switch (S.phase) {
       case "aim":
         if (bowlKind() === "human") {
@@ -2688,6 +2907,8 @@
         // no shot offered: shoulder arms and let it go past
         if (!S.swung && !S.shot && t > d.T - 0.3 && Math.abs(xr) > 0.35 && !S.cpuSwing) startShot("leave", 0, NOW);
         if (S.pendingHit && t >= S.pendingHit.at) { const h = S.pendingHit; S.pendingHit = null; resolve({ kind: "hit", hit: computeHit(h) }); break; }
+        // played and missed, close to the bat: the same faint tick as a thin nick (so it can't give the edge away)
+        if (!S.missTick && S.swung && !S.pendingHit && t >= arrivalT(d, S.foot) && Math.abs(d.xH) < 0.5) { S.missTick = true; sfx.faint(); }
         // the ball hitting the batter's legs (pads and thighs) without touching the bat: a possible LBW. Checked against
         // where the legs really are this frame, in small steps along the ball's path so a fast ball can't skip past.
         const tPrev = S.prevT ?? t; S.prevT = t;
@@ -2797,14 +3018,15 @@
     }
     // broken stumps
     if (S.stumpFx) {
-      const t = NOW - S.stumpFx.t0;
-      stumps.parts.forEach((p, i) => { p.rotation.x = Math.min(1, t * 6) * S.stumpFx.tilt[i]; p.rotation.z = (i - 1) * 0.3 * Math.min(1, t * 6); });
-      stumps.bails.forEach((b, i) => {
+      const t = NOW - S.stumpFx.t0, set = S.stumpFx.set || stumps; // (either end: run outs can be at the bowler's end)
+      set.parts.forEach((p, i) => { p.rotation.x = Math.min(1, t * 6) * S.stumpFx.tilt[i]; p.rotation.z = (i - 1) * 0.3 * Math.min(1, t * 6); });
+      set.bails.forEach((b, i) => {
         const v = S.stumpFx.vel[i];
         b.position.set(b.userData.home.x + v.x * t, Math.max(0.02, b.userData.home.y + v.y * t - 4.9 * t * t), b.userData.home.z + v.z * t);
         b.rotation.x = t * 12; b.rotation.z = t * 9;
       });
     }
+    if (S.loose && S.phase !== "delivery" && S.phase !== "review") looseStep(dt); // (after the hit replay, so it wins)
     if (!S.runners && !(S.running && S.running.legs.length)) batsmanPose(dt);
     if (S.phase !== lastPhase) { lastPhase = S.phase; updateStatus(); }
   }
