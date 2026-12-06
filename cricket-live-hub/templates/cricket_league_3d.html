@@ -106,6 +106,15 @@
   .ptable .tm { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; vertical-align: middle; }
   .ptable tr.mine td { background: #ecfdf5; } .ptable .tm { white-space: nowrap; } .ptable tr.cut td { border-bottom: 2px dashed var(--accent); }
   .ptable .pts { font-weight: 900; }
+  /* ---------- accounts (admin) ---------- */
+  .adstats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 16px; }
+  .adstats div { padding: 10px 12px; border-radius: 12px; background: #f8fafc; border: 1px solid var(--line); font-size: 12px; color: var(--muted); font-weight: 700; }
+  .adstats b { display: block; font-size: 24px; color: var(--ink); font-weight: 900; }
+  .adscroll { max-height: 230px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
+  .adscroll .ptable { font-size: 13px; } .adscroll .ptable th { position: sticky; top: 0; background: #fff; }
+  .adscroll .ptable th:first-child, .adscroll .ptable th:nth-child(2) { width: auto; }
+  .adscroll .ptable td, .adscroll .ptable th { white-space: nowrap; }
+  .adscroll .empty { padding: 12px; color: var(--muted); font-size: 13px; }
   .next { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 16px; background: #f8fafc; border: 1px solid var(--line); margin-top: 16px; }
   .next .grow { flex: 1; } .next .stage { font-size: 11.5px; font-weight: 800; color: var(--accent-d); text-transform: uppercase; letter-spacing: .08em; }
   .next .primary { width: auto; margin: 0; padding: 12px 18px; font-size: 15px; } .next .ghost { width: auto; margin: 0; padding: 11px 14px; font-size: 13.5px; }
@@ -293,8 +302,26 @@
       <button class="big" data-go="season"><span class="ic">🏆</span><span>Play an IPL season<small>Sign in, pick your team and go for the title · saved as you play</small></span></button>
       <button class="big" data-go="online"><span class="ic">🌐</span><span>Play online<small>Sign in and play a friend on another computer</small></span></button>
     </div>
-    <div class="center"><button class="link" data-go="help">📖 How to play</button></div>
+    <div class="center"><button class="link" data-go="help">📖 How to play</button> <button class="link" data-go="admin">Accounts</button></div>
     <div id="homeUser" class="muted small center"></div>
+  </div>
+
+  <div class="card wide hidden" id="scrAdmin">
+    <div class="head"><button class="back" data-back="scrHome">←</button><h2>Accounts</h2></div>
+    <div id="adLock">
+      <p class="muted small">Admin only. Enter the admin code to see the players' accounts and IPL seasons.</p>
+      <input class="field" id="adCode" type="password" placeholder="Admin code" autocomplete="off">
+      <button class="primary" id="adGo">Unlock</button>
+    </div>
+    <div id="adView" class="hidden">
+      <div class="adstats" id="adStats"></div>
+      <div class="label">Accounts</div><div class="adscroll" id="adUsers"></div>
+      <div class="label">IPL seasons</div><div class="adscroll" id="adSeasons"></div>
+      <div class="grid2" style="margin-top:8px"><button class="ghost" id="adDb">Download the database (.db)</button><button class="ghost" id="adOff">Lock</button></div>
+      <p class="muted small">On Streamlit Community Cloud this database is wiped whenever the app restarts or is redeployed. Passwords are
+        stored only as salted hashes and are never shown here.</p>
+    </div>
+    <div class="formmsg" id="adMsg"></div>
   </div>
 
   <div class="card hidden" id="scrSetup">
@@ -1527,7 +1554,7 @@
   const oversStr = (b) => `${Math.floor(b / 6)}.${b % 6}`;
 
   // ================================================================ UI helpers
-  const SCREENS = ["scrHome", "scrHelp", "scrSetup", "scrSeasonNew", "scrSeason", "scrAuth", "scrLobby", "scrRoom"];
+  const SCREENS = ["scrHome", "scrHelp", "scrSetup", "scrSeasonNew", "scrSeason", "scrAuth", "scrLobby", "scrRoom", "scrAdmin"];
   function screen(id) { $("screens").classList.toggle("hidden", !id); SCREENS.forEach((s) => $(s).classList.toggle("hidden", s !== id)); }
   function restartAnim(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
   function showFlash(text, color, sub) {
@@ -3294,6 +3321,51 @@
     return r;
   }
 
+  // Accounts (admin only): the app checks the admin code on every request; the code is only kept while this screen is unlocked.
+  const ADMIN = { code: null };
+  const adWhen = (ts) => (ts ? new Date(ts * 1000).toLocaleString(undefined, { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
+  function adTable(cols, rows) {
+    if (!rows.length) return `<div class="empty">None yet.</div>`;
+    return `<table class="ptable"><tr>${cols.map((c) => `<th>${c[0]}</th>`).join("")}</tr>` +
+      rows.map((r) => `<tr>${cols.map((c) => `<td>${esc(String(c[1](r) ?? ""))}</td>`).join("")}</tr>`).join("") + `</table>`;
+  }
+  function openAdmin() {
+    ADMIN.code = null;
+    $("adLock").classList.remove("hidden"); $("adView").classList.add("hidden");
+    $("adCode").value = ""; formMsg("adMsg", bridge() ? "" : NO_BRIDGE);
+    screen("scrAdmin"); $("adCode").focus();
+  }
+  async function adminUnlock() {
+    const code = $("adCode").value.trim();
+    if (!code) return formMsg("adMsg", "Enter the admin code.");
+    $("adGo").disabled = true; formMsg("adMsg", "Checking…", true);
+    try {
+      const d = await call("admin", { code }), t = d.totals;
+      ADMIN.code = code; $("adCode").value = ""; formMsg("adMsg", "");
+      $("adStats").innerHTML = [["Accounts", t.accounts], ["Saved seasons", t.seasons], ["Match rooms", `${t.rooms}`], ["Match messages", t.match_messages]]
+        .map(([k, v]) => `<div><b>${v}</b>${k}</div>`).join("");
+      $("adUsers").innerHTML = adTable([["Username", (u) => u.username], ["Team", (u) => u.team], ["Online W", (u) => u.wins], ["Online L", (u) => u.losses],
+        ["Sign-ins", (u) => u.sign_ins], ["Joined", (u) => adWhen(u.created)]], d.users);
+      $("adSeasons").innerHTML = adTable([["Player", (s) => s.player], ["Team", (s) => s.team], ["Year", (s) => s.year], ["P", (s) => s.played], ["W", (s) => s.won],
+        ["L", (s) => s.lost], ["Progress", (s) => s.matches_done], ["Champion", (s) => s.champion], ["Last played", (s) => adWhen(s.updated)]], d.seasons);
+      $("adLock").classList.add("hidden"); $("adView").classList.remove("hidden");
+    } catch (e) { formMsg("adMsg", e.message); }
+    $("adGo").disabled = false;
+  }
+  async function adminDownload() {
+    if (!ADMIN.code) return openAdmin();
+    $("adDb").disabled = true; formMsg("adMsg", "Preparing the download…", true);
+    try {
+      const d = await call("admin_db", { code: ADMIN.code }), raw = atob(d.b64), bytes = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" })); a.download = d.name;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      formMsg("adMsg", "");
+    } catch (e) { formMsg("adMsg", e.message); }
+    $("adDb").disabled = false;
+  }
+
   // Sign in (or create an account), then carry on to online play or to season mode.
   const afterAuth = () => (S.afterAuth === "season" ? openSeason() : openLobby());
   async function goOnline(after) {
@@ -3659,8 +3731,13 @@
     if (b.dataset.go === "online") goOnline();
     else if (b.dataset.go === "season") openSeason();
     else if (b.dataset.go === "help") screen("scrHelp");
+    else if (b.dataset.go === "admin") openAdmin();
     else { renderSetup(); screen("scrSetup"); }
   }));
+  $("adGo").onclick = adminUnlock;
+  $("adCode").addEventListener("keydown", (e) => { if (e.key === "Enter") adminUnlock(); });
+  $("adOff").onclick = () => { ADMIN.code = null; openAdmin(); };
+  $("adDb").onclick = adminDownload;
   $("seasonCreate").onclick = () => { ac(); createSeason(); };
   $("seasonAbandon").onclick = () => showMsg("Abandon this season?", "<p>All its results will be deleted and you'll start a new season.</p>",
     [{ label: "Keep playing it", fn: () => screen("scrSeason") },

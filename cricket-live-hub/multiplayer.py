@@ -13,12 +13,14 @@ The game sends requests through a small bridge component on the Cricket Live Hub
 the Streamlit app, so anyone who can open the app, anywhere, can create or join a room.
 """
 
+import base64
 import hashlib
 import hmac
 import json
 import re
 import secrets
 import sqlite3
+import threading
 import time
 from contextlib import closing
 from pathlib import Path
@@ -349,47 +351,76 @@ def op_season_reset(conn, d, rid):
 
 
 # --------------------------------------------------------------------------- #
-# Admin view (for the app's password-protected "Accounts" page): read-only, and never includes password hashes,
-# salts or sign-in tokens
+# Admin view (the game's "Accounts" button, behind an admin code): read-only, and never includes password hashes,
+# salts or sign-in tokens. Only a SHA-256 fingerprint of the code is kept here, so the code can't be read from the
+# public repo; after 5 wrong codes, all admin requests are refused for 60 seconds.
 # --------------------------------------------------------------------------- #
-def admin_overview():
-    init_db()
-    with closing(connect()) as conn:
-        users = [dict(r) for r in conn.execute(
-            "select id, username, team, wins, losses, created, "
-            "(select count(*) from sessions s where s.user_id = users.id) as sign_ins from users order by created desc")]
-        names = {u["id"]: u["username"] for u in users}
-        seasons = []
-        for row in conn.execute("select user_id, data, updated from seasons order by updated desc"):
-            try:
-                sn = json.loads(row["data"])
-            except ValueError:
-                continue
-            team, fixtures = sn.get("team"), sn.get("fixtures") or []
-            mine = [f for f in fixtures if f.get("res") and team in (f.get("home"), f.get("away"))]
-            won = sum(1 for f in mine if (f.get("res") or {}).get("winner") == team)
-            seasons.append({"player": names.get(row["user_id"], f"#{row['user_id']}"), "team": team, "year": sn.get("year"),
-                            "played": len(mine), "won": won, "lost": len(mine) - won,
-                            "matches_done": f"{sum(1 for f in fixtures if f.get('res'))}/74",
-                            "champion": sn.get("champion") or "", "updated": row["updated"]})
-        totals = {
-            "accounts": len(users),
-            "seasons": len(seasons),
-            "rooms": conn.execute("select count(*) from rooms").fetchone()[0],
-            "open_rooms": conn.execute("select count(*) from rooms where closed = 0").fetchone()[0],
-            "match_messages": conn.execute("select count(*) from events").fetchone()[0],
-        }
-    return {"users": users, "seasons": seasons, "totals": totals}
+ADMIN_CODE_SHA256 = "de9d623d1930d4fb0887ff62add5fd384eb87eba1996399eb5b080f64f90ac6a"
+ADMIN_MAX_TRIES, ADMIN_LOCKOUT_SECONDS, MAX_DB_DOWNLOAD = 5, 60, 8_000_000
+_admin_guard = {"tries": 0, "until": 0.0}
+_admin_lock = threading.Lock()
 
 
-def admin_db_bytes():
-    """A consistent copy of the whole database file (including anything not yet written out of the WAL)."""
-    init_db()
-    with closing(connect()) as conn:
-        if hasattr(conn, "serialize"):  # Python 3.11+
-            return conn.serialize()
+def _admin_check(d):
+    code = str(d.get("code") or "").strip()
+    with _admin_lock:
+        wait = _admin_guard["until"] - time.time()
+        if wait > 0:
+            raise ApiError(429, f"Too many wrong codes. Try again in {int(wait) + 1} seconds.")
+        if hmac.compare_digest(hashlib.sha256(code.encode()).hexdigest(), ADMIN_CODE_SHA256):
+            _admin_guard["tries"] = 0
+            return
+        _admin_guard["tries"] += 1
+        if _admin_guard["tries"] >= ADMIN_MAX_TRIES:
+            _admin_guard.update(tries=0, until=time.time() + ADMIN_LOCKOUT_SECONDS)
+    raise ApiError(403, "That code isn't right.")
+
+
+def op_admin(conn, d, rid):
+    _admin_check(d)
+    return admin_overview(conn)
+
+
+def op_admin_db(conn, d, rid):
+    _admin_check(d)
+    data = conn.serialize() if hasattr(conn, "serialize") else None  # Python 3.11+: a consistent copy, WAL included
+    if data is None:
+        conn.execute("commit")
         conn.execute("pragma wal_checkpoint(full)")
-    return DB_PATH.read_bytes()
+        conn.execute("begin")
+        data = DB_PATH.read_bytes()
+    if len(data) > MAX_DB_DOWNLOAD:
+        raise ApiError(413, "The database is too big to download here.")
+    return {"name": "cricket_multiplayer.db", "b64": base64.b64encode(data).decode()}
+
+
+def admin_overview(conn):
+    """Every account (name, team, record, sign-ins) and every saved IPL season, plus a few totals."""
+    users = [dict(r) for r in conn.execute(
+        "select id, username, team, wins, losses, created, "
+        "(select count(*) from sessions s where s.user_id = users.id) as sign_ins from users order by created desc")]
+    names = {u["id"]: u["username"] for u in users}
+    seasons = []
+    for row in conn.execute("select user_id, data, updated from seasons order by updated desc"):
+        try:
+            sn = json.loads(row["data"])
+        except ValueError:
+            continue
+        team, fixtures = sn.get("team"), sn.get("fixtures") or []
+        mine = [f for f in fixtures if f.get("res") and team in (f.get("home"), f.get("away"))]
+        won = sum(1 for f in mine if (f.get("res") or {}).get("winner") == team)
+        seasons.append({"player": names.get(row["user_id"], f"#{row['user_id']}"), "team": team, "year": sn.get("year"),
+                        "played": len(mine), "won": won, "lost": len(mine) - won,
+                        "matches_done": f"{sum(1 for f in fixtures if f.get('res'))}/74",
+                        "champion": sn.get("champion") or "", "updated": row["updated"]})
+    totals = {
+        "accounts": len(users),
+        "seasons": len(seasons),
+        "rooms": conn.execute("select count(*) from rooms").fetchone()[0],
+        "open_rooms": conn.execute("select count(*) from rooms where closed = 0").fetchone()[0],
+        "match_messages": conn.execute("select count(*) from events").fetchone()[0],
+    }
+    return {"users": users, "seasons": seasons, "totals": totals}
 
 
 OPS = {
@@ -397,6 +428,7 @@ OPS = {
     "room_create": op_room_create, "room_join": op_room_join, "room_leave": op_room_leave,
     "room_team": op_room_team, "send": op_send, "poll": op_poll,
     "season_load": op_season_load, "season_save": op_season_save, "season_reset": op_season_reset,
+    "admin": op_admin, "admin_db": op_admin_db,
 }
 
 

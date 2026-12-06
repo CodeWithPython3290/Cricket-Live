@@ -2,7 +2,7 @@
 
 A Streamlit app with two tabs:
 
-- **Live Centre**: live cricket scores from ESPNcricinfo's public live-scores feed, refreshed every 30 seconds. International and IPL matches are listed before domestic and club games. There's also a player for official, publicly available YouTube live streams.
+- **Live Center**: live cricket scores from ESPNcricinfo's public live-scores feed, refreshed every 30 seconds. International and IPL matches are listed before domestic and club games. There's also a player for official, publicly available YouTube live streams.
 - **HTML Viewer**: upload or paste an HTML file to preview it, view its source, download it, or open it in a new `about:blank` browser tab. It includes a **3D Cricket League** game template.
 
 ## Run locally
@@ -78,6 +78,7 @@ Because it all runs inside the Streamlit app, **anyone who can open the deployed
 **Good to know:**
 
 - **Keep the app's tab open** while you play online, because the game talks to the database through it.
+- **Seeing the accounts (admin only).** The game's home screen has an **Accounts** link. Enter the admin code to see every account and saved IPL season, and to download the database file. The app keeps only a SHA-256 fingerprint of the code, never the code itself, and after 5 wrong codes it refuses for 60 seconds. Passwords are never shown.
 - **Accounts can be wiped on Streamlit Community Cloud.** Its disk isn't permanent, so the database is wiped whenever the app restarts or is redeployed, and players then need to create accounts again. Run the app on your own computer or server to keep accounts permanently.
 - **`cricket_multiplayer.db` isn't uploaded to GitHub.** It's listed in `.gitignore`.
 

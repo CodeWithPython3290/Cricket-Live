@@ -10,12 +10,9 @@ Tab 2: HTML file viewer - upload an .html file, preview it, or open it in a
 Run with:  streamlit run streamlit_app.py
 """
 
-import hashlib
-import hmac
 import html
 import json
 import re
-import time
 import xml.etree.ElementTree as ET
 from datetime import datetime
 from pathlib import Path
@@ -588,78 +585,6 @@ def game_preview(page, height):
     components.html(wrapper, height=height)
 
 
-# --------------------------------------------------------------------------- #
-# Accounts (admin only): the players' accounts and IPL seasons from cricket_multiplayer.db, behind an admin code.
-# Only a SHA-256 fingerprint of the code is kept here, so the code itself can't be read from the public repo.
-# Never shows password hashes or sign-in tokens.
-# --------------------------------------------------------------------------- #
-ADMIN_CODE_SHA256 = "de9d623d1930d4fb0887ff62add5fd384eb87eba1996399eb5b080f64f90ac6a"
-ADMIN_MAX_TRIES, ADMIN_LOCKOUT_SECONDS = 5, 60
-
-
-def admin_code_ok(code):
-    return hmac.compare_digest(hashlib.sha256(code.strip().encode()).hexdigest(), ADMIN_CODE_SHA256)
-
-
-def when(ts):
-    return datetime.fromtimestamp(ts).strftime("%d %b %Y, %H:%M") if ts else ""
-
-
-@st.dialog("Accounts", width="large")
-def accounts_dialog():
-    ss = st.session_state
-    if not ss.get("admin_ok"):
-        wait = ss.get("admin_locked_until", 0) - time.time()
-        if wait > 0:
-            st.error(f"Too many wrong codes. Try again in {int(wait) + 1} seconds.")
-            return
-        with st.form("admin_form", border=False):  # (a form: Enter or the button both send exactly what was typed)
-            code = st.text_input("Admin code", type="password", placeholder="Enter the admin code")
-            unlock = st.form_submit_button("Unlock", type="primary", width="stretch")
-        if unlock:
-            if admin_code_ok(code):
-                ss.admin_ok, ss.admin_tries = True, 0
-                st.rerun(scope="fragment")
-            ss.admin_tries = ss.get("admin_tries", 0) + 1
-            if ss.admin_tries >= ADMIN_MAX_TRIES:
-                ss.admin_tries, ss.admin_locked_until = 0, time.time() + ADMIN_LOCKOUT_SECONDS
-            st.error("That code isn't right.")
-        return
-
-    data = multiplayer.admin_overview()
-    t = data["totals"]
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Accounts", t["accounts"])
-    c2.metric("Saved seasons", t["seasons"])
-    c3.metric("Match rooms", t["rooms"], help=f"{t['open_rooms']} open right now")
-    c4.metric("Online match messages", t["match_messages"])
-
-    st.markdown("**Accounts**")
-    if data["users"]:
-        st.dataframe([{"Username": u["username"], "Team": u["team"], "Online wins": u["wins"], "Online losses": u["losses"],
-                       "Sign-ins": u["sign_ins"], "Joined": when(u["created"])} for u in data["users"]],
-                     hide_index=True, width="stretch")
-    else:
-        st.caption("No accounts yet.")
-
-    st.markdown("**IPL seasons**")
-    if data["seasons"]:
-        st.dataframe([{"Player": s["player"], "Team": s["team"], "Year": s["year"], "Played": s["played"], "Won": s["won"],
-                       "Lost": s["lost"], "Season progress": s["matches_done"], "Champion": s["champion"],
-                       "Last played": when(s["updated"])} for s in data["seasons"]],
-                     hide_index=True, width="stretch")
-    else:
-        st.caption("No saved seasons yet.")
-
-    st.download_button("Download the database (.db)", multiplayer.admin_db_bytes(), file_name="cricket_multiplayer.db",
-                       mime="application/octet-stream", width="stretch")
-    st.caption("On Streamlit Community Cloud this database is wiped whenever the app restarts or is redeployed. "
-               "Passwords are stored only as salted hashes and are never shown here.")
-    if st.button("Lock", width="stretch"):
-        ss.admin_ok = False
-        st.rerun(scope="fragment")
-
-
 def page_head(eyebrow, title, subtitle, meta):
     st.markdown(
         f'<div class="page-head"><div><div class="eyebrow">{eyebrow}</div><h2>{title}</h2>'
@@ -834,7 +759,7 @@ def html_viewer_tab():
 # --------------------------------------------------------------------------- #
 # Layout - the tabs double as the top navigation bar
 # --------------------------------------------------------------------------- #
-tab_live, tab_viewer = st.tabs(["Live Centre", "HTML Viewer"])
+tab_live, tab_viewer = st.tabs(["Live Center", "HTML Viewer"])
 
 with tab_live:
     page_head(
@@ -859,8 +784,3 @@ with tab_live:
 with tab_viewer:
     html_viewer_tab()
 
-# Footer: the Accounts button (admin only)
-st.markdown('<div style="height:32px"></div>', unsafe_allow_html=True)
-_, accounts_col, _ = st.columns([5, 1, 5])
-if accounts_col.button("Accounts", key="accounts_btn", width="stretch"):
-    accounts_dialog()
