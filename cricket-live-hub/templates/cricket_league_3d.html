@@ -2544,7 +2544,6 @@
   }
   function padHit(t) {
     const tr = lbwTrack(S.del, t), close = tr.out || (tr.pitch !== "outside leg" && Math.abs(tr.at[0]) < 0.35);
-    tr.pose = batterSnapshot(V().fromArray(tr.imp)); // (for the detailed leg and bat in the replay)
     if (immune() || !(tr.out || (close && Math.random() < 0.6))) return resolveDead({ runs: 0 }, "PADDED AWAY", "#f1f5f9", "", false, true);
     resolveDead({ runs: 0, appeal: { kind: "lbw", truth: tr.out, given: Math.random() < (tr.out ? UMPIRE_ACC : 1 - UMPIRE_ACC), track: tr } }, "", "", "", false, true);
   }
@@ -2676,50 +2675,76 @@
     }
     g.visible = false; scene.add(g); return g;
   }
-  // Swap the detailed models in for a replay; everything is put back by clearReview().
-  function proSwapIn(lbw, track) {
+  // Swap the detailed models in for a replay; everything is put back by clearReview(). Ball tracking just gets the
+  // detailed stumps (no batter: only the ball); the UltraEdge close-up turns the whole batter into the detailed one.
+  function proSwapIn(lbw) {
     const mt = proMats();
     PRO.stumps = PRO.stumps || makeProStumps();
     stumps.g.visible = false; PRO.stumps.visible = true;
     REVIEW.restore.push(() => { stumps.g.visible = true; PRO.stumps.visible = false; mt.bail.emissive.setHex(0x000000); });
-    if (lbw) { // the batter's leg and bat exactly where they were when the ball hit the pad
-      const pose = track.pose; if (!pose) return;
-      const hip = V().fromArray(pose.hip), knee = V().fromArray(pose.knee), ankle = V().fromArray(pose.ankle), g = new THREE.Group();
-      const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, hip.distanceTo(knee), 6, 18),
-        new THREE.MeshStandardMaterial({ color: darken(IPL[pose.team] ? IPL[pose.team].c1 : 0x1e3a8a, 0.62), roughness: 0.8 }));
-      thigh.position.copy(hip).add(knee).multiplyScalar(0.5); thigh.quaternion.setFromUnitVectors(V(0, 1, 0), knee.clone().sub(hip).normalize()); g.add(thigh);
-      const pad = makeProPad(knee.distanceTo(ankle) + 0.06); pad.position.copy(knee);
-      pad.quaternion.setFromUnitVectors(V(0, -1, 0), ankle.clone().sub(knee).normalize()); g.add(pad);
-      const shoe = makeProShoe(); shoe.position.copy(ankle).add(V(-0.05, -0.02, 0)); g.add(shoe);
-      scene.add(g); REVIEW.objs.push(g);
-      // the bat, if it was down by the pad (where it matters); one held up high would just float, with the batter hidden
-      PRO.lbwBat = PRO.lbwBat || makeProBat();
-      PRO.lbwBat.position.fromArray(pose.batP); PRO.lbwBat.quaternion.fromArray(pose.batQ);
-      const toe = PRO.lbwBat.localToWorld(V(0, -0.6, 0)), imp = V().fromArray(track.imp);
-      if (toe.distanceTo(imp) < 0.8) { scene.add(PRO.lbwBat); REVIEW.restore.push(() => scene.remove(PRO.lbwBat)); }
-    } else { // the close-up: the batter's own bat and pads become the detailed ones
-      PRO.bat = PRO.bat || makeProBat();
-      const blades = batBlade.children.slice(); blades.forEach((c) => { c.visible = false; }); batBlade.add(PRO.bat);
-      const pads = []; batsman.traverse((m) => { if (m.isMesh && m.geometry === GEO.pad && !m.parent.isMesh) pads.push(m); }); // (not their outlines)
-      PRO.pads = PRO.pads || [makeProPad(0.4), makeProPad(0.4)];
-      pads.forEach((m, i) => { m.visible = false; const p = PRO.pads[i]; p.position.set(0, 0.07, -0.04); m.parent.add(p); });
-      REVIEW.restore.push(() => {
-        batBlade.remove(PRO.bat); blades.forEach((c) => { c.visible = true; });
-        pads.forEach((m, i) => { m.visible = true; m.parent.remove(PRO.pads[i]); });
-      });
-    }
+    if (!lbw) proBatter();
   }
-  // the batter's hit leg and bat, recorded at the moment the ball hits the pad (for the replay)
-  function batterSnapshot(imp) {
-    const U = batsman.userData; batsman.updateMatrixWorld(true);
-    let best = null;
-    for (const s of ["L", "R"]) {
-      const hip = U["hip" + s].getWorldPosition(V()), knee = U["kn" + s].getWorldPosition(V()), ankle = U["kn" + s].localToWorld(V(0, -(LEG.shin + LEG.foot), 0));
-      const dist = Math.min(segDist(imp, hip, knee), segDist(imp, knee, ankle));
-      if (!best || dist < best.dist) best = { dist, hip: hip.toArray(), knee: knee.toArray(), ankle: ankle.toArray() };
-    }
-    const p = V(), q = new THREE.Quaternion(), sc = V(); batBlade.matrixWorld.decompose(p, q, sc);
-    return { hip: best.hip, knee: best.knee, ankle: best.ankle, batP: p.toArray(), batQ: q.toArray(), team: S.teams[S.inn.bat].key };
+  // The batter in full detail: smooth high-resolution shapes, real fabric for the shirt and trousers, a glossy
+  // helmet with a full grille, gloves with finger rolls, proper pads, shoes and bat, and no cartoon outlines.
+  function proBatter() {
+    const U = batsman.userData, mt = proMats(), undo = [];
+    const fabric = PRO.fabric || (PRO.fabric = canvasTex(128, 128, (g, w, h) => { // a fine weave
+      g.fillStyle = "#fff"; g.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 2) { g.fillStyle = `rgba(0,0,0,${y % 4 ? 0.05 : 0.11})`; g.fillRect(0, y, w, 1); }
+      for (let x = 0; x < w; x += 2) { g.fillStyle = "rgba(0,0,0,0.05)"; g.fillRect(x, 0, 1, h); }
+    }));
+    fabric.wrapS = fabric.wrapT = THREE.RepeatWrapping; fabric.repeat.set(5, 5);
+    PRO.hiGeo = PRO.hiGeo || new Map();
+    const hiRes = (geo) => { // the same shape with far more segments, made once and reused
+      if (PRO.hiGeo.has(geo)) return PRO.hiGeo.get(geo);
+      const p = geo.parameters || {};
+      const hi = geo.type === "CapsuleGeometry" ? new THREE.CapsuleGeometry(p.radius, p.height ?? p.length, 12, 40) // (three.js stores the length as "height")
+        : geo.type === "SphereGeometry" ? new THREE.SphereGeometry(p.radius, 56, 40, p.phiStart, p.phiLength, p.thetaStart, p.thetaLength)
+        : geo.type === "LatheGeometry" ? new THREE.LatheGeometry(p.points, 72)
+        : geo.type === "TorusGeometry" ? new THREE.TorusGeometry(p.radius, p.tube, 16, 64, p.arc)
+        : geo.type === "CylinderGeometry" ? new THREE.CylinderGeometry(p.radiusTop, p.radiusBottom, p.height, 40, 1, p.openEnded)
+        : null;
+      PRO.hiGeo.set(geo, hi); return hi;
+    };
+    const made = new Map(); // toon material -> realistic one
+    const real = (om) => {
+      if (made.has(om)) return made.get(om);
+      const cloth = om === U.shirtM || om === U.trouserM, helmet = om === U.capM;
+      const nm = new THREE.MeshStandardMaterial({ color: om.color.clone(), map: cloth ? fabric : null,
+        roughness: cloth ? 0.85 : helmet ? 0.22 : 0.55, metalness: helmet ? 0.15 : 0 });
+      made.set(om, nm); return nm;
+    };
+    const inBat = (m) => { for (let p = m; p; p = p.parent) if (p === batBlade) return true; return false; };
+    const pads = [], shoes = [], gloves = [], vbars = [];
+    batsman.traverse((m) => {
+      if (!m.isMesh || inBat(m)) return;
+      if (m.material === OUTLINE || m.material === OUTLINE_BOX) { m.visible = false; undo.push(() => { m.visible = true; }); return; } // no cartoon outlines
+      if (m.geometry === GEO.pad) pads.push(m);
+      if (m.geometry === GEO.shoe) shoes.push(m);
+      if (m.geometry === GEO.sole) { m.visible = false; undo.push(() => { m.visible = true; }); return; } // (the detailed shoe has its own)
+      if (m.geometry === GEO.glove) gloves.push(m);
+      if (m.geometry === GEO.vbar) vbars.push(m);
+      const om = m.material, og = m.geometry;
+      if (om && om.isMeshToonMaterial) m.material = real(om);
+      const hg = hiRes(og); if (hg) m.geometry = hg;
+      undo.push(() => { m.material = om; m.geometry = og; });
+    });
+    const add = (parent, obj) => { parent.add(obj); undo.push(() => parent.remove(obj)); };
+    // pads and shoes: the detailed ones in their place
+    PRO.pads = PRO.pads || [makeProPad(0.4), makeProPad(0.4)];
+    pads.forEach((m, i) => { m.visible = false; undo.push(() => { m.visible = true; }); const p = PRO.pads[i]; p.position.set(0, 0.07, -0.04); add(m.parent, p); });
+    PRO.shoes = PRO.shoes || [makeProShoe(), makeProShoe()];
+    shoes.forEach((m, i) => { m.visible = false; undo.push(() => { m.visible = true; }); const s = PRO.shoes[i]; s.position.copy(m.position).add(V(0, -0.01, 0)); s.rotation.set(0, -Math.PI / 2, 0); add(m.parent, s); });
+    // gloves: rolls along the back of the fingers
+    PRO.fingers = PRO.fingers || new THREE.CapsuleGeometry(0.014, 0.07, 6, 16);
+    gloves.forEach((m) => { for (let k = 0; k < 4; k++) { const f = new THREE.Mesh(PRO.fingers, mt.pad); f.position.set(-0.03 + k * 0.02, -0.02, -0.06); f.rotation.x = Math.PI / 2; add(m.parent, f); } });
+    // helmet grille: two more vertical bars either side of the middle one
+    vbars.forEach((m) => { for (const dx of [-0.05, 0.05]) { const b = new THREE.Mesh(hiRes(GEO.vbar), real(m.material === FACE.metal ? FACE.metal : m.material)); b.position.copy(m.position).add(V(dx, 0, 0.012)); add(m.parent, b); } });
+    // the bat
+    PRO.bat = PRO.bat || makeProBat();
+    const blades = batBlade.children.slice(); blades.forEach((c) => { c.visible = false; }); add(batBlade, PRO.bat);
+    undo.push(() => blades.forEach((c) => { c.visible = true; }));
+    REVIEW.restore.push(() => { for (let i = undo.length - 1; i >= 0; i--) undo[i](); made.forEach((nm) => nm.dispose()); });
   }
   const pips = (left) => [0, 1].map((i) => `<i class="${i < left ? "" : "used"}"></i>`).join("");
   function startReview() {
@@ -2738,7 +2763,7 @@
     $("rvWave").classList.toggle("hidden", lbw);
     for (const id of ["review", "rvShade"]) $(id).classList.remove("hidden");
     restartAnim($("rvIntro"), "show");
-    if (lbw) { buildTracking(d, ap.track); proSwapIn(true, ap.track); }
+    if (lbw) { buildTracking(d, ap.track); proSwapIn(true); }
     else { // the batter frozen at the moment the ball passed the bat, for the close-up
       proSwapIn(false);
       const sh = S.shot, saved = NOW;
