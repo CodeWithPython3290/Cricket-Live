@@ -353,7 +353,7 @@
       <div class="label">Footwork (hold while the ball comes in)</div>
       <div class="hk"><div class="keys"><kbd>B</kbd><i>hold</i></div><span>Back foot: step back and stand tall. Best against short balls</span></div>
       <div class="hk"><div class="keys"><kbd>F</kbd><i>hold</i></div><span>Front foot: step forward to the pitch of it. Best against full balls</span></div>
-      <div class="hk"><div class="keys"><kbd>S</kbd><i>hold</i></div><span>Step down: charge down the pitch in three big strides. Great against spin, risky against a short ball</span></div>
+      <div class="hk"><div class="keys"><kbd>S</kbd><i>hold</i></div><span>Step down: charge down the pitch in two big strides. Great against spin, risky against a short ball</span></div>
       <div class="hk"><div class="keys"><kbd>L</kbd><kbd>R</kbd><i>hold</i></div><span>Move across the crease, left (towards the leg side) or right (towards the off side)</span></div>
       <div class="label">Bowling</div>
       <div class="hk"><div class="keys"><kbd>A</kbd><kbd>D</kbd></div><span>Line: move the target left and right</span></div>
@@ -3210,9 +3210,9 @@
       const u = smooth(clamp(ft / 0.25, 0, 1));
       p.back = Math.max(p.back, 1.1 * u); p.stride *= 1 - u; p.lean = Math.min(p.lean, 0);
       dz = 0.32 * u; hop = 0.03 * u;
-    } else if (f === "down") { // charging down the pitch: three big bounding strides (front foot out, back foot
+    } else if (f === "down") { // charging down the pitch: two big bounding strides (front foot out, back foot
       // closes up behind it), each with a visible bounce, then a wide, low base to hit from
-      const N = 3, u = clamp(ft / 0.78, 0, 1), i = u >= 1 ? N - 1 : Math.floor(u * N), c = u >= 1 ? 1 : u * N - i;
+      const N = 2, u = clamp(ft / 0.66, 0, 1), i = u >= 1 ? N - 1 : Math.floor(u * N), c = u >= 1 ? 1 : u * N - i;
       dz = (-STEP * (i + smooth(c))) / N;
       const last = i === N - 1;
       p.stride = last ? Math.max(p.stride, 1.35 * smooth(c)) : Math.max(0.15, Math.sin(Math.PI * c) * 1.35); // the last one plants the front foot
