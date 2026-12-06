@@ -353,7 +353,7 @@
       <div class="label">Footwork (hold while the ball comes in)</div>
       <div class="hk"><div class="keys"><kbd>B</kbd><i>hold</i></div><span>Back foot: step back and stand tall. Best against short balls</span></div>
       <div class="hk"><div class="keys"><kbd>F</kbd><i>hold</i></div><span>Front foot: step forward to the pitch of it. Best against full balls</span></div>
-      <div class="hk"><div class="keys"><kbd>S</kbd><i>hold</i></div><span>Step down: two skips down the pitch. Great against spin, risky against a short ball</span></div>
+      <div class="hk"><div class="keys"><kbd>S</kbd><i>hold</i></div><span>Step down: charge down the pitch in three big strides. Great against spin, risky against a short ball</span></div>
       <div class="hk"><div class="keys"><kbd>L</kbd><kbd>R</kbd><i>hold</i></div><span>Move across the crease, left (towards the leg side) or right (towards the off side)</span></div>
       <div class="label">Bowling</div>
       <div class="hk"><div class="keys"><kbd>A</kbd><kbd>D</kbd></div><span>Line: move the target left and right</span></div>
@@ -2528,7 +2528,7 @@
   // - caught behind: a slow-motion close-up of bat and ball with an UltraEdge trace: a spike = it touched the bat = out
   // - LBW: ball tracking. Pitching outside leg or impact outside the line is not out; projected path missing the
   //   stumps = not out, hitting them = out, just clipping the bails = umpire's call (the on-field decision stands).
-  const UMPIRE_ACC = 0.85, NB_RATE = 0.04, STEP = 0.9;
+  const UMPIRE_ACC = 0.85, NB_RATE = 0.04, STEP = 1.5;
   const PAD_X = [-0.03, 0.32], PAD_TOP = 0.62;            // the line the batter's legs cover, and the top of the pads
   const STUMP_HALF = 0.114 + 0.036, STUMP_TOP = 0.71 + 0.036, BAIL_LINE = 0.69; // wicket size, allowing for the ball
   // Does the ball touch the batter's legs between times t0 and t1? Each leg is two capsules, thigh and shin (with the
@@ -3210,12 +3210,16 @@
       const u = smooth(clamp(ft / 0.25, 0, 1));
       p.back = Math.max(p.back, 1.1 * u); p.stride *= 1 - u; p.lean = Math.min(p.lean, 0);
       dz = 0.32 * u; hop = 0.03 * u;
-    } else if (f === "down") { // two quick skips down the pitch: front foot out, back foot closes up, and again
-      const u = clamp(ft / 0.6, 0, 1), i = u >= 1 ? 1 : Math.floor(u * 2), c = u >= 1 ? 1 : u * 2 - i;
-      dz = (-STEP * (i + smooth(c))) / 2;
-      p.stride = i === 0 ? Math.sin(Math.PI * c) * 1.1 : Math.max(p.stride, 1.1 * smooth(c)); // the second skip ends on the front foot
-      p.back *= 0.3; p.lean = Math.min(p.lean, 0.08);
-      hop = u < 1 ? 0.06 * Math.sin(Math.PI * c) : 0;
+    } else if (f === "down") { // charging down the pitch: three big bounding strides (front foot out, back foot
+      // closes up behind it), each with a visible bounce, then a wide, low base to hit from
+      const N = 3, u = clamp(ft / 0.78, 0, 1), i = u >= 1 ? N - 1 : Math.floor(u * N), c = u >= 1 ? 1 : u * N - i;
+      dz = (-STEP * (i + smooth(c))) / N;
+      const last = i === N - 1;
+      p.stride = last ? Math.max(p.stride, 1.35 * smooth(c)) : Math.max(0.15, Math.sin(Math.PI * c) * 1.35); // the last one plants the front foot
+      p.back *= 0.2; p.lean = clamp(p.lean, 0.06, 0.12); // body moving into it, back still upright
+      p.crouch = Math.max(p.crouch, last ? 0.28 * smooth(c) : 0.18 * (1 - Math.sin(Math.PI * c))); // knees soak up each landing
+      p.twist = Math.max(p.twist, 0.12 * (1 - u)); // shoulders stay side-on while charging
+      hop = u < 1 ? 0.13 * Math.sin(Math.PI * c) * (last ? 0.6 : 1) : 0;
     }
     S.shuffleXk = lerp(S.shuffleXk ?? 0.5, S.shuffleX ?? 0.5, 1 - Math.exp(-dt * 8)); // shuffling across in front of the stumps
     batsman.position.set(S.shuffleXk + (S.moveX || 0), hop, BAT_Z + dz); // L / R: where the batter has moved to on the crease
