@@ -59,8 +59,8 @@ A cartoon cricket game. It runs without an internet connection: its 3D engine (t
 
 - **Swing:** the ball curves in the air and still pitches where you aimed. Conventional swing is strongest with a new ball and fades as it gets older. Reverse swing comes late and sharp, and only works once the ball is old (after about 10 overs).
 - **Spin:** spinners drift the ball a little in the air, then it turns off the pitch.
-- **Sixes:** how far a six goes depends on the bowling. Only fast bowling can be hit right out of the ground; off medium pace a six reaches the top tier at most, and off spin only the lower tier.
-- **The computer's bowlers:** two quicks, a medium pacer, an off spinner and a leg spinner, one over each in turn, each sticking to one variation per over. The quicks go for reverse swing with an old ball. On **Hard** they bowl their toughest deliveries: near top speed, tight lines just outside off stump, mostly a nagging good length (bouncers from the quicks, yorkers from the others), reverse swing whenever the ball is old, and the spinners bowling their mystery ball (googly or doosra).
+- **Sixes:** how far a hit in the air goes is proportional to the timing (dead on = furthest), and the faster the ball the further it flies off the bat, so a slightly mistimed hit that would be caught on the rope off a spinner can clear it off a fast bowler. The bowling also caps it: only fast bowling can be hit right out of the ground; off medium pace a six reaches the top tier at most, and off spin only the lower tier.
+- **The computer's bowlers:** each over the computer picks fast, medium pace or spin at random (never the same kind three overs running) and sticks to one variation for the over. The quicks go for reverse swing with an old ball. On **Hard** they bowl their toughest deliveries: near top speed, tight lines just outside off stump, mostly a nagging good length (bouncers from the quicks, yorkers from the others), reverse swing whenever the ball is old, and the spinners bowling their mystery ball (googly or doosra).
 
 The game's **📖 How to play** screen on the main menu lists every control and rule.
 
