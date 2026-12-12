@@ -377,7 +377,7 @@
       <div class="hk"><div class="keys"><kbd>A</kbd><kbd>D</kbd></div><span>Line: move the target left and right</span></div>
       <div class="hk"><div class="keys"><kbd>W</kbd><kbd>S</kbd></div><span>Length: fuller or shorter (a yorker is the fullest, and the hardest to land)</span></div>
       <div class="hk"><div class="keys"><i>each over</i></div><span>Pick <b>fast</b> (138-152 km/h), <b>medium pace</b> (118-132, swings the most) or <b>spin</b> (78-94), then the swing (inswing, outswing, reverse inswing, reverse outswing) or the spin (off spin, leg spin, googly, doosra)</span></div>
-      <div class="hk"><div class="keys"><kbd>Q</kbd></div><span>Change the swing or spin for the next ball. Reverse swing is late and sharp, but only works once the ball is old (after about 10 overs)</span></div>
+      <div class="hk"><div class="keys"><i>all over</i></div><span>You bowl the same kind and the same swing or spin for the whole over. Fast bowling is very quick but only from a good length to short. Reverse swing is late and sharp, but only works once the ball is old (after about 10 overs)</span></div>
       <div class="hk"><div class="keys"><kbd>F</kbd></div><span>Bowl</span></div>
       <p class="muted small">Sixes off fast bowling can go right out of the ground; off medium pace they reach the top tier at most, and off spin only the lower tier.</p>
       <div class="label">Umpire and DRS</div>
@@ -1733,7 +1733,7 @@
       if (ph === "aim" && bowlKind() === "human") {
         const K = BOWL_KINDS[S.aim.kind] || BOWL_KINDS.fast;
         h = `<b>${K.icon} ${K.label} · ${(VARY[S.aim.vary] || {}).name || ""} · ${lengthName(S.aim.L)} · ${lineName(S.aim.x)}</b>` +
-          `<span class="keys"><kbd>A</kbd><kbd>D</kbd> line <kbd>W</kbd><kbd>S</kbd> length <kbd>Q</kbd> ${S.aim.kind === "spin" ? "spin" : "swing"} <kbd>F</kbd> bowl</span>`;
+          `<span class="keys"><kbd>A</kbd><kbd>D</kbd> line <kbd>W</kbd><kbd>S</kbd> length <kbd>F</kbd> bowl</span>`;
       } else if (ph === "aim" && bowlKind() === "remote") {
         h = `Waiting for <b>${esc(S.teams[S.inn.bowl].name)}</b> to bowl…`;
       } else if (batKind() === "human") {
@@ -1797,7 +1797,7 @@
   }
   function startInnings() {
     S.inn = S.innings[S.cur]; S.thisOver = []; S.overDone = false; S.freeHitNext = false;
-    S.aim.over = null; S.choosing = false; // (a new innings: the player picks their bowling again)
+    S.aim.over = null; S.choosing = false; S.cpuPlan = null; // (a new innings: the bowling is picked again)
     S.inn.drs = [2, 2]; // each side gets two reviews an innings (kept when a review succeeds)
     applyColors(); screen(null); $("hud").classList.remove("hidden"); $("speed").innerHTML = "";
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -1897,11 +1897,16 @@
     offSpin: { name: "Off spin", turn: 1, drift: -1 }, legSpin: { name: "Leg spin", turn: -1, drift: 1, rip: 1.15, bounce: 1.1 },
     googly: { name: "Googly", turn: 1, drift: 1, rip: 0.85 }, doosra: { name: "Doosra", turn: -1, drift: -1, rip: 0.9 },
   };
-  const SPEED_SCALE = 0.8; // the game's m/s per real m/s (a touch under real pace, so it can still be played)
+  // The game's m/s per real m/s: fast bowling comes through at nearly its real speed (very little time to react);
+  // medium pace and spin a touch slower than real, so they can still be played.
+  const SPEED_SCALE = { fast: 0.95, medium: 0.8, spin: 0.8 };
+  // Fast bowlers can only bowl from a good length to short (no fast yorkers or full balls): the batter gets less time,
+  // but the ball is never right up at the toes, so pace alone can't knock everyone over.
+  const FAST_L = [4.6, 9.6];
   function resolveSpec(spec, mul) {
     const kind = BOWL_KINDS[spec.kind] ? spec.kind : spec.type === "spin" ? "spin" : "fast", K = BOWL_KINDS[kind];
     const vary = K.vary.includes(spec.vary) ? spec.vary : pick(K.vary), Vr = VARY[vary];
-    const kmh = rand(K.kmh[0], K.kmh[1]) * mul;
+    const kmh = lerp(K.kmh[0], K.kmh[1], rand(spec.top || 0, 1)) * mul; // (top: how near the bowler's top speed)
     // how old the ball is (0 = new, 1 = after about 12 overs): new balls swing conventionally, old ones reverse
     const age = S.inn ? clamp(S.inn.balls / 72, 0, 1) : 0.3;
     let swing = 0, swingPow = 2, turn = 0;
@@ -1916,8 +1921,9 @@
       swing = Vr.swing * rand(0.2, 0.46) * lerp(1.2, 0.5, age) * (kind === "medium" ? 1.15 : 1) * PHYS.swing; // cloud helps swing
       turn = rand(-0.015, 0.015);
     }
-    return { type: kind === "spin" ? "spin" : "fast", kind, vary, aimX: clamp(spec.aimX, -1.4, 1.4), L: clamp(spec.L, 1.6, 10.5),
-      speed: (kmh / 3.6) * SPEED_SCALE, kmh: Math.round(kmh), turn, swing, swingPow,
+    const L = kind === "fast" ? clamp(spec.L, FAST_L[0], FAST_L[1]) : clamp(spec.L, 1.6, 10.5);
+    return { type: kind === "spin" ? "spin" : "fast", kind, vary, aimX: clamp(spec.aimX, -1.4, 1.4), L,
+      speed: (kmh / 3.6) * SPEED_SCALE[kind], kmh: Math.round(kmh), turn, swing, swingPow,
       nb: Math.random() < NB_RATE }; // overstepped: a no-ball (decided with the delivery, so both computers agree online)
   }
   // The flight: from the hand to where it pitches it follows a curve that ends exactly on the spot the bowler aimed at
@@ -1952,18 +1958,29 @@
   // The computer's five bowlers: two quicks, a medium pacer, an off spinner and a leg spinner (by batting position).
   const CPU_BOWLERS = { 10: ["fast", ["outswing", "inswing"]], 9: ["fast", ["inswing", "outswing"]], 8: ["medium", ["outswing", "inswing"]],
     7: ["spin", ["offSpin", "offSpin", "offSpin", "doosra"]], 6: ["spin", ["legSpin", "legSpin", "legSpin", "googly"]] };
+  // The computer's bowling. Each bowler picks one variation at the start of the over and sticks to it.
+  // On hard it bowls the toughest deliveries it has: tight lines just outside off stump, mostly a nagging good length
+  // (with bouncers from the quicks and yorkers from the others), near top speed, reverse swing once the ball is old
+  // and the spinners bowling their mystery ball (the googly or the doosra).
   function cpuSpec() {
-    const diff = S.cfg.diff, r = Math.random();
+    const diff = S.cfg.diff, hard = diff === "hard", inn = S.inn;
+    const [kind, mix] = CPU_BOWLERS[bowlerIdx(inn)] || ["fast", ["outswing", "inswing"]];
+    const key = `${S.cur}:${Math.floor(inn.balls / 6)}`;
+    if (!S.cpuPlan || S.cpuPlan.key !== key) {
+      const old = inn.balls > 60;
+      const vary = kind === "spin" ? (hard ? mix[mix.length - 1] : pick(mix)) // (the last in the list is the mystery ball)
+        : old && Math.random() < (hard ? 0.85 : 0.45) ? pick(["revOutswing", "revInswing"]) : pick(mix);
+      S.cpuPlan = { key, vary };
+    }
+    const r = Math.random();
     let L;
-    if (r < (diff === "hard" ? 0.25 : 0.12)) L = rand(1.7, 2.6);
+    if (hard) L = kind === "fast" ? (r < 0.25 ? rand(8.2, 9.4) : rand(5.0, 6.6)) : r < 0.3 ? rand(1.8, 2.5) : rand(4.8, 6.4);
+    else if (r < 0.12 && kind !== "fast") L = rand(1.7, 2.6);
     else if (r < 0.7) L = rand(4.4, 6.8);
     else if (r < 0.88) L = rand(7.5, 9.8);
-    else L = rand(3, 4.3);
-    const sd = diff === "easy" ? 0.45 : diff === "hard" ? 0.25 : 0.35;
-    const [kind, mix] = CPU_BOWLERS[bowlerIdx(S.inn)] || ["fast", ["outswing", "inswing"]];
-    // the quicks go for reverse swing once the ball is old
-    const vary = kind !== "spin" && S.inn.balls > 60 && Math.random() < 0.45 ? pick(["revOutswing", "revInswing"]) : pick(mix);
-    return resolveSpec({ kind, vary, aimX: clamp(0.05 + gauss() * sd, -1.25, 1.25), L }, { easy: 0.88, medium: 1, hard: 1.04 }[diff]);
+    else L = rand(3, 4.3); // (a quick's full ones come out as a good length: see FAST_L)
+    const aimX = hard ? clamp(-0.14 + gauss() * 0.15, -0.6, 0.4) : clamp(0.05 + gauss() * (diff === "easy" ? 0.45 : 0.35), -1.25, 1.25);
+    return resolveSpec({ kind, vary: S.cpuPlan.vary, aimX, L, top: hard ? 0.65 : 0 }, diff === "easy" ? 0.9 : 1);
   }
   function startDelivery(spec) {
     if (S.overDone) { S.thisOver = []; S.overDone = false; }
@@ -1974,7 +1991,7 @@
     updateHUD();
   }
   // At the start of each of the player's overs: what kind of bowler (fast, medium pace or spin), then which swing or spin.
-  // (Q changes the variation ball by ball during the over.)
+  // Both stay the same for the whole over, as for a real bowler.
   function chooseOverPlan(force) {
     const key = `${S.cur}:${Math.floor(S.inn.balls / 6)}`;
     if (!force && S.aim.over === key) return;
@@ -1986,13 +2003,13 @@
         ? "<p>Off spin and the googly turn <b>into</b> a right-handed batter; leg spin and the doosra turn <b>away</b>. Each drifts a little the other way in the air first.</p>"
         : `<p>Inswing bends <b>into</b> the batter, outswing <b>away</b> towards the slips. Reverse swing comes late and sharp, but only once the ball is old. ` +
           `${old ? "<b>The ball is old now: reverse swing will work.</b>" : "The ball is still fairly new: conventional swing works best."}</p>`;
-      showMsg(`${K.icon} ${K.label}: which ${spin ? "spin" : "swing"}?`, tip + `<p class="muted small">Q changes it during the over.</p>`,
+      showMsg(`${K.icon} ${K.label}: which ${spin ? "spin" : "swing"}?`, tip + `<p class="muted small">You bowl it for the whole over.</p>`,
         K.vary.map((v) => ({ label: VARY[v].name, fn: () => {
           Object.assign(S.aim, { kind, type: spin ? "spin" : "fast", vary: v }); S.choosing = false; updateStatus();
         } })));
     };
     showMsg(`Over ${n}: what will you bowl?`,
-      `<p>⚡ <b>Fast</b> (138-152 km/h): the only pace that can be hit right out of the ground.<br>🎯 <b>Medium pace</b> (118-132 km/h): swings the most.<br>` +
+      `<p>⚡ <b>Fast</b> (138-152 km/h): very little time to react, but only from a good length to short (no fast yorkers), and the only pace that can be hit right out of the ground.<br>🎯 <b>Medium pace</b> (118-132 km/h): swings the most, and can bowl any length.<br>` +
       `🌀 <b>Spin</b> (78-94 km/h): turns off the pitch; sixes off it never reach the top tier.</p>`,
       Object.keys(BOWL_KINDS).map((k) => ({ label: `${BOWL_KINDS[k].icon} ${BOWL_KINDS[k].label}`, fn: () => pickVary(k) })));
   }
@@ -2024,13 +2041,13 @@
   // + = back) and twist (spY, - = side-on), body turn (yaw), hips dropping (hy), bowling arm angle (arm: 0 = down, then
   // back, up and over), front arm direction (fa) and elbow bends.
   const BOWL_KEYS = [
-    [0, { hipL: 1.2, knL: -1.6, hipR: -0.35, knR: -0.25, spX: -0.25, spY: -0.3, yaw: -0.1, hy: 0, arm: 0.5, xR: 0.15, elR: 1.5, fa: [-0.1, 0.1, -1], elL: 1.3 }],
-    [0.4, { hipL: 0.95, knL: -1.2, hipR: -0.1, knR: -1.0, spX: 0.05, spY: -1.0, yaw: -0.35, hy: 0, arm: -0.3, xR: 0.2, elR: 0.9, fa: [-0.15, 0.85, -0.5], elL: 0.2 }],
-    [0.62, { hipL: 0.95, knL: -0.8, hipR: 0.1, knR: -0.35, spX: 0.22, spY: -1.25, yaw: -0.45, hy: -0.04, arm: -1.0, xR: 0.15, elR: 0.1, fa: [-0.2, 0.8, -0.55], elL: 0.1 }],
+    [0, { hipL: 1.2, knL: -1.6, hipR: -0.35, knR: -0.25, spX: -0.25, spY: -0.3, yaw: -0.1, hy: 0, arm: 0.5, xR: 0.15, elR: 0, fa: [-0.1, 0.1, -1], elL: 1.3 }],
+    [0.4, { hipL: 0.95, knL: -1.2, hipR: -0.1, knR: -1.0, spX: 0.05, spY: -1.0, yaw: -0.35, hy: 0, arm: -0.3, xR: 0.2, elR: 0, fa: [-0.15, 0.85, -0.5], elL: 0.2 }],
+    [0.62, { hipL: 0.95, knL: -0.8, hipR: 0.1, knR: -0.35, spX: 0.22, spY: -1.25, yaw: -0.45, hy: -0.04, arm: -1.0, xR: 0.15, elR: 0, fa: [-0.2, 0.8, -0.55], elL: 0.1 }],
     [0.82, { hipL: 0.6, knL: -0.06, hipR: -0.5, knR: -0.45, spX: 0.12, spY: -0.7, yaw: -0.25, hy: -0.1, arm: -2.3, xR: 0.08, elR: 0, fa: [-0.35, 0.05, -0.95], elL: 0.4 }],
     [1, { hipL: 0.5, knL: -0.1, hipR: -0.75, knR: -0.9, spX: -0.5, spY: 0.15, yaw: 0, hy: -0.1, arm: -3.55, xR: -0.02, elR: 0, fa: [-0.55, -0.65, 0.45], elL: 1.3 }],
   ];
-  const FOLLOW_KEY = { hipL: 0.1, knL: -0.25, hipR: 0.6, knR: -0.7, spX: -0.8, spY: 0.55, yaw: 0.25, hy: -0.12, arm: -5.85, xR: -0.55, elR: 0.25, fa: [-0.45, -0.8, 0.35], elL: 1.0 };
+  const FOLLOW_KEY = { hipL: 0.1, knL: -0.25, hipR: 0.6, knR: -0.7, spX: -0.8, spY: 0.55, yaw: 0.25, hy: -0.12, arm: -5.85, xR: -0.55, elR: 0, fa: [-0.45, -0.8, 0.35], elL: 1.0 };
   function blendBowl(a, b, k) {
     const o = {};
     for (const key in a) o[key] = key === "fa" ? a.fa.map((x, i) => lerp(x, b.fa[i], k)) : lerp(a[key], b[key], k);
@@ -2138,6 +2155,7 @@
     sd /= 1 + 0.15 * Math.min(3, d.fam || 0); // a repeated delivery is easier to read
     if (yorker && !allOut && (d.fam || 0) >= 2 && Math.random() < 0.45) { intent.defend = true; intent.aim = rand(-0.3, 0.3); } // expecting it: dig it out
     if (d.type === "spin") sd *= 0.85;
+    else if (d.kind === "fast") sd *= 1.12; // the computer finds real pace harder to time too
     // footwork: back foot to the short ones, forward to the full ones, and now and then down the pitch to a spinner
     let foot = short ? "back" : full ? "front" : d.type === "spin" && aggro > 0.35 && Math.random() < 0.3 ? "down" : Math.random() < 0.5 ? "front" : null;
     let late = -0.01;
@@ -2162,6 +2180,7 @@
     if (d.L < 2.8) m *= 0.8; else if (d.L > 8.5) m *= 0.85;
     m *= 1 + 0.08 * Math.min(3, d.fam || 0); // the same ball again: the batter has its measure
     if (d.type === "spin") m *= 1.15;
+    else if (d.kind === "fast") m *= 0.85; // genuine pace: hard to time
     if (intent.defend) m *= 1.25; // blocking is easier to time than hitting
     // footwork: the right foot for the length makes it easier, the wrong one harder
     if (foot === "back") m *= d.L > 6.8 ? 1.25 : d.L < 4.3 ? 0.75 : 1;
@@ -3281,7 +3300,8 @@
           if (keys.KeyD) S.aim.x -= 1.6 * dt;
           if (keys.KeyW) S.aim.L -= 5 * dt;
           if (keys.KeyS) S.aim.L += 5 * dt;
-          S.aim.x = clamp(S.aim.x, -1.4, 1.4); S.aim.L = clamp(S.aim.L, 1.6, 10);
+          S.aim.x = clamp(S.aim.x, -1.4, 1.4);
+          S.aim.L = S.aim.kind === "fast" ? clamp(S.aim.L, FAST_L[0], FAST_L[1]) : clamp(S.aim.L, 1.6, 10); // (fast: good length to short only)
           aimMarker.position.set(S.aim.x, 0.026, -S.aim.L); aimMarker.visible = true;
           if (moved) updateStatus();
         } else if (bowlKind() === "cpu" && NOW >= S.cpuBowlAt) startDelivery(cpuSpec());
@@ -4236,10 +4256,6 @@
     if (!S.inn || !["aim", "runup", "delivery"].includes(S.phase)) return;
     if (e.code === "Space") humanSwing();
     if (bowlKind() === "human" && S.phase === "aim") {
-      if (e.code === "KeyQ" && !S.choosing) { // the next variation for this over's kind of bowling
-        const list = (BOWL_KINDS[S.aim.kind] || BOWL_KINDS.fast).vary;
-        S.aim.vary = list[(list.indexOf(S.aim.vary) + 1) % list.length]; updateStatus();
-      }
       if (e.code === "KeyF") bowlHuman();
     }
   });

@@ -24,7 +24,7 @@ A cartoon cricket game. It runs without an internet connection: its 3D engine (t
 
 | | Batting | Bowling |
 |---|---|---|
-| Keys | `Space` / click to swing · hold `←` `→` to aim · hold `↑` to loft · hold `↓` to defend | `A` `D` line · `W` `S` length · `Q` change the swing or spin · `F` bowl |
+| Keys | `Space` / click to swing · hold `←` `→` to aim · hold `↑` to loft · hold `↓` to defend | `A` `D` line · `W` `S` length · `F` bowl |
 | Each over | | pick fast, medium pace or spin, then the swing or spin (see below) |
 | Footwork (hold while batting) | `B` back foot (for short balls) · `F` front foot (for full balls) · `S` charge down the pitch in two big strides (great against spin) | |
 | Moving across the crease | hold `L` (towards the leg side) or `R` (towards the off side) | |
@@ -49,18 +49,18 @@ A cartoon cricket game. It runs without an internet connection: its 3D engine (t
 | | Upper cut | a short ball aimed to the off side: in the air over point |
 | | Big scoop | `B` and swing slightly late: six over the keeper, or a mishit that's caught |
 
-**Bowling.** At the start of each of your overs you pick the kind of bowling, then the variation (`Q` changes the variation ball by ball):
+**Bowling.** At the start of each of your overs you pick the kind of bowling, then the variation. Both stay the same for the whole over, as for a real bowler.
 
 | Kind | Speed | Variations |
 |---|---|---|
-| ⚡ Fast | 138–152 km/h | Inswing, outswing, reverse inswing, reverse outswing |
-| 🎯 Medium pace | 118–132 km/h | The same; swings the most |
+| ⚡ Fast | 138–152 km/h, close to real speed: about half a second to react | Inswing, outswing, reverse inswing, reverse outswing. Good length to short only (no fast yorkers or full balls) |
+| 🎯 Medium pace | 118–132 km/h | The same; swings the most, and can bowl any length |
 | 🌀 Spin | 78–94 km/h | Off spin and the googly (turn into a right-handed batter), leg spin and the doosra (turn away) |
 
 - **Swing:** the ball curves in the air and still pitches where you aimed. Conventional swing is strongest with a new ball and fades as it gets older. Reverse swing comes late and sharp, and only works once the ball is old (after about 10 overs).
 - **Spin:** spinners drift the ball a little in the air, then it turns off the pitch.
 - **Sixes:** how far a six goes depends on the bowling. Only fast bowling can be hit right out of the ground; off medium pace a six reaches the top tier at most, and off spin only the lower tier.
-- **The computer's bowlers:** two quicks, a medium pacer, an off spinner and a leg spinner, one over each in turn. The quicks go for reverse swing with an old ball.
+- **The computer's bowlers:** two quicks, a medium pacer, an off spinner and a leg spinner, one over each in turn, each sticking to one variation per over. The quicks go for reverse swing with an old ball. On **Hard** they bowl their toughest deliveries: near top speed, tight lines just outside off stump, mostly a nagging good length (bouncers from the quicks, yorkers from the others), reverse swing whenever the ball is old, and the spinners bowling their mystery ball (googly or doosra).
 
 The game's **📖 How to play** screen on the main menu lists every control and rule.
 
