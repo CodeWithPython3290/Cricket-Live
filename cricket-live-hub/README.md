@@ -64,6 +64,12 @@ A cartoon cricket game. It runs without an internet connection: its 3D engine (t
 
 The game's **📖 How to play** screen on the main menu lists every control and rule.
 
+**⚙️ Options** (on the main menu, saved on each computer), with only one of these on at a time:
+
+- **Advanced graphics:** a sharper picture, a smooth rolled pitch, finer grass, bigger shadows and the detailed crowd everywhere. It needs a fast computer and may cause lag.
+- **Reduce lag:** leaves out about 40% of the crowd, the shadows, clouds and flags, and half the rain, and draws at a lower resolution.
+- With both off, the game looks as before.
+
 **Umpire, DRS and no-balls:**
 - **The umpire:** decides LBWs and catches behind the wicket, and gets about 85% of them right.
 - **Reviewing a decision:** each side has two reviews per innings. A review is only lost when it fails: if the decision is overturned, or it's umpire's call, the side keeps it.

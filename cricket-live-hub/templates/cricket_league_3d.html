@@ -304,8 +304,22 @@
   #scrHome .big[data-go="cpu"] { --c1: #10b981; --c3: #065f46; }
   #scrHome .big[data-go="season"] { --c1: #d97706; --c3: #92400e; }
   #scrHome .big[data-go="online"] { --c1: #2563eb; --c3: #1e3a8a; }
-  .homelinks { display: flex; justify-content: center; gap: 8px; margin-top: 6px; }
+  .homelinks { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
   .homelinks .chip { font-size: 13px; padding: 7px 14px; }
+  #scrHome .stack { margin-bottom: 0; }
+  #homeUser:not(:empty) { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+  /* options: a row per setting with an on/off switch */
+  .opt { display: flex; align-items: center; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .opt .grow { flex: 1; display: flex; flex-direction: column; gap: 4px; } .opt b { font-size: 16px; }
+  .opt small { color: var(--muted); font-size: 13px; line-height: 1.45; } .opt .warnline { color: #fbbf24; font-weight: 600; }
+  .switch { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 50px; height: 28px; margin: 0; border-radius: 999px;
+    background: rgba(255,255,255,.16); cursor: pointer; transition: background .2s; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff;
+    box-shadow: 0 2px 4px rgba(0,0,0,.3); transition: transform .2s; }
+  .switch:checked { background: var(--accent); } .switch:checked::after { transform: translateX(22px); }
+  .switch:focus-visible { outline: 2px solid #fbbf24; outline-offset: 2px; }
+  .optwarn { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(251,191,36,.14); border: 1px solid rgba(251,191,36,.4);
+    color: #fde68a; font-size: 13px; line-height: 1.5; }
   /* pop-ups: buttons side by side (a grid of tiles for choices like the over's bowling) */
   #msgBtns { display: grid; gap: 10px; margin-top: 18px; }
   #msgBtns .primary, #msgBtns .ghost { margin: 0; }
@@ -374,8 +388,21 @@
       <button class="big" data-go="season"><span class="ic">🏆</span><span>Play an IPL season<small>Go for the title · saved as you play</small></span></button>
       <button class="big" data-go="online"><span class="ic">🌐</span><span>Play online<small>Sign in and play a friend on another computer</small></span></button>
     </div>
-    <div class="homelinks"><button class="chip" data-go="help">📖 How to play</button><button class="chip" data-go="admin">🔐 Accounts</button></div>
+    <div class="homelinks"><button class="chip" data-go="help">📖 How to play</button><button class="chip" data-go="options">⚙️ Options</button><button class="chip" data-go="admin">🔐 Accounts</button></div>
     <div id="homeUser" class="muted small center"></div>
+  </div>
+
+  <div class="card hidden" id="scrOptions">
+    <div class="head"><button class="back" data-back="scrHome">←</button><h2>Options</h2></div>
+    <label class="opt"><span class="grow"><b>✨ Advanced graphics</b>
+        <small>A sharper picture, a smooth rolled pitch, finer grass, bigger and crisper shadows, and the detailed crowd all round the ground.</small>
+        <small class="warnline">⚠️ Needs a fast computer: this may cause more lag.</small></span>
+      <input type="checkbox" class="switch" id="optHq"></label>
+    <div class="optwarn hidden" id="optHqWarn">⚠️ <b>Advanced graphics is on.</b> If the game starts to lag or stutter, turn it off (or switch on Reduce lag).</div>
+    <label class="opt"><span class="grow"><b>🚀 Reduce lag</b>
+        <small>Removes about 40% of the crowd and the extras (shadows, clouds, flags, half the rain), and draws the game at a lower resolution.</small></span>
+      <input type="checkbox" class="switch" id="optLite"></label>
+    <p class="muted small">Saved on this computer. Only one of the two can be on at a time; with both off the game looks as it always has.</p>
   </div>
 
   <div class="card wide hidden" id="scrAdmin">
@@ -612,7 +639,12 @@
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   // In the app's preview the game runs at a full browser-tab size and is scaled down to fit the box (see game_preview
   // in streamlit_app.py). __viewScale is that scale, so only the pixels that are actually shown get drawn.
-  const pixelRatio = () => Math.min(window.devicePixelRatio, 2) * Math.min(1, window.__viewScale || 1);
+  // Graphics options (saved on this computer): advanced graphics draws more pixels and finer detail; reduce lag draws
+  // fewer, with part of the crowd and the extras left out (see applyGraphics). Neither on = the standard look.
+  const GFX = { hq: store.get("cl3d_hq") === "1", lite: store.get("cl3d_lite") === "1" };
+  if (GFX.hq && GFX.lite) GFX.lite = false;
+  const pixelRatio = () => (GFX.hq ? Math.min(Math.max(window.devicePixelRatio, 1.5), 2.5) : GFX.lite ? Math.min(window.devicePixelRatio, 1) * 0.85
+    : Math.min(window.devicePixelRatio, 2)) * Math.min(1, window.__viewScale || 1);
   renderer.setPixelRatio(pixelRatio());
   renderer.setSize(window.innerWidth, window.innerHeight);
   window.__setViewScale = (s) => { window.__viewScale = s; renderer.setPixelRatio(pixelRatio()); renderer.setSize(window.innerWidth, window.innerHeight); };
@@ -922,7 +954,8 @@
   // in the app's preview the whole crowd uses the simple fan, a little more spread out, to keep it smooth there
   const CROWD_LOD_DIST = EMBEDDED ? 0 : 90, CROWD_SPREAD = EMBEDDED ? 1.6 : 1;
   function updateCrowdLod() { // far-away sectors switch to the simpler fan
-    for (const s of crowdLods) s.mesh.geometry = camera.position.distanceTo(s.c) > CROWD_LOD_DIST ? s.lo : s.hi;
+    const far = GFX.hq ? 1e9 : GFX.lite ? 0 : CROWD_LOD_DIST; // (advanced: the detailed fan everywhere; reduce lag: the simple one)
+    for (const s of crowdLods) s.mesh.geometry = camera.position.distanceTo(s.c) > far ? s.lo : s.hi;
   }
   // Fill a tier with fans, split into sectors so the parts of the crowd behind the camera aren't drawn.
   function fillTier(tier, spacing, rowOffset) {
@@ -948,6 +981,8 @@
     const col = new THREE.Color(), dummy = new THREE.Object3D();
     sectors.forEach((list) => {
       if (!list.length) return;
+      // shuffled, so that drawing only the first part of a sector (reduce lag) leaves out fans spread evenly through it
+      for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
       const c = list.reduce((s, p) => s.add(V(p.x, p.y, p.z)), V()).divideScalar(list.length);
       const geo = FAN_GEO.clone(), lo = FAN_LO.clone(), N = list.length;
       const attr = (size) => new Float32Array(N * size);
@@ -969,7 +1004,7 @@
       lo.boundingSphere = geo.boundingSphere;
       mesh.frustumCulled = true; // InstancedMesh turns this off by default; on, sectors off-screen aren't drawn at all
       mesh.position.copy(c); scene.add(mesh);
-      crowdLods.push({ mesh, hi: geo, lo, c: c.clone() });
+      crowdLods.push({ mesh, hi: geo, lo, c: c.clone(), n: N });
     });
   }
   fillTier(TIER, 1.0 * CROWD_SPREAD, 0.45);
@@ -1236,6 +1271,61 @@
   });
   const pitch = new THREE.Mesh(new THREE.PlaneGeometry(3.05, 24.4), new THREE.MeshLambertMaterial({ map: pitchTex }));
   pitch.rotation.x = -Math.PI / 2; pitch.position.set(0, 0.012, -10.06); pitch.receiveShadow = true; scene.add(pitch);
+
+  // ---------------- graphics options
+  // Advanced graphics: a smooth, rolled pitch (soft fine grain and roller stripes instead of speckles, worn patches
+  // blended in), finer grass, sharper textures at a glancing angle, more pixels and a bigger shadow map.
+  // Reduce lag: about 40% of the crowd left out (spread evenly), no shadows, clouds or flags, half the rain and fewer pixels.
+  const maxAniso = renderer.capabilities.getMaxAnisotropy();
+  const hqTex = {};
+  function makeHqTextures() {
+    hqTex.pitch = canvasTex(512, 2048, (g, w, h) => {
+      const base = g.createLinearGradient(0, 0, w, 0);
+      base.addColorStop(0, "#bfa46c"); base.addColorStop(0.5, "#ccb37c"); base.addColorStop(1, "#bfa46c");
+      g.fillStyle = base; g.fillRect(0, 0, w, h);
+      g.filter = "blur(1.5px)"; // a soft, fine grain
+      for (let i = 0; i < 22000; i++) {
+        g.fillStyle = `rgba(${Math.random() < 0.55 ? "100,76,40" : "245,232,198"},${Math.random() * 0.12})`;
+        g.fillRect(Math.random() * w, Math.random() * h, 4, 4);
+      }
+      g.filter = "none";
+      for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? "rgba(255,248,225,.06)" : "rgba(100,76,40,.05)"; g.fillRect((i * w) / 6, 0, w / 6, h); } // roller stripes
+      g.filter = "blur(7px)"; // worn, scuffed patches where the bowlers land and the batters stand
+      for (const y0 of [280, h - 280]) for (let i = 0; i < 46; i++) {
+        g.fillStyle = `rgba(${Math.random() < 0.7 ? "110,80,42" : "150,120,75"},${rand(0.18, 0.34)})`;
+        g.beginPath(); g.ellipse(w / 2 + rand(-150, 150), y0 + rand(-120, 120), rand(12, 32), rand(18, 42), rand(0, 3), 0, Math.PI * 2); g.fill();
+      }
+      g.filter = "none";
+      const edge = g.createLinearGradient(0, 0, 26, 0); edge.addColorStop(0, "rgba(80,140,60,.6)"); edge.addColorStop(1, "rgba(80,140,60,0)");
+      g.fillStyle = edge; g.fillRect(0, 0, 26, h); g.save(); g.translate(w, 0); g.scale(-1, 1); g.fillRect(0, 0, 26, h); g.restore();
+    });
+    hqTex.grass = canvasTex(1024, 1024, (g, w, h) => {
+      for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? "#3d8b37" : "#48983f"; g.fillRect((i * w) / 8, 0, w / 8, h); }
+      g.filter = "blur(6px)"; // soft patches of lighter and darker turf
+      for (let i = 0; i < 260; i++) { g.fillStyle = Math.random() < 0.5 ? "rgba(0,40,0,.06)" : "rgba(210,255,170,.05)"; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, rand(10, 40), 0, Math.PI * 2); g.fill(); }
+      g.filter = "blur(0.7px)"; // fine blades
+      for (let i = 0; i < 70000; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.1})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 4); }
+      for (let i = 0; i < 26000; i++) { g.fillStyle = `rgba(200,255,170,${Math.random() * 0.08})`; g.fillRect(Math.random() * w, Math.random() * h, 1, 4); }
+      g.filter = "none";
+    });
+    hqTex.grass.wrapS = hqTex.grass.wrapT = THREE.RepeatWrapping; hqTex.grass.repeat.copy(grassTex.repeat);
+    for (const t of [hqTex.pitch, hqTex.grass]) t.anisotropy = maxAniso;
+  }
+  function applyGraphics() {
+    const { hq, lite } = GFX;
+    renderer.setPixelRatio(pixelRatio()); renderer.setSize(window.innerWidth, window.innerHeight);
+    sun.castShadow = !lite;
+    const size = hq ? 4096 : EMBEDDED ? 1024 : 2048;
+    if (sun.shadow.mapSize.x !== size) { sun.shadow.mapSize.setScalar(size); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+    if (hq && !hqTex.pitch) makeHqTextures();
+    pitch.material.map = hq ? hqTex.pitch : pitchTex; pitch.material.needsUpdate = true;
+    ground.material.map = hq ? hqTex.grass : grassTex; ground.material.needsUpdate = true;
+    for (const t of [grassTex, pitchTex, adTex, boardTex]) { const a = hq ? maxAniso : 4; if (t.anisotropy !== a) { t.anisotropy = a; t.needsUpdate = true; } }
+    for (const s of crowdLods) s.mesh.count = lite ? Math.round(s.n * 0.6) : s.n;
+    flagPoles.visible = flagCloth.visible = !lite;
+    cloudGroup.visible = !lite;
+    rainGeo.setDrawRange(0, lite ? RAIN_N : RAIN_N * 2); snowGeo.setDrawRange(0, lite ? SNOW_N / 2 : SNOW_N);
+  }
   const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
   function crease(w, d, x, z) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), lineMat); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.02, z); scene.add(m); }
   crease(3.66, 0.05, 0, -1.22); crease(3.66, 0.05, 0, BOWL_STUMPS + 1.22); crease(2.64, 0.05, 0, 0); crease(2.64, 0.05, 0, BOWL_STUMPS);
@@ -1686,7 +1776,7 @@
   const oversStr = (b) => `${Math.floor(b / 6)}.${b % 6}`;
 
   // ================================================================ UI helpers
-  const SCREENS = ["scrHome", "scrHelp", "scrSetup", "scrSeasonNew", "scrSeason", "scrAuth", "scrLobby", "scrRoom", "scrAdmin"];
+  const SCREENS = ["scrHome", "scrOptions", "scrHelp", "scrSetup", "scrSeasonNew", "scrSeason", "scrAuth", "scrLobby", "scrRoom", "scrAdmin"];
   function screen(id) { $("screens").classList.toggle("hidden", !id); SCREENS.forEach((s) => $(s).classList.toggle("hidden", s !== id)); }
   function restartAnim(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
   function showFlash(text, color, sub) {
@@ -4366,6 +4456,7 @@
     else if (b.dataset.go === "season") openSeason();
     else if (b.dataset.go === "help") screen("scrHelp");
     else if (b.dataset.go === "admin") openAdmin();
+    else if (b.dataset.go === "options") { renderOptions(); screen("scrOptions"); }
     else { renderSetup(); screen("scrSetup"); }
   }));
   $("adGo").onclick = adminUnlock;
@@ -4376,6 +4467,16 @@
   $("seasonAbandon").onclick = () => showMsg("Abandon this season?", "<p>All its results will be deleted and you'll start a new season.</p>",
     [{ label: "Keep playing it", fn: () => screen("scrSeason") },
       { label: "Abandon it", fn: async () => { try { await call("season_reset"); SEASON = null; newSeasonScreen(); } catch (e) { screen("scrSeason"); formMsg("snMsg", e.message); } } }]);
+  function renderOptions() {
+    $("optHq").checked = GFX.hq; $("optLite").checked = GFX.lite; $("optHqWarn").classList.toggle("hidden", !GFX.hq);
+  }
+  function setGraphics(key, on) { // (only one of the two at a time)
+    GFX[key] = on; if (on) GFX[key === "hq" ? "lite" : "hq"] = false;
+    store.set("cl3d_hq", GFX.hq ? "1" : null); store.set("cl3d_lite", GFX.lite ? "1" : null);
+    renderOptions(); applyGraphics();
+  }
+  $("optHq").onchange = (e) => setGraphics("hq", e.target.checked);
+  $("optLite").onchange = (e) => setGraphics("lite", e.target.checked);
   document.querySelectorAll("[data-back]").forEach((b) => b.addEventListener("click", () => { renderHome(); screen(b.dataset.back); }));
   $("setupStart").onclick = () => { ac(); startOffline(); };
   document.querySelectorAll("#authTabs button").forEach((b) => b.addEventListener("click", () => setAuthTab(b.dataset.tab)));
@@ -4435,7 +4536,7 @@
 
   // ================================================================ loop
   applyConditions({ venue: "MI", weather: "sunny", temp: 32 }); // menu backdrop; each match picks its own
-  resetField(); renderHome();
+  resetField(); renderHome(); applyGraphics();
   let last = performance.now() / 1000;
   const slow = { on: false, n: 0, t: 0, frame: 0 };
   function loop() {
