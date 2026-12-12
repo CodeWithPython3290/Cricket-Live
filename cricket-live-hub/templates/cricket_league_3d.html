@@ -742,6 +742,20 @@
   tierTex.wrapS = THREE.RepeatWrapping; tierTex.repeat.set(36, 1);
   const tiers = new THREE.Mesh(new THREE.LatheGeometry(steps, 216), new THREE.MeshLambertMaterial({ map: tierTex, side: THREE.DoubleSide }));
   tiers.position.copy(CENTER); tiers.receiveShadow = true; scene.add(tiers);
+  const tiersStdMat = tiers.material;
+  // (v along the profile: each riser of the steps takes [n, n+0.5] and each tread [n+0.5, n+1], so the advanced
+  // graphics texture can draw a seat row on every step. The standard texture only varies around the ring, so it's unchanged.)
+  (() => {
+    const vs = [0];
+    for (let j = 1; j < steps.length; j++) {
+      const v = vs[j - 1], f = v - Math.floor(v);
+      const riser = Math.abs(steps[j].y - steps[j - 1].y) > Math.abs(steps[j].x - steps[j - 1].x);
+      vs.push(riser ? (f < 0.5 ? Math.floor(v) + 0.5 : Math.floor(v) + 1.5) : Math.floor(v) + 1);
+    }
+    const uv = tiers.geometry.attributes.uv, n = steps.length;
+    for (let i = 0; i < uv.count; i++) uv.setY(i, vs[i % n]);
+    uv.needsUpdate = true;
+  })();
   // railings along the front of each tier
   for (const [r, y] of [[TIER.r0 - 0.05, TIER.y0 + 0.95], [UPPER.r0 - 0.1, UPPER.y0 + 1.0]]) {
     const rail = new THREE.Mesh(new THREE.TorusGeometry(r, 0.045, 4, 180), M(0x334155)); rail.rotation.x = Math.PI / 2; rail.position.set(CENTER.x, y, CENTER.z); scene.add(rail);
@@ -767,12 +781,14 @@
   // roof sections (cut away over the big screens and the pavilion), each with a dark fascia and steel ribs
   const roofMat = new THREE.MeshLambertMaterial({ color: 0xe5e9ee, emissive: 0x4a525c, side: THREE.DoubleSide }); // emissive: stays light grey underneath
   const fasciaMat = new THREE.MeshLambertMaterial({ color: 0x1e293b, side: THREE.DoubleSide });
+  const roofParts = []; // (advanced graphics swaps in textured materials)
   for (const [start, len] of ROOF_ARCS) {
     const segs = Math.max(8, Math.round(len * 24));
     const canopy = new THREE.Mesh(new THREE.CylinderGeometry(ROOF.inner, ROOF.outer, ROOF.yIn - ROOF.yOut, segs, 1, true, start, len), roofMat);
     canopy.position.set(CENTER.x, (ROOF.yIn + ROOF.yOut) / 2, CENTER.z); scene.add(canopy);
     const fascia = new THREE.Mesh(new THREE.CylinderGeometry(ROOF.inner, ROOF.inner, 1.6, segs, 1, true, start, len), fasciaMat);
     fascia.position.set(CENTER.x, ROOF.yIn, CENTER.z); scene.add(fascia);
+    roofParts.push({ canopy, fascia, start, len });
   }
   const RIBS = 96, ribs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.35, 0.5, 1), M(0x64748b), RIBS);
   const COLS = 48, columns = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.45, 0.6, 1, 6), M(0x9aa4b1), COLS);
@@ -864,10 +880,11 @@
     gr.addColorStop(0, "rgba(255,250,225,1)"); gr.addColorStop(0.25, "rgba(255,244,200,0.55)"); gr.addColorStop(1, "rgba(255,240,190,0)");
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
   });
-  const lampBanks = [], glows = [];
+  const lampBanks = [], glows = [], pylons = [];
   for (let i = 0; i < 4; i++) {
     const a = Math.PI / 4 + i * Math.PI / 2, x = CENTER.x + Math.sin(a) * (UPPER.r1 + 9), z = CENTER.z + Math.cos(a) * (UPPER.r1 + 9);
     const pylon = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.8, 70, 6), M(0x94a3b8)); pylon.position.set(x, 35, z); scene.add(pylon);
+    pylon.userData.std = pylon.material; pylons.push(pylon);
     const head = new THREE.Group(); head.position.set(x, 72, z); head.lookAt(CENTER.x, 0, CENTER.z); scene.add(head);
     const frame = new THREE.Mesh(new THREE.BoxGeometry(17, 10, 0.8), M(0x334155)); frame.position.z = -0.2; head.add(frame);
     const lamps = new THREE.InstancedMesh(new THREE.BoxGeometry(2.3, 1.9, 0.5), lampOff, 24), dm = new THREE.Object3D();
@@ -879,6 +896,140 @@
   function setFloodlights(on) {
     lampBanks.forEach((l) => { l.material = on ? lampOn : lampOff; });
     glows.forEach((g) => { g.visible = on; });
+  }
+
+  // ---------------- advanced graphics: the stadium in more detail
+  // Built the first time advanced graphics is switched on, and only shown with it on (the standard stadium is left
+  // exactly as it is). Instead of one smooth bowl:
+  // - separate stands, split by concrete walls that rise through both tiers, with a stairwell tower behind each
+  // - tall masts on the roof with cables holding up its front edge, which breaks up the round skyline
+  // - textured seating (a seat row and a stair nosing on every step), a panelled roof with steel trusses and catwalk
+  //   lights underneath, an LED band along the roof edge, lattice floodlight pylons, a paved walkway in front of the
+  //   stands, and a city skyline beyond the stadium
+  const hqStadium = new THREE.Group(); hqStadium.visible = false; scene.add(hqStadium);
+  const hqStad = { built: false };
+  function buildHqStadium() {
+    hqStad.built = true;
+    const C = CENTER, mat = (o) => new THREE.MeshLambertMaterial(o);
+    const grain = (w, h, a = 0.12) => noiseLayer(w, h, 0.3, a, [0, 0, 0], 0.2, a * 0.8, [255, 255, 255]);
+    const repeatTex = (t, x, y) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(x, y); t.anisotropy = maxAniso; return t; };
+    // --- textures
+    const concreteTex = repeatTex(canvasTex(256, 256, (g, w, h) => {
+      g.fillStyle = "#58616d"; g.fillRect(0, 0, w, h); g.drawImage(grain(w, h), 0, 0);
+      g.fillStyle = "rgba(40,48,60,.4)"; for (let x = 0; x < w; x += 64) g.fillRect(x, 0, 2, h); for (let y = 0; y < h; y += 128) g.fillRect(0, y, w, 2); // panel joints
+      const stain = g.createLinearGradient(0, h - 60, 0, h); stain.addColorStop(0, "rgba(70,70,70,0)"); stain.addColorStop(1, "rgba(70,70,70,.25)");
+      g.fillStyle = stain; g.fillRect(0, h - 60, w, 60);
+    }), 1 / 8, 1 / 8);
+    const towerTex = canvasTex(256, 512, (g, w, h) => {
+      g.fillStyle = "#c3c9d2"; g.fillRect(0, 0, w, h); g.drawImage(grain(w, h), 0, 0);
+      const gl = g.createLinearGradient(80, 0, 176, 0); gl.addColorStop(0, "#1e3a5f"); gl.addColorStop(0.45, "#3f6f9e"); gl.addColorStop(1, "#16304d");
+      g.fillStyle = gl; g.fillRect(84, 40, 88, h - 70); // a tall glazed stairwell
+      g.fillStyle = "rgba(255,255,255,.28)"; for (let y = 40; y < h - 30; y += 30) g.fillRect(84, y, 88, 2); for (const x of [113, 142]) g.fillRect(x, 40, 2, h - 70);
+      g.fillStyle = "rgba(60,70,85,.4)"; for (let y = 0; y < h; y += 60) g.fillRect(0, y, w, 2);
+      g.fillStyle = "#334155"; g.fillRect(0, 0, w, 22); g.fillStyle = "#10b981"; g.fillRect(0, 22, w, 3); // a dark band and a thin green line at the top
+    });
+    const canopyTex = canvasTex(512, 256, (g, w, h) => { // (top of the canvas = the roof's front edge)
+      g.fillStyle = "#d6dce4"; g.fillRect(0, 0, w, h); g.drawImage(grain(w, h, 0.06), 0, 0);
+      g.fillStyle = "#eef3f8"; g.fillRect(0, 0, w, 38); g.fillStyle = "rgba(120,140,160,.35)"; g.fillRect(0, 38, w, 3); // clear panels at the front
+      g.strokeStyle = "rgba(70,82,98,.55)"; g.lineWidth = 3; // steel trusses
+      for (let x = 0; x < w; x += 64) { g.beginPath(); g.moveTo(x, 40); g.lineTo(x, h); g.stroke(); g.beginPath(); g.moveTo(x, 40); g.lineTo(x + 32, 148); g.lineTo(x, h); g.stroke(); g.beginPath(); g.moveTo(x + 64, 40); g.lineTo(x + 32, 148); g.lineTo(x + 64, h); g.stroke(); }
+      g.fillStyle = "rgba(70,82,98,.4)"; for (let x = 0; x < w; x += 16) g.fillRect(x, 40, 1, h - 40); // panel seams
+      g.fillStyle = "#4b5563"; g.fillRect(0, 146, w, 5); // catwalk
+      g.fillStyle = "#fff6d5"; for (let x = 8; x < w; x += 32) g.fillRect(x, 142, 7, 4); // and its lights
+    });
+    const ledTex = canvasTex(2048, 64, (g, w, h) => {
+      const segs = [...TEAM_KEYS.slice(0, 4).map((k) => [hex(IPL[k].c1), IPL[k].fg || "#fff", k]), ["#0b1220", "#10b981", "CRICKET LEAGUE 3D"], ["#f97316", "#111827", "LIVE HUB"],
+        ...TEAM_KEYS.slice(4, 6).map((k) => [hex(IPL[k].c1), IPL[k].fg || "#fff", k])];
+      segs.forEach(([bg, fg, text], i) => {
+        const x = (i * w) / segs.length, sw = w / segs.length; g.fillStyle = bg; g.fillRect(x, 0, sw, h);
+        g.fillStyle = fg; g.font = "900 38px Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, x + sw / 2, h / 2 + 2, sw - 24);
+      });
+      g.fillStyle = "rgba(0,0,0,.35)"; for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1); // LED rows
+    });
+    const tierTexHq = canvasTex(512, 128, (g, w, h) => { // top half = the tread (back of it at the top), bottom half = the riser
+      const aisle = 44;
+      g.fillStyle = "#7e8794"; g.fillRect(0, 0, w, 64); g.fillStyle = "#555e6b"; g.fillRect(0, 64, w, 64);
+      g.drawImage(grain(w, h, 0.14), 0, 0);
+      g.fillStyle = "rgba(25,32,45,.55)"; g.fillRect(0, 56, w, 8); // shadow under the seat row at the front of each tread
+      g.fillStyle = "rgba(255,255,255,.18)"; g.fillRect(0, 64, w, 2); // edge of the step
+      g.fillStyle = "#959eaa"; g.fillRect(0, 0, aisle, 64); g.fillStyle = "#737c88"; g.fillRect(0, 64, aisle, 64); // stairway
+      g.fillStyle = "#e3b341"; g.fillRect(0, 58, aisle, 6); g.fillRect(20, 0, 3, h); // yellow nosing and handrail
+    });
+    repeatTex(tierTexHq, 36, 1);
+    const pylonTex = canvasTex(64, 64, (g, w, h) => { // steel lattice (the gaps are see-through)
+      g.strokeStyle = "#9aa4b1"; g.lineWidth = 5; g.strokeRect(0, 0, w, h);
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(w, h); g.moveTo(w, 0); g.lineTo(0, h); g.stroke();
+    });
+    repeatTex(pylonTex, 3, 30);
+    const paveTex = repeatTex(canvasTex(128, 128, (g, w, h) => {
+      g.fillStyle = "#8a929c"; g.fillRect(0, 0, w, h); g.drawImage(grain(w, h, 0.1), 0, 0);
+      g.fillStyle = "rgba(40,48,58,.35)"; for (let k = 0; k < w; k += 32) { g.fillRect(k, 0, 2, h); g.fillRect(0, k, w, 2); }
+    }), 60, 60);
+    const winTex = canvasTex(128, 256, (g, w, h) => {
+      g.fillStyle = "#dfe3e8"; g.fillRect(0, 0, w, h);
+      for (let y = 6; y < h; y += 16) for (let x = 6; x < w; x += 16) { g.fillStyle = Math.random() < 0.18 ? "#f6e7b0" : "#3a4658"; g.fillRect(x, y, 10, 10); }
+    });
+    // --- materials (the roof, the seating and the pylons are swapped in applyGraphics)
+    hqStad.tierMat = new THREE.MeshLambertMaterial({ map: tierTexHq, side: THREE.DoubleSide });
+    hqStad.pylonMat = mat({ map: pylonTex, alphaTest: 0.5, side: THREE.DoubleSide });
+    for (const p of roofParts) {
+      const ct = canopyTex.clone(); ct.needsUpdate = true; repeatTex(ct, Math.max(1, Math.round(p.len * 16)), 1); ct.wrapT = THREE.ClampToEdgeWrapping;
+      p.hqCanopy = mat({ map: ct, emissive: 0x5a626c, emissiveMap: ct, side: THREE.DoubleSide });
+      const lt = ledTex.clone(); lt.needsUpdate = true; repeatTex(lt, -Math.max(1, Math.round((ROOF.inner * p.len) / 90)), 1);
+      p.hqFascia = new THREE.MeshBasicMaterial({ map: lt, side: THREE.DoubleSide });
+    }
+    const concrete = mat({ map: concreteTex });
+    // --- the stands: walls through both tiers, in the stairway aisles (so no fan is covered)
+    const wall = new THREE.Shape();
+    wall.moveTo(TIER.r0 - 0.4, 0); wall.lineTo(TIER.r0 - 0.4, 2.4); wall.lineTo(TIER.rEnd, TIER.yEnd + 2.3); wall.lineTo(UPPER.r0 - 0.3, TIER.yEnd + 2.3);
+    wall.lineTo(UPPER.r0 - 0.3, UPPER.y0 + 2.4); wall.lineTo(UPPER.r1, UPPER.yTop + 2.3); wall.lineTo(UPPER.r1, UPPER.y1 + 1.2); wall.lineTo(UPPER.r1 + 0.6, UPPER.y1 + 1.2);
+    wall.lineTo(UPPER.r1 + 0.6, 0); wall.closePath();
+    const wallGeo = new THREE.ExtrudeGeometry(wall, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5);
+    const towerGeo = new THREE.BoxGeometry(9, 1, 9).translate(0, 0.5, 0), towerMat = mat({ map: towerTex });
+    const capGeo = new THREE.BoxGeometry(11, 1.2, 11), capMat = mat({ color: 0x1f2937 });
+    const towerH = ROOF.yIn + 12, split = [0, 4, 13, 18, 22, 27, 31].map((k) => (k + 0.0425) * AISLE_STEP);
+    for (const a of split) {
+      const w = new THREE.Mesh(wallGeo, concrete); w.position.copy(C); w.rotation.y = a - Math.PI / 2; hqStadium.add(w);
+      const tw = new THREE.Mesh(towerGeo, towerMat); tw.position.copy(at3(a, UPPER.r1 + 5.5, 0)); tw.scale.y = towerH; tw.rotation.y = a; hqStadium.add(tw);
+      const cap = new THREE.Mesh(capGeo, capMat); cap.position.copy(at3(a, UPPER.r1 + 5.5, towerH + 0.6)); cap.rotation.y = a; hqStadium.add(cap);
+    }
+    function at3(a, r, y) { return V(C.x + Math.sin(a) * r, y, C.z + Math.cos(a) * r); }
+    // --- roof masts with cables to the roof's front edge (and back down to the ground behind)
+    const mastMat = mat({ color: 0xe5e7eb }), cable = [];
+    for (let i = 0; i < split.length; i++) {
+      const a0 = split[i], a1 = split[(i + 1) % split.length] + (i === split.length - 1 ? Math.PI * 2 : 0), a = (a0 + a1) / 2;
+      if (inRoofGap(a % (Math.PI * 2)) || inRoofGap((a - 0.05) % (Math.PI * 2)) || inRoofGap((a + 0.05) % (Math.PI * 2))) continue;
+      const top = ROOF.yIn + 26, base = at3(a, UPPER.r1 + 3, 0), tip = at3(a, UPPER.r1 + 3, top);
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.6, top, 8), mastMat); mast.position.copy(base).setY(top / 2); hqStadium.add(mast);
+      for (const da of [-0.12, -0.04, 0.04, 0.12]) cable.push(tip, at3(a + da, ROOF.inner + 1, ROOF.yIn + 0.4));
+      for (const da of [-0.05, 0.05]) cable.push(tip, at3(a + da, UPPER.r1 + 22, 0));
+    }
+    hqStadium.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(cable), new THREE.LineBasicMaterial({ color: 0x475569 })));
+    // --- each stand's name, on the band between the two tiers
+    const names = ["NORTH STAND", "", "GRAND STAND", "EAST STAND", "SOUTH STAND", "CLUB END", "WEST STAND"];
+    split.forEach((a0, i) => {
+      const a1 = split[(i + 1) % split.length] + (i === split.length - 1 ? Math.PI * 2 : 0), a = (a0 + a1) / 2;
+      if (!names[i] || (a % (Math.PI * 2) > PAV.a0 - 0.1 && a % (Math.PI * 2) < PAV.a1 + 0.1)) return;
+      const t = canvasTex(512, 64, (g, w, h) => {
+        g.fillStyle = "#0a1433"; g.fillRect(0, 0, w, h); g.fillStyle = "#10b981"; g.fillRect(0, h - 5, w, 5);
+        g.fillStyle = "#fff"; g.font = "900 36px Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(names[i], w / 2, h / 2 - 2);
+      });
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(16, 2), new THREE.MeshBasicMaterial({ map: t }));
+      sign.position.copy(at3(a, UPPER.r0 - 0.45, UPPER.y0 - 1.3)); sign.rotation.y = a + Math.PI; hqStadium.add(sign);
+    });
+    // --- paved walkway between the boundary boards and the stands
+    const apron = new THREE.Mesh(new THREE.RingGeometry(BOUNDARY + 3.3, TIER.r0, 160), mat({ map: paveTex }));
+    apron.rotation.x = -Math.PI / 2; apron.position.set(C.x, 0.03, C.z); hqStadium.add(apron);
+    // --- a city skyline beyond the stadium
+    const N = 110, city = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), mat({ map: winTex }), N);
+    const dm = new THREE.Object3D(), tones = [0x8d9bb0, 0x9fb0c6, 0xb3b9c4, 0x8496ad, 0xa7b3c4, 0x96a2b4], col = new THREE.Color(); // (bluish: hazy in the distance)
+    for (let i = 0; i < N; i++) {
+      const a = Math.random() * Math.PI * 2, r = rand(230, 360), tall = Math.random() < 0.12;
+      dm.position.copy(at3(a, r, 0)); dm.rotation.set(0, a + rand(-0.3, 0.3), 0);
+      dm.scale.set(rand(12, 24), tall ? rand(70, 110) : rand(22, 55), rand(12, 22)); dm.updateMatrix();
+      city.setMatrixAt(i, dm.matrix); city.setColorAt(i, col.setHex(pick(tones)));
+    }
+    hqStadium.add(city);
   }
 
   const crowdUniforms = { uTime: { value: 0 }, uCheer: { value: 0 } };
@@ -1296,10 +1447,10 @@
   function makeHqTextures() {
     hqTex.pitch = canvasTex(512, 2048, (g, w, h) => {
       const base = g.createLinearGradient(0, 0, w, 0);
-      base.addColorStop(0, "#bfa46c"); base.addColorStop(0.5, "#ccb37c"); base.addColorStop(1, "#bfa46c");
+      // (an even colour across: no roller stripes, which showed up as bands under the dim light of a rainy day)
+      base.addColorStop(0, "#c5ab73"); base.addColorStop(0.5, "#cab17a"); base.addColorStop(1, "#c5ab73");
       g.fillStyle = base; g.fillRect(0, 0, w, h);
       blurOn(g, noiseLayer(w, h, 0.3, 0.16, [100, 76, 40], 0.25, 0.16, [245, 232, 198]), 1.2); // a soft, fine grain
-      for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? "rgba(255,248,225,.06)" : "rgba(100,76,40,.05)"; g.fillRect((i * w) / 6, 0, w / 6, h); } // roller stripes
       blurOn(g, layer(w, h, (p) => { // worn, scuffed patches where the bowlers land and the batters stand
         for (const y0 of [280, h - 280]) for (let i = 0; i < 46; i++) {
           p.fillStyle = `rgba(${Math.random() < 0.7 ? "110,80,42" : "150,120,75"},${rand(0.18, 0.34)})`;
@@ -1326,6 +1477,11 @@
     const size = hq ? 4096 : EMBEDDED ? 1024 : 2048;
     if (sun.shadow.mapSize.x !== size) { sun.shadow.mapSize.setScalar(size); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
     if (hq && !hqTex.pitch) makeHqTextures();
+    if (hq && !hqStad.built) buildHqStadium();
+    hqStadium.visible = hq; // the detailed stadium (standard and reduce lag keep the stadium as it always was)
+    tiers.material = hq ? hqStad.tierMat : tiersStdMat;
+    for (const p of roofParts) { p.canopy.material = hq ? p.hqCanopy : roofMat; p.fascia.material = hq ? p.hqFascia : fasciaMat; }
+    for (const p of pylons) p.material = hq ? hqStad.pylonMat : p.userData.std;
     pitch.material.map = hq ? hqTex.pitch : pitchTex; pitch.material.needsUpdate = true;
     ground.material.map = hq ? hqTex.grass : grassTex; ground.material.needsUpdate = true;
     for (const t of [grassTex, pitchTex, adTex, boardTex]) { const a = hq ? maxAniso : 4; if (t.anisotropy !== a) { t.anisotropy = a; t.needsUpdate = true; } }
