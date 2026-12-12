@@ -3386,28 +3386,44 @@
   function lerpPose(a, b, k) { const o = {}; for (const key in POSE0) o[key] = lerp(a[key], b[key], k); return o; }
   const smooth = (k) => k * k * (3 - 2 * k);
   const wrapAngle = (x) => Math.atan2(Math.sin(x), Math.cos(x));
-  // The key poses are joined by a smooth curve (Catmull-Rom), and the stroke's clock speeds up into contact and eases
-  // off through the follow-through, so the bat accelerates through the ball instead of pausing at each pose.
+  // Timed like a real stroke rather than one long flowing curve: the backlift stays still, then the bat comes down
+  // explosively into the ball, whips through to the finish in a fraction of the time and stops dead there, and that
+  // finishing pose is held (the batter admiring the shot) before they relax back into the stance.
+  // The key poses are joined by a Catmull-Rom curve, so the bat keeps its speed through contact.
+  const DOWNSWING_POW = 2.0; // how much the downswing accelerates (higher = stiller backlift, faster into the ball)
+  const FOLLOW_SPEED = 1.7;  // the follow-through runs this much faster than the keyframe timing
+  const FINISH_HOLD = 1.0, SETTLE = 0.45; // seconds holding the finishing pose, then relaxing back to the stance
   const cr = (p0, p1, p2, p3, s) => 0.5 * (2 * p1 + (p2 - p0) * s + (2 * p0 - 5 * p1 + 4 * p2 - p3) * s * s + (3 * p1 - p0 - 3 * p2 + p3) * s * s * s);
   function shotPose(sh) {
-    const spec = SHOTS[sh.name], u = (NOW - sh.start) / spec.dur;
-    if (u < 0) return BACKLIFT;
+    const spec = SHOTS[sh.name], c = spec.contact, t = NOW - sh.start, tc = spec.dur * c;
+    if (t < 0) return BACKLIFT;
+    // the contact moment stays exactly where the game times the hit; only the follow-through is quicker
+    const followT = (spec.dur * (1 - c)) / FOLLOW_SPEED;
+    const u = t < tc ? t / spec.dur : c + ((1 - c) * (t - tc)) / followT;
     const adj = (p) => (sh.yawOff || sh.mirror ? Object.assign({}, p, sh.mirror ? { yaw: -p.yaw + sh.yawOff, roll: -p.roll } : { yaw: p.yaw + sh.yawOff }) : p);
     const keys = [[0, BACKLIFT], ...spec.keys.map(([t, p]) => [t, adj(p)])];
     const last = keys[keys.length - 1][1];
-    if (u >= 1) { // stroke finished: hold the follow-through, then settle back into the stance (the short way round)
-      const hold = (u - 1) * spec.dur;
-      return hold < 0.7 ? last : lerpPose(Object.assign({}, last, { yaw: wrapAngle(last.yaw) }), STANCE, smooth(clamp((hold - 0.7) / 0.6, 0, 1)));
+    if (u >= 1) { // stroke finished: freeze in the follow-through, then settle back into the stance (the short way round)
+      const hold = t - tc - followT;
+      return hold < FINISH_HOLD ? last : lerpPose(Object.assign({}, last, { yaw: wrapAngle(last.yaw) }), STANCE, smooth(clamp((hold - FINISH_HOLD) / SETTLE, 0, 1)));
     }
-    const c = spec.contact, w = u < c ? c * Math.pow(u / c, 1.5) : c + (1 - c) * (1 - Math.pow(1 - (u - c) / (1 - c), 2));
-    let i = 0;
-    while (i < keys.length - 2 && w > keys[i + 1][0]) i++;
-    const s = clamp((w - keys[i][0]) / (keys[i + 1][0] - keys[i][0]), 0, 1);
-    const P = [keys[Math.max(0, i - 1)][1], keys[i][1], keys[i + 1][1], keys[Math.min(keys.length - 1, i + 2)][1]];
-    const o = {};
-    for (const k in POSE0) o[k] = cr(P[0][k], P[1][k], P[2][k], P[3][k], s);
+    // into contact: accelerating hard from a still backlift; after it: fast, then braking sharply into the finish
+    // The body (the stride, weight and shoulders) gets into position first and the bat follows, as in a real stroke.
+    const after = (u - c) / (1 - c);
+    const wBat = u < c ? c * Math.pow(u / c, DOWNSWING_POW) : c + (1 - c) * (1 - Math.pow(1 - after, 3));
+    const wBody = u < c ? c * (1 - Math.pow(1 - u / c, 1.6)) : c + (1 - c) * (1 - Math.pow(1 - after, 2));
+    const at = (w) => {
+      let i = 0;
+      while (i < keys.length - 2 && w > keys[i + 1][0]) i++;
+      const s = clamp((w - keys[i][0]) / (keys[i + 1][0] - keys[i][0]), 0, 1);
+      return [s, keys[Math.max(0, i - 1)][1], keys[i][1], keys[i + 1][1], keys[Math.min(keys.length - 1, i + 2)][1]];
+    };
+    const B = at(wBat), D = at(wBody), o = {};
+    for (const k in POSE0) { const [s, a, b, c2, d] = BODY_KEYS.has(k) ? D : B; o[k] = cr(a[k], b[k], c2[k], d[k], s); }
     return o;
-  }  function batsmanPose(dt) {
+  }
+  const BODY_KEYS = new Set(["stride", "back", "crouch", "lean", "twist"]);
+  function batsmanPose(dt) {
     if (S.phase === "celebrate" && S.milestone) return celebratePose();
     let p;
     if (S.phase === "review" && S.review && S.review.pose) p = Object.assign({}, S.review.pose); // frozen for the replay
@@ -3505,16 +3521,16 @@
   }
 
   const DEF_POS = V(0, 3.5, -29.5), DEF_LOOK = V(0, 0.9, -4), camLook = DEF_LOOK.clone();
-  const SHOT_HOLD = 0.7; // seconds the camera stays on the batter after the hit
+  const SHOT_HOLD = 1.0; // seconds over which the camera eases from showing the stroke to following the ball
   function updateCamera(dt) {
     let pos, look, speed = 4, lookSpeed = 6;
-    if (S.phase === "hit" && S.hit && NOW - S.hit.start < SHOT_HOLD) { // stay on the batter to show the stroke...
-      pos = DEF_POS; look = DEF_LOOK;
-    } else if (S.phase === "hit" && S.hit) { // ...then swing quickly onto the ball
-      const b = ball.position, H = S.hit;
+    if (S.phase === "hit" && S.hit) {
+      // The camera turns to follow the ball straight away, but it moves off gently (so the batter's stroke stays in
+      // view as it pulls away) and picks up pace over the first second.
+      const b = ball.position, H = S.hit, k = smooth(clamp((NOW - S.hit.start) / SHOT_HOLD, 0, 1));
       pos = V(lerp(0, b.x, 0.5), 0, lerp(ZH, b.z, 0.5)).addScaledVector(H.dirV, -24);
       pos.y = 20 + Math.min(18, Math.hypot(H.P1.x - H.P0.x, H.P1.z - H.P0.z) * 0.15);
-      look = b.clone(); speed = 5.5; lookSpeed = 14;
+      look = b.clone(); speed = lerp(1.4, 2.2, k); lookSpeed = 7;
     } else if (S.phase === "celebrate" && S.milestone && NOW - S.milestone.start > 2.2) { // then cut to the big screen
       const s = boardSpots[0];
       pos = V(lerp(CENTER.x, s.x, 0.45), s.y * 0.55, lerp(CENTER.z, s.z, 0.45)); look = s.clone(); speed = 30;
