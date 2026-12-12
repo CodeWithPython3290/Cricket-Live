@@ -27,15 +27,33 @@ A cartoon cricket game. It runs without an internet connection: its 3D engine (t
 | Keys | `Space` / click to swing · hold `←` `→` to aim · hold `↑` to loft · hold `↓` to defend | `A` `D` line · `W` `S` length · `Q` fast/spin · `F` bowl |
 | Footwork (hold while batting) | `B` back foot (for short balls) · `F` front foot (for full balls) · `S` charge down the pitch in two big strides (great against spin) | |
 | Moving across the crease | hold `L` (towards the leg side) or `R` (towards the off side) | |
-| Running | after a hit, click **RUN** or press `Space` for each run (up to 4). A fielder has to pick the ball up and throw it at the nearer end. A batter is run out if the stumps are broken (a direct hit, or by the keeper or bowler) while they're short of the crease. (In online matches, running is automatic.) | |
+| Running | after a hit, click **RUN** or press `Space` for each run (up to 4). A fielder has to pick the ball up and throw it at the nearer end. A batter is run out if the stumps are broken (a direct hit, or by the keeper or bowler) while they're short of the crease. The batters can start running before a catch is taken; the runs don't count if the catch is clean, but they do off a no-ball. (In online matches, running is automatic.) | |
 | Reviews | click **DRS** or press `D` when a decision goes against you | same |
+
+**Shots.** The batter picks the stroke from your keys, footwork and timing, and the length of the ball:
+
+| Kind | Shot | How to play it |
+|---|---|---|
+| Defensive (hold `↓`) | Front-foot defence | `F` (or a full ball): the bat comes down nearly upright, its toe by the front pad |
+| | Back-foot defence | `B` (or a short ball): hands high, bat angled at about 50° |
+| | Flick defence | `↓` plus `←` or `→`: a soft turn of the wrists that drops the ball to that side |
+| Classic (no `↑`) | Straight drive | `F` and aim straight: fast along the ground, often four |
+| | Cover drive | `F` and aim to the off side |
+| | Flick | aim to the leg side: whipped off the pads, fast |
+| | Scoop | `B` and swing slightly late: lapped over the keeper's head for four |
+| | Cut | a short, wide ball aimed square on the off side |
+| Attacking (hold `↑`) | Helicopter | `F` or `S` against a yorker or full ball: a big whirl of the bat finishing over the head |
+| | Slog | `F` or `S` against a good length: slightly cross-batted, straight down the ground |
+| | Slog sweep | `↑` plus `←` or `→` against a good length or yorker: six with perfect timing, otherwise usually caught |
+| | Upper cut | a short ball aimed to the off side: in the air over point |
+| | Big scoop | `B` and swing slightly late: six over the keeper, or a mishit that's caught |
 
 The game's **📖 How to play** screen on the main menu lists every control and rule.
 
 **Umpire, DRS and no-balls:**
 - **The umpire:** decides LBWs and catches behind the wicket, and gets about 85% of them right.
 - **Reviewing a decision:** each side has two reviews per innings. A review is only lost when it fails: if the decision is overturned, or it's umpire's call, the side keeps it.
-- **Caught-behind reviews:** these show a slow-motion close-up with an UltraEdge trace. A spike means the ball touched the bat, so it's out.
+- **Caught-behind reviews:** these show a slow-motion close-up with an UltraEdge trace. A spike means the ball touched the bat. It's out only if the replay shows the ball deflecting off the bat and carrying to the fielder; if it hits the ground first (a bump ball), it's not out.
 - **LBW reviews:** these show ball tracking. Pitching outside leg, or hitting the pad outside the line, is not out. Then the projected path decides it: hitting the stumps is out, just clipping the bails is umpire's call (the decision stands), and missing is not out.
 - **No-balls:** about 4% of deliveries. A no-ball adds a run, the ball doesn't count, and the next ball is a free hit. Nobody is out off a no-ball or a free hit.
 - **Online matches:** the umpire's decision is final; DRS is only in matches against the computer and in season mode.
