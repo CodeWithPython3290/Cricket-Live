@@ -4442,23 +4442,41 @@
     const mine = net.room.players.find((p) => p.id === S.me.id);
     const d = { t: "start", cfg: { overs: net.room.overs, wkts: net.room.wkts },
       teams: [{ id: S.me.id, name: S.me.username, key: mine ? mine.team : S.me.team }, { id: net.peer.id, name: net.peer.name, key: net.peer.team }],
-      toss: Math.random() < 0.5 ? 0 : 1, bat: Math.random() < 0.5, cond: pickConditions(mine ? mine.team : S.me.team) }; // host's home ground
+      toss: Math.random() < 0.5 ? 0 : 1, cond: pickConditions(mine ? mine.team : S.me.team) }; // host's home ground
     send(d); startOnline(d);
   }
+  // The toss: whoever wins it chooses to bat or bowl; their game tells the other one ({t:"toss", bat}), which waits
+  // for it. (If the winner doesn't choose within 20 seconds, they bat.)
   function startOnline(d) {
+    if (S.tossWait && S.tossWait.auto) clearTimeout(S.tossWait.auto);
     S.mode = "online"; S.cfg = { overs: d.cfg.overs, wkts: d.cfg.wkts, diff: "medium" };
     S.teams = d.teams.map((t) => ({ key: t.key, name: t.name, kind: t.id === S.me.id ? "human" : "remote" }));
     resetMatchState(); S.net.inMatch = true;
     if (d.cond && VENUES[d.cond.venue] && WEATHER[d.cond.weather]) applyConditions(d.cond);
-    const tok = S.token, w = d.toss, batFirst = d.bat ? w : 1 - w;
-    showMsg("🪙 Toss", `<p class="muted small">🏟️ ${esc(conditionsText(S.conditions))}</p>` +
-      `<p>${badgeHTML(S.teams[w].key, "sm")} <b>${esc(S.teams[w].name)}</b> won the toss and chose to ` +
-      `<b>${batFirst === w ? "bat" : "bowl"}</b>.</p><p class="muted small">Starting…</p>`, []);
-    setTimeout(() => { if (tok !== S.token) return; hideMsg(); S.innings = [newInnings(batFirst, 1 - batFirst), null]; startInnings(); }, 3000);
+    const tok = S.token, w = d.toss, winner = S.teams[w];
+    const where = `<p class="muted small">🏟️ ${esc(conditionsText(S.conditions))}</p>`, who = `${badgeHTML(winner.key, "sm")} <b>${esc(winner.name)}</b>`;
+    const begin = (bat) => { if (tok !== S.token) return; hideMsg(); const batFirst = bat ? w : 1 - w; S.innings = [newInnings(batFirst, 1 - batFirst), null]; startInnings(); };
+    const announce = (bat, wait) => {
+      showMsg("🪙 Toss", where + `<p>${who} won the toss and chose to <b>${bat ? "bat" : "bowl"}</b>.</p><p class="muted small">Starting…</p>`, []);
+      setTimeout(() => begin(bat), wait);
+    };
+    if (winner.kind === "human") {
+      const choose = (bat) => {
+        if (tok !== S.token || !S.tossWait) return;
+        clearTimeout(S.tossWait.auto); S.tossWait = null; send({ t: "toss", bat }); announce(bat, 2000);
+      };
+      S.tossWait = { auto: setTimeout(() => choose(true), 20000) };
+      showMsg("🪙 You won the toss!", where + `<p>Do you want to bat or bowl first?</p><p class="muted small">If you don't choose within 20 seconds, you'll bat.</p>`,
+        [{ label: "🏏 Bat first", fn: () => choose(true) }, { label: "🎯 Bowl first", fn: () => choose(false) }]);
+    } else {
+      S.tossWait = { remote: true, announce };
+      showMsg("🪙 Toss", where + `<p>${who} won the toss and is choosing whether to bat or bowl…</p>`, []);
+    }
   }
   function onNet(p) {
     switch (p.t) {
       case "start": if (!S.net.isHost) startOnline(p); break;
+      case "toss": if (S.tossWait && S.tossWait.remote) { const a = S.tossWait.announce; S.tossWait = null; a(!!p.bat, 1500); } break;
       case "bowl":
         if (S.phase === "aim" && bowlKind() === "remote") startDelivery(p.s); else S.pendingBowl = p.s;
         break;

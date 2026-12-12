@@ -120,6 +120,7 @@ Because it all runs inside the Streamlit app, **anyone who can open the deployed
 1. Both players open the app (for example, your Streamlit Cloud link) and click **▶ Play in new tab** on the game card.
 2. Each player clicks **Play online** and creates an account (or signs in).
 3. One player clicks **Create a room** and shares the 5-letter code. The other types it in and clicks **Join**. The host then clicks **Start match**.
+4. The coin is tossed, and whoever wins it chooses to bat or bowl first. If they haven't chosen after 20 seconds, they bat.
 
 **Good to know:**
 
