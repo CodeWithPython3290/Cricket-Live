@@ -263,6 +263,54 @@
   #rvVerdict.out { background: linear-gradient(135deg, #b91c1c, #ef4444); } #rvVerdict.notout { background: linear-gradient(135deg, #15803d, #22c55e); }
   #rvVerdict.uc { background: linear-gradient(135deg, #b45309, #f59e0b); }
   #rvVerdict.show { animation: pop 2.6s ease forwards; }
+
+  /* ---------- game-style panels: the menus in the same dark broadcast look as the score ribbon (emerald accent kept) ---------- */
+  .card { --ink: #f1f5f9; --muted: #94a3b8; --line: rgba(255,255,255,.12); --surf: rgba(255,255,255,.055); --surf-h: rgba(16,185,129,.16);
+    color: var(--ink); background: linear-gradient(165deg, rgba(20,38,95,.95) 0%, rgba(10,20,51,.97) 60%, rgba(6,12,32,.98) 100%);
+    border: 1px solid rgba(255,255,255,.08); border-top: 3px solid var(--accent); border-radius: 18px;
+    box-shadow: 0 30px 80px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.06); }
+  .card::-webkit-scrollbar { width: 8px; } .card::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); border-radius: 4px; }
+  .overlay { background: radial-gradient(ellipse at center, rgba(2,6,23,.25), rgba(2,6,23,.6)); }
+  .big, .team, .me, .code-box, .help p, .adstats div, .next, .side, .scorecard { background: var(--surf); border-color: var(--line); }
+  .big:hover, .team:hover { background: var(--surf-h); border-color: var(--accent); }
+  .team.on { background: var(--surf-h); border-color: var(--accent); color: #fff; }
+  .chip, .chips input, .ghost, .field, .back { background: rgba(255,255,255,.07); color: var(--ink); border-color: var(--line); }
+  .chip:hover, .ghost:hover, .back:hover { border-color: var(--accent); background: rgba(255,255,255,.1); }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .field::placeholder { color: #64748b; } .field:focus { background: rgba(255,255,255,.1); }
+  .tabs { background: rgba(0,0,0,.25); } .tabs button.on { background: rgba(255,255,255,.12); color: #fff; box-shadow: none; }
+  .secondary { background: #fbbf24; color: #0a1433; }
+  .label { color: #fbbf24; opacity: .9; }
+  .help .label { border-bottom-color: rgba(251,191,36,.25); }
+  .hk, .res, .ptable td { border-bottom-color: rgba(255,255,255,.07); }
+  .help kbd { background: rgba(255,255,255,.08); color: #fff; border-color: rgba(255,255,255,.25); }
+  .msg-body, .res .grow { color: #cbd5e1; } .msg-body b { color: #fff; }
+  .ptable tr.mine td { background: rgba(16,185,129,.14); } .adscroll .ptable th { background: #0d1a40; }
+  .champ { color: #1f2937; } .champ .muted { color: #78350f; }
+  .formmsg { color: #f87171; } .formmsg.ok { color: #34d399; }
+  .primary:disabled { background: rgba(255,255,255,.12); color: rgba(255,255,255,.4); }
+  .link:hover { color: #fff; }
+  /* home: the three ways to play as tiles side by side, the extras as small pills */
+  #scrHome { width: min(680px, 100%); }
+  #scrHome .stack { grid-template-columns: repeat(3, 1fr); }
+  #scrHome .big { flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 20px 12px 18px; }
+  #scrHome .big .ic { font-size: 34px; }
+  .homelinks { display: flex; justify-content: center; gap: 8px; margin-top: 6px; }
+  .homelinks .chip { font-size: 13px; padding: 7px 14px; }
+  /* pop-ups: buttons side by side (a grid of tiles for choices like the over's bowling) */
+  #msgBtns { display: grid; gap: 10px; margin-top: 18px; }
+  #msgBtns .primary, #msgBtns .ghost { margin: 0; }
+  .tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 96px; padding: 14px 10px;
+    border-radius: 14px; border: 1px solid var(--line); background: var(--surf); color: var(--ink); font-size: 15.5px; font-weight: 800;
+    text-align: center; transition: all .15s; }
+  .tile:hover { background: var(--surf-h); border-color: var(--accent); transform: translateY(-2px); }
+  .tile .ic { font-size: 28px; line-height: 1; } .tile small { font-size: 12px; font-weight: 600; color: var(--muted); line-height: 1.35; }
+  .tile kbd { margin-top: 2px; }
+  /* during a match the pop-up doesn't hide the ground */
+  #msg.ingame { background: rgba(2,6,23,.22); backdrop-filter: none; -webkit-backdrop-filter: none; align-items: flex-end; padding-bottom: 86px; }
+  #msg.ingame .card { width: min(620px, 100%); }
+  @media (max-width: 600px) { #scrHome .stack { grid-template-columns: 1fr; } #scrHome .big { flex-direction: row; text-align: left; padding: 14px 16px; }
+    #msg.ingame { align-items: center; padding-bottom: 16px; } }
 </style>
 </head>
 <body>
@@ -308,7 +356,7 @@
       <button class="big" data-go="season"><span class="ic">🏆</span><span>Play an IPL season<small>Sign in, pick your team and go for the title · saved as you play</small></span></button>
       <button class="big" data-go="online"><span class="ic">🌐</span><span>Play online<small>Sign in and play a friend on another computer</small></span></button>
     </div>
-    <div class="center"><button class="link" data-go="help">📖 How to play</button> <button class="link" data-go="admin">Accounts</button></div>
+    <div class="homelinks"><button class="chip" data-go="help">📖 How to play</button><button class="chip" data-go="admin">🔐 Accounts</button></div>
     <div id="homeUser" class="muted small center"></div>
   </div>
 
@@ -376,7 +424,7 @@
       <div class="label">Bowling</div>
       <div class="hk"><div class="keys"><kbd>A</kbd><kbd>D</kbd></div><span>Line: move the target left and right</span></div>
       <div class="hk"><div class="keys"><kbd>W</kbd><kbd>S</kbd></div><span>Length: fuller or shorter (a yorker is the fullest, and the hardest to land)</span></div>
-      <div class="hk"><div class="keys"><i>each over</i></div><span>Pick <b>fast</b> (138-152 km/h), <b>medium pace</b> (118-132, swings the most) or <b>spin</b> (78-94), then the swing (inswing, outswing, reverse inswing, reverse outswing) or the spin (off spin, leg spin, googly, doosra)</span></div>
+      <div class="hk"><div class="keys"><kbd>1-4</kbd><i>each over</i></div><span>Press a number or click to pick <b>fast</b> (138-152 km/h), <b>medium pace</b> (118-132, swings the most) or <b>spin</b> (78-94), then the swing (inswing, outswing, reverse inswing, reverse outswing) or the spin (off spin, leg spin, googly, doosra)</span></div>
       <div class="hk"><div class="keys"><i>all over</i></div><span>You bowl the same kind and the same swing or spin for the whole over. Fast bowling reaches the batter in 0.3-0.4 s, at any length except a yorker. Reverse swing is late and sharp, but only works once the ball is old (after about 10 overs)</span></div>
       <div class="hk"><div class="keys"><kbd>F</kbd></div><span>Bowl</span></div>
       <p class="muted small">How far a hit in the air goes depends on your timing (dead on = furthest) and on the pace of the ball: off a fast bowler a slight mistime can still clear the rope. Sixes off fast bowling can go right out of the ground; off medium pace they reach the top tier at most, and off spin only the lower tier.</p>
@@ -1629,16 +1677,25 @@
   }
   function showTiming(text, color) { const t = $("timing"); t.textContent = text; t.style.color = color; restartAnim(t, "show"); }
   function showToast(text) { $("toast").textContent = text; restartAnim($("toast"), "show"); }
-  function showMsg(title, html, buttons) {
+  // A pop-up. Buttons sit side by side (up to three); with opts.tiles they're a grid of equal choices, each with an
+  // icon, a label and a line of detail (b.icon, b.sub) and a number key to pick it.
+  function showMsg(title, html, buttons, opts = {}) {
     $("msgTitle").innerHTML = title; $("msgBody").innerHTML = html;
-    const row = $("msgBtns"); row.innerHTML = "";
+    const row = $("msgBtns"), n = buttons.length; row.innerHTML = "";
+    row.style.gridTemplateColumns = `repeat(${opts.tiles ? (n === 4 ? 4 : Math.min(n, 3)) : n <= 3 ? Math.max(n, 1) : 1}, 1fr)`;
+    S.msgKeys = opts.tiles ? buttons : null;
     buttons.forEach((b, i) => {
-      const el = document.createElement("button"); el.className = i === 0 ? "primary" : "ghost"; el.textContent = b.label;
+      const el = document.createElement("button");
+      if (opts.tiles) {
+        el.className = "tile";
+        el.innerHTML = `${b.icon ? `<span class="ic">${b.icon}</span>` : ""}<span>${esc(b.label)}</span>${b.sub ? `<small>${b.sub}</small>` : ""}<kbd>${i + 1}</kbd>`;
+      } else { el.className = i === 0 ? "primary" : "ghost"; el.textContent = b.label; }
       el.onclick = () => { hideMsg(); b.fn(); }; row.appendChild(el);
     });
+    $("msg").classList.toggle("ingame", !$("hud").classList.contains("hidden"));
     $("msg").classList.remove("hidden");
   }
-  function hideMsg() { $("msg").classList.add("hidden"); }
+  function hideMsg() { $("msg").classList.add("hidden"); S.msgKeys = null; }
   function formMsg(id, text, ok) { const el = $(id); el.innerHTML = text || ""; el.classList.toggle("ok", !!ok); }
 
   function renderPicker(el, sel, onPick, taken) {
@@ -2010,19 +2067,21 @@
     const n = Math.floor(S.inn.balls / 6) + 1, old = S.inn.balls >= 60;
     const pickVary = (kind) => {
       const K = BOWL_KINDS[kind], spin = kind === "spin";
-      const tip = spin
-        ? "<p>Off spin and the googly turn <b>into</b> a right-handed batter; leg spin and the doosra turn <b>away</b>. Each drifts a little the other way in the air first.</p>"
-        : `<p>Inswing bends <b>into</b> the batter, outswing <b>away</b> towards the slips. Reverse swing comes late and sharp, but only once the ball is old. ` +
-          `${old ? "<b>The ball is old now: reverse swing will work.</b>" : "The ball is still fairly new: conventional swing works best."}</p>`;
-      showMsg(`${K.icon} ${K.label}: which ${spin ? "spin" : "swing"}?`, tip + `<p class="muted small">You bowl it for the whole over.</p>`,
-        K.vary.map((v) => ({ label: VARY[v].name, fn: () => {
+      const rev = old ? "late and sharp" : "needs an old ball";
+      const SUB = { outswing: "away to the slips", inswing: "into the batter", revOutswing: `away · ${rev}`, revInswing: `into the pads · ${rev}`,
+        offSpin: "turns in · drifts away", legSpin: "turns away · extra bounce", googly: "the leg-spinner's surprise: turns in",
+        doosra: "the off-spinner's surprise: turns away" };
+      const tip = spin ? "Turn is for a right-handed batter. Each spinner drifts the ball a little the other way first."
+        : old ? "The ball is old now: <b>reverse swing will work.</b>" : "The ball is still fairly new: conventional swing works best.";
+      showMsg(`${K.icon} ${K.label}: which ${spin ? "spin" : "swing"}?`, `<p class="muted small">${tip} You bowl it for the whole over.</p>`,
+        K.vary.map((v) => ({ label: VARY[v].name, sub: SUB[v], fn: () => {
           Object.assign(S.aim, { kind, type: spin ? "spin" : "fast", vary: v }); S.choosing = false; updateStatus();
-        } })));
+        } })), { tiles: true });
     };
-    showMsg(`Over ${n}: what will you bowl?`,
-      `<p>⚡ <b>Fast</b> (138-152 km/h): reaches the batter in 0.3-0.4 s, any length except a yorker, and the only pace that can be hit right out of the ground.<br>🎯 <b>Medium pace</b> (118-132 km/h): swings the most, and can bowl any length.<br>` +
-      `🌀 <b>Spin</b> (78-94 km/h): turns off the pitch; sixes off it never reach the top tier.</p>`,
-      Object.keys(BOWL_KINDS).map((k) => ({ label: `${BOWL_KINDS[k].icon} ${BOWL_KINDS[k].label}`, fn: () => pickVary(k) })));
+    const SUB = { fast: "138-152 km/h · no yorkers · sixes out of the ground", medium: "118-132 km/h · swings the most · any length",
+      spin: "78-94 km/h · turns off the pitch · sixes stay low" };
+    showMsg(`Over ${n}: what will you bowl?`, `<p class="muted small">Pick the kind of bowling, then the swing or spin. Press a number or click.</p>`,
+      Object.keys(BOWL_KINDS).map((k) => ({ icon: BOWL_KINDS[k].icon, label: BOWL_KINDS[k].label, sub: SUB[k], fn: () => pickVary(k) })), { tiles: true });
   }
   function bowlHuman() {
     if (S.choosing) { if ($("msg").classList.contains("hidden")) chooseOverPlan(true); return; } // (still choosing for this over)
@@ -4338,6 +4397,10 @@
     }
     keys[e.code] = true;
     if (e.repeat || typing) return;
+    const num = /^(Digit|Numpad)([1-9])$/.exec(e.code); // a choice in a pop-up of tiles, by its number
+    if (num && S.msgKeys && !$("msg").classList.contains("hidden")) {
+      const b = S.msgKeys[+num[2] - 1]; if (b) { hideMsg(); b.fn(); } return;
+    }
     if (e.code === "Space" && S.phase === "hit" && S.running) return takeRun();
     if (e.code === "KeyD" && S.phase === "appeal" && S.appeal && S.appeal.side !== null && S.teams[S.appeal.side].kind === "human") return startReview();
     if (!S.inn || !["aim", "runup", "delivery"].includes(S.phase)) return;

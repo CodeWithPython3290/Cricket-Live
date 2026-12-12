@@ -25,7 +25,7 @@ A cartoon cricket game. It runs without an internet connection: its 3D engine (t
 | | Batting | Bowling |
 |---|---|---|
 | Keys | `Space` / click to swing · hold `←` `→` to aim · hold `↑` to loft · hold `↓` to defend | `A` `D` line · `W` `S` length · `F` bowl |
-| Each over | | pick fast, medium pace or spin, then the swing or spin (see below) |
+| Each over | | pick fast, medium pace or spin, then the swing or spin (see below): press `1`–`4` or click |
 | Footwork (hold while batting) | `B` back foot (for short balls) · `F` front foot (for full balls) · `S` charge down the pitch in two big strides (great against spin) | |
 | Moving across the crease | hold `L` (towards the leg side) or `R` (towards the off side) | |
 | Running | after a hit, click **RUN** or press `Space` for each run (up to 4). A fielder has to pick the ball up and throw it at the nearer end. A batter is run out if the stumps are broken (a direct hit, or by the keeper or bowler) while they're short of the crease. The batters can start running before a catch is taken; the runs don't count if the catch is clean, but they do off a no-ball. Online, the batting player calls the runs; the other player sees each run, the throw and the result a moment later. | |
