@@ -24,7 +24,8 @@ A cartoon cricket game. It runs without an internet connection: its 3D engine (t
 
 | | Batting | Bowling |
 |---|---|---|
-| Keys | `Space` / click to swing · hold `←` `→` to aim · hold `↑` to loft · hold `↓` to defend | `A` `D` line · `W` `S` length · `Q` fast/spin · `F` bowl |
+| Keys | `Space` / click to swing · hold `←` `→` to aim · hold `↑` to loft · hold `↓` to defend | `A` `D` line · `W` `S` length · `Q` change the swing or spin · `F` bowl |
+| Each over | | pick fast, medium pace or spin, then the swing or spin (see below) |
 | Footwork (hold while batting) | `B` back foot (for short balls) · `F` front foot (for full balls) · `S` charge down the pitch in two big strides (great against spin) | |
 | Moving across the crease | hold `L` (towards the leg side) or `R` (towards the off side) | |
 | Running | after a hit, click **RUN** or press `Space` for each run (up to 4). A fielder has to pick the ball up and throw it at the nearer end. A batter is run out if the stumps are broken (a direct hit, or by the keeper or bowler) while they're short of the crease. The batters can start running before a catch is taken; the runs don't count if the catch is clean, but they do off a no-ball. (In online matches, running is automatic.) | |
@@ -48,13 +49,26 @@ A cartoon cricket game. It runs without an internet connection: its 3D engine (t
 | | Upper cut | a short ball aimed to the off side: in the air over point |
 | | Big scoop | `B` and swing slightly late: six over the keeper, or a mishit that's caught |
 
+**Bowling.** At the start of each of your overs you pick the kind of bowling, then the variation (`Q` changes the variation ball by ball):
+
+| Kind | Speed | Variations |
+|---|---|---|
+| ⚡ Fast | 138–152 km/h | Inswing, outswing, reverse inswing, reverse outswing |
+| 🎯 Medium pace | 118–132 km/h | The same; swings the most |
+| 🌀 Spin | 78–94 km/h | Off spin and the googly (turn into a right-handed batter), leg spin and the doosra (turn away) |
+
+- **Swing:** the ball curves in the air and still pitches where you aimed. Conventional swing is strongest with a new ball and fades as it gets older. Reverse swing comes late and sharp, and only works once the ball is old (after about 10 overs).
+- **Spin:** spinners drift the ball a little in the air, then it turns off the pitch.
+- **Sixes:** how far a six goes depends on the bowling. Only fast bowling can be hit right out of the ground; off medium pace a six reaches the top tier at most, and off spin only the lower tier.
+- **The computer's bowlers:** two quicks, a medium pacer, an off spinner and a leg spinner, one over each in turn. The quicks go for reverse swing with an old ball.
+
 The game's **📖 How to play** screen on the main menu lists every control and rule.
 
 **Umpire, DRS and no-balls:**
 - **The umpire:** decides LBWs and catches behind the wicket, and gets about 85% of them right.
 - **Reviewing a decision:** each side has two reviews per innings. A review is only lost when it fails: if the decision is overturned, or it's umpire's call, the side keeps it.
 - **Caught-behind reviews:** these show a slow-motion close-up with an UltraEdge trace. A spike means the ball touched the bat. It's out only if the replay shows the ball deflecting off the bat and carrying to the fielder; if it hits the ground first (a bump ball), it's not out.
-- **LBW reviews:** these show ball tracking. Pitching outside leg, or hitting the pad outside the line, is not out. Then the projected path decides it: hitting the stumps is out, just clipping the bails is umpire's call (the decision stands), and missing is not out.
+- **LBW reviews:** these show ball tracking, including how many degrees the ball swung or spun. Pitching outside leg, or hitting the pad outside the line, is not out. Then the projected path decides it: hitting the stumps is out, just clipping the bails is umpire's call (the decision stands), and missing is not out.
 - **No-balls:** about 4% of deliveries. A no-ball adds a run, the ball doesn't count, and the next ball is a free hit. Nobody is out off a no-ball or a free hit.
 - **Online matches:** the umpire's decision is final; DRS is only in matches against the computer and in season mode.
 
