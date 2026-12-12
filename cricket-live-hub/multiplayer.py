@@ -11,6 +11,10 @@ Everything multiplayer lives in cricket_multiplayer.db:
 The game sends requests through a small bridge component on the Cricket Live Hub page
 (templates/index.html), and streamlit_app.py passes each one to handle(). It all runs inside
 the Streamlit app, so anyone who can open the app, anywhere, can create or join a room.
+
+Permanent accounts: when Turso is set up (see turso_store.py), users, sessions and seasons are kept on Turso
+so they survive restarts, while rooms and match messages stay in the local file (they're only needed during a
+match, and online play needs them fast).
 """
 
 import base64
@@ -25,6 +29,8 @@ import time
 from contextlib import closing
 from pathlib import Path
 
+import turso_store
+
 DB_PATH = Path(__file__).resolve().parent / "cricket_multiplayer.db"
 TEAMS = {"CSK", "MI", "RCB", "KKR", "DC", "PBKS", "RR", "SRH", "GT", "LSG"}
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_]{3,16}$")
@@ -32,7 +38,7 @@ CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 STALE_AFTER = 25          # seconds without polling before a player counts as disconnected
 MAX_PAYLOAD = 20_000      # bytes per game message
 
-SCHEMA = """
+ACCOUNT_SCHEMA = """
 create table if not exists users (
     id       integer primary key autoincrement,
     username text not null unique collate nocase,
@@ -48,6 +54,13 @@ create table if not exists sessions (
     user_id integer not null references users(id) on delete cascade,
     created real not null
 );
+create table if not exists seasons (
+    user_id integer primary key references users(id) on delete cascade,
+    data    text not null,
+    updated real not null
+);
+"""
+LIVE_SCHEMA = """
 create table if not exists rooms (
     code    text primary key,
     host_id integer not null,
@@ -74,12 +87,9 @@ create table if not exists events (
     created real not null
 );
 create index if not exists events_by_room on events (code, id);
-create table if not exists seasons (
-    user_id integer primary key references users(id) on delete cascade,
-    data    text not null,
-    updated real not null
-);
 """
+SCHEMA = ACCOUNT_SCHEMA + LIVE_SCHEMA
+LIVE_TABLES = re.compile(r"\b(rooms|room_players|events)\b", re.IGNORECASE)
 
 
 class ApiError(Exception):
@@ -95,17 +105,38 @@ def connect():
     return conn
 
 
+class SplitConnection:
+    """Sends each statement to the right database: rooms and match messages to the local file, everything about
+    accounts (users, sessions, seasons) to Turso. No statement touches both."""
+
+    def __init__(self, local, accounts):
+        self.local, self.accounts = local, accounts
+
+    def execute(self, sql, params=()):
+        local = LIVE_TABLES.search(sql) or sql.lstrip()[:8].lower().startswith(("pragma", "begin", "commit", "rollback"))
+        return (self.local if local else self.accounts).execute(sql, params)
+
+
 _ready = False
+_remote = None  # the TursoConnection, once init_db() has found Turso set up
 
 
 def init_db():
-    global _ready
+    global _ready, _remote
     if _ready:
         return
     with closing(connect()) as conn:
         conn.execute("pragma journal_mode = wal")  # lets many players read while one writes
         conn.executescript(SCHEMA)
+    _remote = turso_store.connect()
+    if _remote:
+        _remote.executescript(ACCOUNT_SCHEMA)
     _ready = True
+
+
+def using_turso():
+    init_db()
+    return _remote is not None
 
 
 # --------------------------------------------------------------------------- #
@@ -124,12 +155,27 @@ def _user_row(conn, user_id):
     return conn.execute("select * from users where id = ?", (user_id,)).fetchone()
 
 
+AUTH_CACHE_SECONDS = 30
+_auth_cache = {}  # token -> (user row, expiry); only with Turso, where every lookup is a trip over the internet
+
+
+def _forget(token):
+    _auth_cache.pop(token, None)
+
+
 def _auth(conn, data):
     token = data.get("token")
+    hit = _auth_cache.get(token) if token else None
+    if hit and hit[1] > time.time():
+        return hit[0]
     row = conn.execute("select u.* from sessions s join users u on u.id = s.user_id where s.token = ?",
                        (token,)).fetchone() if token else None
     if not row:
         raise ApiError(401, "Please sign in again.")
+    if _remote is not None:
+        if len(_auth_cache) > 5000:
+            _auth_cache.clear()
+        _auth_cache[token] = (row, time.time() + AUTH_CACHE_SECONDS)
     return row
 
 
@@ -155,7 +201,8 @@ def op_signup(conn, d, rid):
 
 def op_login(conn, d, rid):
     row = conn.execute("select * from users where username = ?", (str(d.get("username") or "").strip(),)).fetchone()
-    if not row or not hmac.compare_digest(row["pw_hash"], _hash(str(d.get("password") or ""), row["salt"])):
+    if not row or not hmac.compare_digest(turso_store.as_bytes(row["pw_hash"]),
+                                         _hash(str(d.get("password") or ""), turso_store.as_bytes(row["salt"]))):
         raise ApiError(401, "Wrong username or password.")
     return _new_session(conn, row["id"])
 
@@ -165,6 +212,7 @@ def op_me(conn, d, rid):
 
 
 def op_logout(conn, d, rid):
+    _forget(d.get("token"))
     conn.execute("delete from sessions where token = ?", (d.get("token"),))
     return {"ok": True}
 
@@ -174,6 +222,7 @@ def op_team(conn, d, rid):
     if team not in TEAMS:
         raise ApiError(400, "Unknown team.")
     conn.execute("update users set team = ? where id = ?", (team, user["id"]))
+    _forget(d.get("token"))
     return {"ok": True}
 
 
@@ -181,6 +230,7 @@ def op_result(conn, d, rid):
     user = _auth(conn, d)
     column = "wins" if d.get("won") else "losses"
     conn.execute(f"update users set {column} = {column} + 1 where id = ?", (user["id"],))
+    _forget(d.get("token"))
     return {"profile": _profile(_user_row(conn, user["id"]))}
 
 
@@ -285,6 +335,7 @@ def op_room_team(conn, d, rid):
         raise ApiError(403, "You're not in this room.")
     conn.execute("update room_players set team = ? where code = ? and user_id = ?", (team, room["code"], user["id"]))
     conn.execute("update users set team = ? where id = ?", (team, user["id"]))
+    _forget(d.get("token"))
     _event(conn, room["code"], 0, _snapshot(conn, room["code"]))
     return {"ok": True}
 
@@ -381,14 +432,37 @@ def op_admin(conn, d, rid):
     return admin_overview(conn)
 
 
+def _accounts_file():
+    """With Turso: a fresh .db file holding the accounts, sign-ins and seasons copied from Turso (hashes and salts
+    turned back into the binary values the local file uses), so it's the same kind of backup as without Turso."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "backup.db"
+        with closing(sqlite3.connect(path, isolation_level=None)) as out:
+            out.executescript(SCHEMA)
+            out.execute("begin")
+            for r in _remote.execute("select id, username, pw_hash, salt, team, wins, losses, created from users").fetchall():
+                out.execute("insert into users values (?, ?, ?, ?, ?, ?, ?, ?)", (r[0], r[1], turso_store.as_bytes(r[2]),
+                            turso_store.as_bytes(r[3]), r[4], r[5], r[6], r[7]))
+            out.executemany("insert into sessions values (?, ?, ?)",
+                            [tuple(r) for r in _remote.execute("select token, user_id, created from sessions").fetchall()])
+            out.executemany("insert into seasons values (?, ?, ?)",
+                            [tuple(r) for r in _remote.execute("select user_id, data, updated from seasons").fetchall()])
+            out.execute("commit")
+        return path.read_bytes()
+
+
 def op_admin_db(conn, d, rid):
     _admin_check(d)
-    data = conn.serialize() if hasattr(conn, "serialize") else None  # Python 3.11+: a consistent copy, WAL included
-    if data is None:
-        conn.execute("commit")
-        conn.execute("pragma wal_checkpoint(full)")
-        conn.execute("begin")
-        data = DB_PATH.read_bytes()
+    if _remote is not None:
+        data = _accounts_file()
+    else:
+        data = conn.serialize() if hasattr(conn, "serialize") else None  # Python 3.11+: a consistent copy, WAL included
+        if data is None:
+            conn.execute("commit")
+            conn.execute("pragma wal_checkpoint(full)")
+            conn.execute("begin")
+            data = DB_PATH.read_bytes()
     if len(data) > MAX_DB_DOWNLOAD:
         raise ApiError(413, "The database is too big to download here.")
     return {"name": "cricket_multiplayer.db", "b64": base64.b64encode(data).decode()}
@@ -414,6 +488,7 @@ def admin_overview(conn):
                         "matches_done": f"{sum(1 for f in fixtures if f.get('res'))}/74",
                         "champion": sn.get("champion") or "", "updated": row["updated"]})
     totals = {
+        "storage": "Turso (permanent)" if _remote is not None else "Local file (wiped on Streamlit Cloud restarts)",
         "accounts": len(users),
         "seasons": len(seasons),
         "rooms": conn.execute("select count(*) from rooms").fetchone()[0],
@@ -440,9 +515,10 @@ def handle(op, data, req_id=None):
         if not fn:
             raise ApiError(400, "Unknown request.")
         with closing(connect()) as conn:
-            conn.execute("begin immediate")  # one short write transaction per request
+            db = SplitConnection(conn, _remote) if _remote is not None else conn
+            conn.execute("begin immediate")  # one short write transaction per request (on the local file)
             try:
-                result = fn(conn, data if isinstance(data, dict) else {}, req_id)
+                result = fn(db, data if isinstance(data, dict) else {}, req_id)
                 conn.execute("commit")
                 return result
             except BaseException:
@@ -450,5 +526,7 @@ def handle(op, data, req_id=None):
                 raise
     except ApiError as e:
         return {"error": e.message, "status": e.status}
+    except turso_store.TursoError:
+        return {"error": "Couldn't reach the accounts database. Try again in a moment.", "status": 503}
     except Exception:
         return {"error": "Something went wrong with online play. Try again.", "status": 500}

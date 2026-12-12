@@ -320,6 +320,7 @@
     </div>
     <div id="adView" class="hidden">
       <div class="adstats" id="adStats"></div>
+      <div class="muted small" id="adStore" style="margin-top:8px"></div>
       <div class="label">Accounts</div><div class="adscroll" id="adUsers"></div>
       <div class="label">IPL seasons</div><div class="adscroll" id="adSeasons"></div>
       <div class="grid2" style="margin-top:8px"><button class="ghost" id="adDb">Download the database (.db)</button><button class="ghost" id="adOff">Lock</button></div>
@@ -3357,6 +3358,7 @@
         ["Sign-ins", (u) => u.sign_ins], ["Joined", (u) => adWhen(u.created)]], d.users);
       $("adSeasons").innerHTML = adTable([["Player", (s) => s.player], ["Team", (s) => s.team], ["Year", (s) => s.year], ["P", (s) => s.played], ["W", (s) => s.won],
         ["L", (s) => s.lost], ["Progress", (s) => s.matches_done], ["Champion", (s) => s.champion], ["Last played", (s) => adWhen(s.updated)]], d.seasons);
+      $("adStore").innerHTML = t.storage ? `Accounts are stored in: <b>${esc(t.storage)}</b>` : "";
       $("adLock").classList.add("hidden"); $("adView").classList.remove("hidden");
     } catch (e) { formMsg("adMsg", e.message); }
     $("adGo").disabled = false;

@@ -14,7 +14,7 @@ streamlit run streamlit_app.py
 
 ## Deploy
 
-1. Push this folder to a public GitHub repository, including the `templates` folder and `multiplayer.py`.
+1. Push this folder to a public GitHub repository, including the `templates` folder, `multiplayer.py` and `turso_store.py`.
 2. Go to [share.streamlit.io](https://share.streamlit.io), sign in with GitHub, and click **Create app**.
 3. Select the repository, branch `main`, and main file `streamlit_app.py`, then click **Deploy**.
 
@@ -79,8 +79,25 @@ Because it all runs inside the Streamlit app, **anyone who can open the deployed
 
 - **Keep the app's tab open** while you play online, because the game talks to the database through it.
 - **Seeing the accounts (admin only).** The game's home screen has an **Accounts** link. Enter the admin code to see every account and saved IPL season, and to download the database file. The app keeps only a SHA-256 fingerprint of the code, never the code itself, and after 5 wrong codes it refuses for 60 seconds. Passwords are never shown.
-- **Accounts can be wiped on Streamlit Community Cloud.** Its disk isn't permanent, so the database is wiped whenever the app restarts or is redeployed, and players then need to create accounts again. Run the app on your own computer or server to keep accounts permanently.
+- **Accounts are only permanent with Turso.** Streamlit Community Cloud's disk isn't permanent, so without Turso the local database is wiped whenever the app restarts or is redeployed. See [Keeping accounts permanently (Turso)](#keeping-accounts-permanently-turso). The Accounts screen shows where accounts are stored.
 - **`cricket_multiplayer.db` isn't uploaded to GitHub.** It's listed in `.gitignore`.
+
+### Keeping accounts permanently (Turso)
+
+With [Turso](https://turso.tech) (a hosted, SQLite-compatible database) set up, accounts, sign-ins and IPL seasons are stored there and survive restarts. Match rooms and in-match messages stay in the local file, because they're only needed during a match and online play needs them fast. Without Turso, everything works as before from the local file.
+
+1. **First, back up the current accounts:** open **Accounts** in the game, enter the admin code and click **Download the database (.db)**. Adding the secrets switches the app to Turso, which starts empty.
+2. Create a Turso account and a database. Pick the location closest to where your app runs (Streamlit Community Cloud runs in the US).
+3. Get the database URL (`libsql://…turso.io`) and create an auth token for it, in the Turso dashboard or with the CLI: `turso db show <name> --url` and `turso db tokens create <name>`.
+4. On Streamlit Cloud, open your app's **Settings → Secrets** and add:
+
+   ```toml
+   TURSO_DATABASE_URL = "libsql://your-database-your-name.turso.io"
+   TURSO_AUTH_TOKEN = "your-token"
+   ```
+
+   To run it on your own computer, put the same two lines in `.streamlit/secrets.toml`. That file is in `.gitignore`, so the token never goes to GitHub.
+5. **Bring the existing accounts across (once):** with the secrets in `.streamlit/secrets.toml` on your computer, run `python turso_import.py path/to/cricket_multiplayer.db`. It only adds accounts (skipping usernames already on Turso), copies their sign-ins and seasons, and never changes the .db file.
 
 ## Sounds
 
