@@ -67,12 +67,14 @@ The game's **📖 How to play** screen on the main menu lists every control and 
 **⚙️ Options** (on the main menu, saved on each computer), with only one of these on at a time:
 
 - **Advanced graphics:** a sharper picture, a smooth rolled pitch, finer grass, bigger shadows and the detailed crowd everywhere. It needs a fast computer and may cause lag.
-- **A more detailed stadium (Advanced graphics):**
+- **The stadium (standard and Advanced graphics):**
   - Separate named stands, divided by concrete walls, with stairwell towers behind them.
   - Roof masts with cables.
   - Stepped concrete seating with stairways.
   - A panelled roof with trusses and catwalk lights, and an LED band along its edge.
-  - Lattice floodlight pylons, a paved walkway in front of the stands, and a city skyline beyond.
+  - Lattice floodlight pylons and a paved walkway in front of the stands.
+- **Standard:** about 8% of the crowd is left out to make up for the extra stadium detail.
+- **Advanced graphics only:** the full crowd, plus a city of glass towers beyond the stadium. A part of the city that's off screen or hidden behind the stands isn't drawn.
 - **Reduce lag:** leaves out about 40% of the crowd, the shadows, clouds and flags, and half the rain, and draws at a lower resolution.
 - With both off, the game looks as before.
 
