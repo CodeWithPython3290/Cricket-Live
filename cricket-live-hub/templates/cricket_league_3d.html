@@ -1278,35 +1278,43 @@
   // Reduce lag: about 40% of the crowd left out (spread evenly), no shadows, clouds or flags, half the rain and fewer pixels.
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
   const hqTex = {};
+  // (Each layer is drawn sharp on its own canvas, then laid on blurred in ONE draw: a canvas blur filter is slow, and
+  // blurring thousands of little marks one at a time freezes the browser.)
+  function layer(w, h, draw) { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); return c; }
+  function noiseLayer(w, h, pDark, aDark, dark, pLight, aLight, light) { // random per-pixel grain, written straight into the pixels
+    return layer(w, h, (g) => {
+      const im = g.createImageData(w, h), d = im.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const r = Math.random(), c = r < pDark ? dark : r < pDark + pLight ? light : null;
+        if (!c) continue;
+        d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = Math.random() * 255 * (c === dark ? aDark : aLight);
+      }
+      g.putImageData(im, 0, 0);
+    });
+  }
+  function blurOn(g, src, px) { g.filter = `blur(${px}px)`; g.drawImage(src, 0, 0); g.filter = "none"; }
   function makeHqTextures() {
     hqTex.pitch = canvasTex(512, 2048, (g, w, h) => {
       const base = g.createLinearGradient(0, 0, w, 0);
       base.addColorStop(0, "#bfa46c"); base.addColorStop(0.5, "#ccb37c"); base.addColorStop(1, "#bfa46c");
       g.fillStyle = base; g.fillRect(0, 0, w, h);
-      g.filter = "blur(1.5px)"; // a soft, fine grain
-      for (let i = 0; i < 22000; i++) {
-        g.fillStyle = `rgba(${Math.random() < 0.55 ? "100,76,40" : "245,232,198"},${Math.random() * 0.12})`;
-        g.fillRect(Math.random() * w, Math.random() * h, 4, 4);
-      }
-      g.filter = "none";
+      blurOn(g, noiseLayer(w, h, 0.3, 0.16, [100, 76, 40], 0.25, 0.16, [245, 232, 198]), 1.2); // a soft, fine grain
       for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? "rgba(255,248,225,.06)" : "rgba(100,76,40,.05)"; g.fillRect((i * w) / 6, 0, w / 6, h); } // roller stripes
-      g.filter = "blur(7px)"; // worn, scuffed patches where the bowlers land and the batters stand
-      for (const y0 of [280, h - 280]) for (let i = 0; i < 46; i++) {
-        g.fillStyle = `rgba(${Math.random() < 0.7 ? "110,80,42" : "150,120,75"},${rand(0.18, 0.34)})`;
-        g.beginPath(); g.ellipse(w / 2 + rand(-150, 150), y0 + rand(-120, 120), rand(12, 32), rand(18, 42), rand(0, 3), 0, Math.PI * 2); g.fill();
-      }
-      g.filter = "none";
+      blurOn(g, layer(w, h, (p) => { // worn, scuffed patches where the bowlers land and the batters stand
+        for (const y0 of [280, h - 280]) for (let i = 0; i < 46; i++) {
+          p.fillStyle = `rgba(${Math.random() < 0.7 ? "110,80,42" : "150,120,75"},${rand(0.18, 0.34)})`;
+          p.beginPath(); p.ellipse(w / 2 + rand(-150, 150), y0 + rand(-120, 120), rand(12, 32), rand(18, 42), rand(0, 3), 0, Math.PI * 2); p.fill();
+        }
+      }), 7);
       const edge = g.createLinearGradient(0, 0, 26, 0); edge.addColorStop(0, "rgba(80,140,60,.6)"); edge.addColorStop(1, "rgba(80,140,60,0)");
       g.fillStyle = edge; g.fillRect(0, 0, 26, h); g.save(); g.translate(w, 0); g.scale(-1, 1); g.fillRect(0, 0, 26, h); g.restore();
     });
     hqTex.grass = canvasTex(1024, 1024, (g, w, h) => {
       for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? "#3d8b37" : "#48983f"; g.fillRect((i * w) / 8, 0, w / 8, h); }
-      g.filter = "blur(6px)"; // soft patches of lighter and darker turf
-      for (let i = 0; i < 260; i++) { g.fillStyle = Math.random() < 0.5 ? "rgba(0,40,0,.06)" : "rgba(210,255,170,.05)"; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, rand(10, 40), 0, Math.PI * 2); g.fill(); }
-      g.filter = "blur(0.7px)"; // fine blades
-      for (let i = 0; i < 70000; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.1})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 4); }
-      for (let i = 0; i < 26000; i++) { g.fillStyle = `rgba(200,255,170,${Math.random() * 0.08})`; g.fillRect(Math.random() * w, Math.random() * h, 1, 4); }
-      g.filter = "none";
+      blurOn(g, layer(w, h, (p) => { // soft patches of lighter and darker turf
+        for (let i = 0; i < 260; i++) { p.fillStyle = Math.random() < 0.5 ? "rgba(0,40,0,.06)" : "rgba(210,255,170,.05)"; p.beginPath(); p.arc(Math.random() * w, Math.random() * h, rand(10, 40), 0, Math.PI * 2); p.fill(); }
+      }), 6);
+      blurOn(g, noiseLayer(w, h, 0.35, 0.22, [0, 0, 0], 0.15, 0.2, [200, 255, 170]), 0.6); // fine blades
     });
     hqTex.grass.wrapS = hqTex.grass.wrapT = THREE.RepeatWrapping; hqTex.grass.repeat.copy(grassTex.repeat);
     for (const t of [hqTex.pitch, hqTex.grass]) t.anisotropy = maxAniso;
