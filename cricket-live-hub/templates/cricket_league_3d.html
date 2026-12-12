@@ -290,13 +290,35 @@
   .formmsg { color: #f87171; } .formmsg.ok { color: #34d399; }
   .primary:disabled { background: rgba(255,255,255,.12); color: rgba(255,255,255,.4); }
   .link:hover { color: #fff; }
-  /* home: the three ways to play as tiles side by side, the extras as small pills */
-  #scrHome { width: min(680px, 100%); }
-  #scrHome .stack { grid-template-columns: repeat(3, 1fr); }
-  #scrHome .big { flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 20px 12px 18px; }
-  #scrHome .big .ic { font-size: 34px; }
-  .homelinks { display: flex; justify-content: center; gap: 8px; margin-top: 6px; }
-  .homelinks .chip { font-size: 13px; padding: 7px 14px; }
+  /* home: a title screen. A big bold logo, and the three ways to play as chunky, colourful game buttons that press in */
+  #scrHome { width: min(700px, 100%); text-align: center; padding: 30px 28px 24px; overflow: visible;
+    background: radial-gradient(ellipse at 50% -10%, rgba(16,185,129,.35), transparent 55%),
+      linear-gradient(165deg, rgba(20,38,95,.96) 0%, rgba(10,20,51,.97) 60%, rgba(6,12,32,.98) 100%);
+    border: 3px solid rgba(251,191,36,.85); border-radius: 26px; box-shadow: 0 0 0 6px rgba(10,20,51,.55), 0 30px 80px rgba(0,0,0,.6); }
+  #scrHome .logo { width: 84px; height: 84px; margin: -72px auto 0; border-radius: 50%; font-size: 44px; border: 4px solid #fbbf24;
+    box-shadow: 0 8px 0 #0a1433, 0 0 30px rgba(16,185,129,.6); animation: bob 2.4s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-6px) rotate(-6deg); } }
+  #scrHome h1 { margin: 14px 0 4px; font-size: 46px; font-style: italic; text-transform: uppercase; letter-spacing: -.01em; line-height: 1;
+    color: #fff; text-shadow: 0 4px 0 #0a1433, 0 6px 18px rgba(0,0,0,.5); }
+  #scrHome h1 span { color: #34d399; -webkit-text-stroke: 1px #064e3b; font-size: 1.1em; }
+  #scrHome > h1 + .muted { display: inline-block; margin-top: 6px; padding: 5px 16px; border-radius: 6px; background: #fbbf24; color: #0a1433;
+    font-weight: 900; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; transform: skewX(-10deg); }
+  #scrHome .stack { grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 26px 0 14px; }
+  #scrHome .big { flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 20px 10px 16px; border: 0; border-radius: 18px;
+    color: #fff; font-size: 18px; font-weight: 900; text-transform: uppercase; letter-spacing: .02em; text-shadow: 0 2px 0 rgba(0,0,0,.25);
+    background: linear-gradient(180deg, var(--c1), var(--c2)); box-shadow: 0 7px 0 var(--c3), 0 14px 24px rgba(0,0,0,.4);
+    transition: transform .1s, box-shadow .1s, filter .15s; }
+  #scrHome .big:hover { transform: translateY(-3px); filter: brightness(1.1); box-shadow: 0 10px 0 var(--c3), 0 18px 28px rgba(0,0,0,.45); }
+  #scrHome .big:active { transform: translateY(5px); box-shadow: 0 2px 0 var(--c3), 0 6px 12px rgba(0,0,0,.4); }
+  #scrHome .big .ic { font-size: 40px; filter: drop-shadow(0 3px 0 rgba(0,0,0,.25)); }
+  #scrHome .big small { color: rgba(255,255,255,.85); text-transform: none; letter-spacing: 0; font-weight: 600; text-shadow: none; }
+  #scrHome .big[data-go="cpu"] { --c1: #34d399; --c2: #059669; --c3: #065f46; }
+  #scrHome .big[data-go="season"] { --c1: #fbbf24; --c2: #d97706; --c3: #92400e; }
+  #scrHome .big[data-go="online"] { --c1: #60a5fa; --c2: #2563eb; --c3: #1e3a8a; }
+  .homelinks { display: flex; justify-content: center; gap: 10px; margin-top: 8px; }
+  .homelinks .chip { font-size: 13px; font-weight: 800; padding: 8px 16px; box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+  .homelinks .chip:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.35); }
+  #screens:has(#scrHome:not(.hidden)) { padding-top: 70px; }
   /* pop-ups: buttons side by side (a grid of tiles for choices like the over's bowling) */
   #msgBtns { display: grid; gap: 10px; margin-top: 18px; }
   #msgBtns .primary, #msgBtns .ghost { margin: 0; }
@@ -309,6 +331,15 @@
   /* during a match the pop-up doesn't hide the ground */
   #msg.ingame { background: rgba(2,6,23,.22); backdrop-filter: none; -webkit-backdrop-filter: none; align-items: flex-end; padding-bottom: 86px; }
   #msg.ingame .card { width: min(620px, 100%); }
+  /* the over's bowling choice, compact: just enough to pick from without covering the pitch */
+  #msg.ingame.tiles .card { width: min(470px, 100%); padding: 16px 18px; border-radius: 16px; }
+  #msg.ingame.tiles .msg-title { font-size: 18px; margin-bottom: 2px; }
+  #msg.ingame.tiles .msg-body p { margin: 0; font-size: 12px; }
+  #msg.ingame.tiles #msgBtns { gap: 8px; margin-top: 10px; }
+  #msg.ingame.tiles .tile { min-height: 0; padding: 9px 6px 8px; font-size: 13.5px; border-radius: 11px; gap: 2px; }
+  #msg.ingame.tiles .tile .ic { font-size: 20px; } #msg.ingame.tiles .tile small { font-size: 10.5px; }
+  #msg.ingame.tiles .tile { position: relative; padding: 10px 8px 8px 22px; }
+  #msg.ingame.tiles .tile kbd { position: absolute; top: 5px; left: 5px; margin: 0; min-width: 16px; font-size: 9.5px; padding: 0 4px; }
   @media (max-width: 600px) { #scrHome .stack { grid-template-columns: 1fr; } #scrHome .big { flex-direction: row; text-align: left; padding: 14px 16px; }
     #msg.ingame { align-items: center; padding-bottom: 16px; } }
 </style>
@@ -353,7 +384,7 @@
     <div class="muted">Pick your IPL side and play.</div>
     <div class="stack">
       <button class="big" data-go="cpu"><span class="ic">🤖</span><span>Play vs CPU<small>Quick match against the computer</small></span></button>
-      <button class="big" data-go="season"><span class="ic">🏆</span><span>Play an IPL season<small>Sign in, pick your team and go for the title · saved as you play</small></span></button>
+      <button class="big" data-go="season"><span class="ic">🏆</span><span>Play an IPL season<small>Go for the title · saved as you play</small></span></button>
       <button class="big" data-go="online"><span class="ic">🌐</span><span>Play online<small>Sign in and play a friend on another computer</small></span></button>
     </div>
     <div class="homelinks"><button class="chip" data-go="help">📖 How to play</button><button class="chip" data-go="admin">🔐 Accounts</button></div>
@@ -1693,6 +1724,7 @@
       el.onclick = () => { hideMsg(); b.fn(); }; row.appendChild(el);
     });
     $("msg").classList.toggle("ingame", !$("hud").classList.contains("hidden"));
+    $("msg").classList.toggle("tiles", !!opts.tiles);
     $("msg").classList.remove("hidden");
   }
   function hideMsg() { $("msg").classList.add("hidden"); S.msgKeys = null; }
@@ -2067,20 +2099,17 @@
     const n = Math.floor(S.inn.balls / 6) + 1, old = S.inn.balls >= 60;
     const pickVary = (kind) => {
       const K = BOWL_KINDS[kind], spin = kind === "spin";
-      const rev = old ? "late and sharp" : "needs an old ball";
-      const SUB = { outswing: "away to the slips", inswing: "into the batter", revOutswing: `away · ${rev}`, revInswing: `into the pads · ${rev}`,
-        offSpin: "turns in · drifts away", legSpin: "turns away · extra bounce", googly: "the leg-spinner's surprise: turns in",
-        doosra: "the off-spinner's surprise: turns away" };
-      const tip = spin ? "Turn is for a right-handed batter. Each spinner drifts the ball a little the other way first."
-        : old ? "The ball is old now: <b>reverse swing will work.</b>" : "The ball is still fairly new: conventional swing works best.";
-      showMsg(`${K.icon} ${K.label}: which ${spin ? "spin" : "swing"}?`, `<p class="muted small">${tip} You bowl it for the whole over.</p>`,
+      const rev = old ? "late, sharp" : "old ball only";
+      const SUB = { outswing: "away", inswing: "into the batter", revOutswing: `away · ${rev}`, revInswing: `in · ${rev}`,
+        offSpin: "turns in", legSpin: "turns away", googly: "surprise: turns in", doosra: "surprise: turns away" };
+      const tip = spin ? "For a right-handed batter." : old ? "Old ball: <b>reverse swing works now.</b>" : "New ball: conventional swing works best.";
+      showMsg(`${K.icon} ${K.label}: which ${spin ? "spin" : "swing"}?`, `<p class="muted small">${tip} Kept for the whole over.</p>`,
         K.vary.map((v) => ({ label: VARY[v].name, sub: SUB[v], fn: () => {
           Object.assign(S.aim, { kind, type: spin ? "spin" : "fast", vary: v }); S.choosing = false; updateStatus();
         } })), { tiles: true });
     };
-    const SUB = { fast: "138-152 km/h · no yorkers · sixes out of the ground", medium: "118-132 km/h · swings the most · any length",
-      spin: "78-94 km/h · turns off the pitch · sixes stay low" };
-    showMsg(`Over ${n}: what will you bowl?`, `<p class="muted small">Pick the kind of bowling, then the swing or spin. Press a number or click.</p>`,
+    const SUB = { fast: "138-152 km/h · no yorkers", medium: "118-132 km/h · most swing", spin: "78-94 km/h · turns" };
+    showMsg(`Over ${n}: what will you bowl?`, `<p class="muted small">Press a number or click.</p>`,
       Object.keys(BOWL_KINDS).map((k) => ({ icon: BOWL_KINDS[k].icon, label: BOWL_KINDS[k].label, sub: SUB[k], fn: () => pickVary(k) })), { tiles: true });
   }
   function bowlHuman() {
