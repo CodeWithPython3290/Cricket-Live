@@ -381,7 +381,7 @@
       <div class="hk"><div class="keys"><kbd>F</kbd></div><span>Bowl</span></div>
       <p class="muted small">How far a hit in the air goes depends on your timing (dead on = furthest) and on the pace of the ball: off a fast bowler a slight mistime can still clear the rope. Sixes off fast bowling can go right out of the ground; off medium pace they reach the top tier at most, and off spin only the lower tier.</p>
       <div class="label">Umpire and DRS</div>
-      <div class="hk"><div class="keys"><kbd>D</kbd><i>or DRS</i></div><span>Review an LBW or caught-behind decision that went against you. Two reviews per innings, only lost when the review fails</span></div>
+      <div class="hk"><div class="keys"><kbd>D</kbd><i>or DRS</i></div><span>Review an LBW or caught-behind decision that went against you. Two reviews per innings, only lost when the review fails (online matches too)</span></div>
       <p class="muted small">The umpire gets about 85% of LBWs and catches behind right. A review of a catch shows UltraEdge: a spike and the ball visibly changing direction off the bat means it
         touched it, and it's out only if it then carried to the fielder (into the ground first, a bump ball, is not out). An LBW review shows ball tracking, with how many degrees the ball swung or spun: pitching outside leg or hitting the pad outside the line is
         not out; then hitting the stumps is out, just clipping the bails is umpire's call (the decision stands), and missing is not out.
@@ -1770,7 +1770,7 @@
   }
   function resetMatchState() {
     S.token++; S.target = null; S.cur = 0; S.inn = null; S.innings = []; S.pendingBowl = null; S.netResult = null; S.milestone = null; boardMsg = null;
-    S.freeHitNext = false; S.appeal = null; S.review = null;
+    S.freeHitNext = false; S.appeal = null; S.review = null; S.delN = 0; S.netQ = []; S.pendingDrs = null;
     S.phase = "paused"; screen(null); hideMsg(); $("hud").classList.add("hidden");
   }
   function startOffline() { // quick match: a random opponent at one of the two teams' home grounds
@@ -1798,6 +1798,7 @@
   function startInnings() {
     S.inn = S.innings[S.cur]; S.thisOver = []; S.overDone = false; S.freeHitNext = false;
     S.aim.over = null; S.choosing = false; S.cpuPlan = null; // (a new innings: the bowling is picked again)
+    S.delN = 0; S.netQ = []; S.pendingDrs = null;
     S.inn.drs = [2, 2]; // each side gets two reviews an innings (kept when a review succeeds)
     applyColors(); screen(null); $("hud").classList.remove("hidden"); $("speed").innerHTML = "";
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -1994,6 +1995,7 @@
   function startDelivery(spec) {
     if (S.overDone) { S.thisOver = []; S.overDone = false; }
     S.del = makeDelivery(spec); S.phase = "runup"; S.runupStart = NOW;
+    S.delN = (S.delN || 0) + 1; // (both computers count the same deliveries: online messages about a ball carry this)
     S.del.freeHit = !!S.freeHitNext; S.freeHitNext = false; // the ball after a no-ball is a free hit
     aimMarker.visible = false;
     pitchMarker.position.set(S.del.B.x, 0.026, S.del.B.z); pitchMarker.visible = true;
@@ -2614,11 +2616,13 @@
     }
     S.chaser = { f, target, speed, start: NOW + delay };
     const dur = (n - 1) * h.pdt;
-    // You're batting (not online), it's in play: you call the runs yourself with the RUN button. A fielder has to get
+    // You're batting, it's in play: you call the runs yourself with the RUN button. A fielder has to get
     // to the ball and throw it in (see runningStep). If it's lying close to the pitch, the keeper or bowler goes for it.
     // (the batters can run while a catch is in the air too: a clean catch is still out, but off a no-ball or a free
     // hit it isn't, so the catcher throws it in like any other ball and the runs count)
-    if (S.mode !== "online" && batKind() === "human" && !o.appeal && o.runs !== 4 && o.runs !== 6) {
+    // Online, a player batting calls their runs the same way: their computer is in charge (see runningStep) and the
+    // bowler's computer follows what it's told: each run, the throw and the result.
+    if ((batKind() === "human" || batKind() === "remote") && !o.appeal && o.runs !== 4 && o.runs !== 6) {
       if (!o.stopped && !o.dropped && !o.out) {
         const toKeeper = endP.distanceTo(keeper.userData.home), toBowler = endP.distanceTo(V(-0.35, 0, -18.5));
         if (Math.min(toKeeper, toBowler) < 9) {
@@ -2626,11 +2630,13 @@
             : { f: bowler, target: endP.clone().setY(0), speed: 5, start: NOW + 0.8 }; // (after the follow-through)
         }
       }
-      S.running = { legs: [], stage: "loose", end: 0, resolved: false, endAt: 0, final: null, caughtAt: o.out ? NOW + h.eventT : 0 };
+      S.running = { legs: [], stage: "loose", end: 0, resolved: false, endAt: 0, final: null, caughtAt: o.out ? NOW + h.eventT : 0,
+        key: ballKey(), net: {} };
       S.runners = null;
     } else S.runners = !o.out && o.runs >= 1 && o.runs <= 3 ? { start: NOW + 0.25, runs: o.runs } : null; // the CPU runs its own
     S.hit = { path: h.path, n, pdt: h.pdt, start: NOW, o, dirV: dirVec(o.a), P0, P1: endP, flashT: h.flashT, flashed: false };
     S.phase = "hit"; ball.visible = true;
+    if (S.running && S.mode === "online") drainNetQ(); // (runs and throws that arrived before this computer got here)
     S.hitEnd = NOW + Math.max(Math.min(dur, h.flashT + 3) + 1.2, S.runners ? o.runs * 1.25 + 1.0 : 0, 2.2);
     pitchMarker.visible = false; sfx.hit(o.q, o.defend, o.thin);
   }
@@ -2638,11 +2644,30 @@
   // Each press of RUN (or Space) runs one run, up to four, one at a time. The fielder gathers the ball and throws it
   // to the nearer end: if a batter is still short of that crease when it arrives, it's very likely a run out.
   const RUN_T = 1.25;
+  // Which ball an online message is about (both computers count the deliveries of each innings the same way).
+  const ballKey = () => (S.cur || 0) * 10000 + (S.delN || 0);
+  // Online, the batting player's computer is in charge of the running ("leads"); the bowler's computer follows.
+  const runLead = () => !(S.mode === "online" && batKind() === "remote");
   function takeRun() {
-    const R = S.running; if (!R || R.resolved || S.phase !== "hit") return;
+    const R = S.running; if (!R || R.resolved || S.phase !== "hit" || !runLead()) return;
     const i = R.legs.length - 1;
     if (R.legs.length >= 4 || (i >= 0 && NOW - R.legs[i] < RUN_T)) return;
     R.legs.push(NOW); sfx.bounce();
+    if (S.mode === "online") send({ t: "run", key: R.key, at: NOW - S.hit.start }); // (timed from the hit, as each screen saw it)
+  }
+  // The following computer: what the batting player's computer said about this ball's running.
+  function netRunMsg(p) {
+    const R = S.running;
+    if (!R || !S.hit || p.key !== R.key) { if (p.key >= ballKey()) S.netQ.push(p); return; } // (this ball's hit not reached yet: keep it)
+    if (p.t === "run") {
+      const last = R.legs[R.legs.length - 1];
+      if (R.legs.length < 4) { R.legs.push(Math.max(S.hit.start + p.at, last !== undefined ? last + RUN_T : -Infinity)); sfx.bounce(); }
+    } else if (p.t === "throw") R.net.throw = p;
+    else if (p.t === "runend") R.net.final = p.final;
+  }
+  function drainNetQ() {
+    const q = S.netQ; S.netQ = [];
+    for (const p of q) { if (p.key === S.running.key) netRunMsg(p); else if (p.key > S.running.key) S.netQ.push(p); }
   }
   // The ball, from the batter's hit to dead:
   //   loose   - a fielder runs to it (or the keeper / bowler if it's near the pitch)
@@ -2685,24 +2710,37 @@
       face(f, 0, e.z); stand(f); f.userData.shR.rotation.set(-2.4, 0, 0.3);
       f.updateMatrixWorld(true); ball.position.copy(f.userData.elR.localToWorld(V(0, -ARM.fore - 0.06, 0))); ball.visible = true;
       if (NOW - R.at >= 0.35) { // release: at the stumps (a direct hit), or to the keeper / bowler standing over them
-        const from = ball.position.clone(), dist = Math.hypot(from.x, from.z - e.z);
-        R.direct = Math.random() < clamp(0.6 - dist / 50, 0.15, 0.55);
-        R.from = from; R.to = R.direct ? V(rand(-0.06, 0.06), 0.45, e.z) : e.glove.clone();
-        R.t0 = NOW; R.t1 = NOW + Math.max(0.25, R.from.distanceTo(R.to) / 30); R.stage = "throw"; stand(f);
+        // (online: the batting player's computer decides the throw and tells the other one, which waits to be told)
+        let direct;
+        if (runLead()) {
+          const from = ball.position, dist = Math.hypot(from.x, from.z - e.z);
+          direct = Math.random() < clamp(0.6 - dist / 50, 0.15, 0.55);
+          if (S.mode === "online") send({ t: "throw", key: R.key, direct, end: R.end });
+        } else if (R.net.throw) { direct = R.net.throw.direct; R.end = R.net.throw.end; }
+        else if (R.net.final || NOW - R.at > 6) direct = false; // (never told about a throw: just return it)
+        if (direct !== undefined) {
+          const e2 = ENDS[R.end], from = ball.position.clone();
+          R.direct = direct; R.from = from; R.to = direct ? V(rand(-0.06, 0.06), 0.45, e2.z) : e2.glove.clone();
+          R.t0 = NOW; R.t1 = NOW + Math.max(0.25, R.from.distanceTo(R.to) / 30); R.stage = "throw"; stand(f);
+        }
       }
     }
+    // Online, the computer following waits at each decision for the result from the batting player's computer (with a
+    // fallback of deciding itself if it never comes).
+    const decide = () => runLead() || !!R.net.final || NOW - (R.waitFrom ??= NOW) > 8;
     if (R.stage === "throw") {
       const k = clamp((NOW - R.t0) / (R.t1 - R.t0), 0, 1), arc = Math.min(3, R.from.distanceTo(R.to) * 0.04);
       ball.position.lerpVectors(R.from, R.to, k); ball.position.y += Math.sin(Math.PI * k) * arc; ball.visible = true;
       if (k >= 1) {
-        if (R.direct) breakStumps(R.end, true);
-        else { R.stage = "gathered"; R.at = NOW; }
+        if (!R.direct) { R.stage = "gathered"; R.at = NOW; }
+        else if (decide()) breakStumps(R.end, true);
       }
     }
     if (R.stage === "gathered") { // keeper / bowler takes it; whips the bails off if there's a run out on
       ball.position.copy(ENDS[R.end].glove);
-      if (NOW - R.at >= 0.3) {
-        if (shortAt(R.end, i, moving) !== null) breakStumps(R.end, false); else settle(i, moving);
+      if (NOW - R.at >= 0.3 && decide()) {
+        const out = runLead() || !R.net.final ? shortAt(R.end, i, moving) !== null : R.net.final.out === "run out";
+        if (out) breakStumps(R.end, false); else settle(i, moving);
       }
     }
     if (R.stage === "done" && !S.loose) { // the throw's done: the ball drops and rolls on in the direction it was going
@@ -2710,8 +2748,9 @@
       looseBall(dir.multiplyScalar(R.direct ? 2.2 : 0.8).setY(0.4));
     }
     const canRun = !R.resolved && R.legs.length < 4 && !moving && R.stage !== "gathered";
-    $("runBtn").classList.toggle("hidden", !canRun);
+    $("runBtn").classList.toggle("hidden", !canRun || !runLead()); // (online, only the batting player calls the runs)
     $("runCount").textContent = R.legs.length ? `${R.legs.length} run${R.legs.length === 1 ? "" : "s"} · max 4` : "max 4";
+    if (R.resolved && !R.sent && S.mode === "online" && runLead()) { R.sent = true; send({ t: "runend", key: R.key, final: R.final }); }
     if (R.resolved && NOW >= R.endAt) {
       const r = R.final;
       if (!r.out) showFlash(r.runs ? `${r.runs} RUN${r.runs > 1 ? "S" : ""}` : "DOT BALL", "#f8fafc", shotName(H.o));
@@ -2735,10 +2774,11 @@
     const R = S.running, i = R.legs.length - 1, moving = i >= 0 && NOW - R.legs[i] < RUN_T, set = ENDS[end].stumps();
     S.stumpFx = { t0: NOW, set, vel: set.bails.map(() => V(rand(-1.5, 1.5), rand(2.5, 4), rand(-2, 2))), tilt: set.parts.map(() => (direct ? rand(0.3, 0.9) : 0)) };
     stumpsSound();
-    const short = shortAt(end, i, moving);
+    const nf = runLead() ? null : R.net.final; // (following online: the result the batting player's computer reached)
+    const short = nf ? (nf.out === "run out" ? { outNon: !!nf.outNon } : null) : shortAt(end, i, moving);
     if (short) {
       const inn = S.inn, who = inn.batters[short.outNon ? inn.non : inn.striker];
-      R.final = { out: "run out", runs: i, outNon: short.outNon };
+      R.final = nf || { out: "run out", runs: i, outNon: short.outNon };
       showFlash("RUN OUT!", "#ef4444", `${direct ? "Direct hit! " : ""}${who.name} is short of the crease`);
       boardEvent("RUN OUT!", `${who.name} run out`, "#ef4444"); sfx.wicket(); crowdCheer = 0.8; S.celebrate = { t0: NOW };
       R.resolved = true; R.stage = "done"; R.endAt = NOW + 1.8; $("runBtn").classList.add("hidden");
@@ -2749,7 +2789,7 @@
   }
   function settle(i, moving) { // the ball's dead: any run under way is completed
     const R = S.running;
-    R.final = { runs: R.legs.length }; R.resolved = true; R.stage = "done";
+    R.final = (!runLead() && R.net.final) || { runs: R.legs.length }; R.resolved = true; R.stage = "done";
     R.endAt = NOW + (moving ? RUN_T - (NOW - R.legs[i]) : 0) + 0.5;
     $("runBtn").classList.add("hidden");
   }
@@ -2889,7 +2929,7 @@
 
   // ================================================================ umpire: no-balls, LBW, caught behind and DRS
   // The umpire gets 85% of LBW and caught-behind decisions right. The side a decision goes against can review it
-  // (two reviews an innings, kept if the review succeeds; not in online matches, where decisions are final):
+  // (two reviews an innings, kept if the review succeeds; online too, with both computers playing the same review):
   // - caught behind: a slow-motion close-up of bat and ball with an UltraEdge trace: a spike = it touched the bat = out
   // - LBW: ball tracking. Pitching outside leg or impact outside the line is not out; projected path missing the
   //   stumps = not out, hitting them = out, just clipping the bails = umpire's call (the on-field decision stands).
@@ -2958,10 +2998,20 @@
     S.phase = "appeal"; S.celebrate = { t0: NOW }; pitchMarker.visible = false; // bowler and fielders go up
     showFlash(ap.given ? "OUT!" : "NOT OUT", ap.given ? "#ef4444" : "#f1f5f9", ap.given ? `${label} · umpire's decision` : `${label} appeal turned down`);
     umpireFinger(ap.given);
-    if (S.mode === "online") return; // online: the umpire's word is final
+    S.appeal.key = ballKey();
     const side = ap.given ? inn.bat : inn.bowl; // the side the decision went against
     if (!inn.drs || inn.drs[side] <= 0) return;
     S.appeal.side = side;
+    // Online: the player the decision went against decides whether to review, and their computer tells the other one
+    // (review or not). The other computer waits for that answer, then both play the same replay and reach the same
+    // verdict (it comes from the ball tracking / UltraEdge facts, which both already have).
+    if (S.mode === "online" && S.teams[side].kind === "remote") {
+      S.appeal.waitNet = true; S.appeal.until = NOW + 15; // (a safety net if the answer never arrives)
+      showToast(`${S.teams[side].name} can review this decision…`);
+      const p = S.pendingDrs; S.pendingDrs = null;
+      if (p && p.key === S.appeal.key) netDrs(p);
+      return;
+    }
     if (S.teams[side].kind === "human") {
       S.appeal.until = NOW + 5; // your window to review
       $("drsLeft").textContent = `(${inn.drs[side]} left · or press D)`;
@@ -3158,6 +3208,7 @@
   const pips = (left) => [0, 1].map((i) => `<i class="${i < left ? "" : "used"}"></i>`).join("");
   function startReview() {
     const ap = S.appeal; if (!ap || S.phase !== "appeal" || ap.side === null || S.inn.drs[ap.side] <= 0) return;
+    if (S.mode === "online" && S.teams[ap.side].kind === "human") send({ t: "drs", key: ap.key, review: true }); // (the other computer plays it too)
     hideDrs(); ac();
     const d = S.del, lbw = ap.kind === "lbw";
     S.phase = "review"; // (a review is only lost if it fails: see the verdict below)
@@ -3415,7 +3466,11 @@
       case "appeal": // waiting for the umpire / a review
         if (!S.appeal.given && NOW - S.appeal.t0 > 1.1) S.celebrate = null; // turned down: the arms come down
         if (S.appeal.cpuAt && NOW >= S.appeal.cpuAt) startReview();
-        else if (NOW >= S.appeal.until) finishAppeal(S.appeal.given);
+        else if (NOW >= S.appeal.until) {
+          // online, your review window closed without a review: tell the other computer so it can move on too
+          if (S.mode === "online" && S.appeal.side !== null && S.teams[S.appeal.side].kind === "human") send({ t: "drs", key: S.appeal.key, review: false });
+          finishAppeal(S.appeal.given);
+        }
         break;
       case "review":
         reviewStep();
@@ -4029,8 +4084,17 @@
         if (S.phase === "aim" && bowlKind() === "remote") startDelivery(p.s); else S.pendingBowl = p.s;
         break;
       case "ball": S.netResult = p.r; break;
+      case "run": case "throw": case "runend": netRunMsg(p); break;
+      case "drs": netDrs(p); break;
       case "leave": if (S.net.inMatch) opponentLeft(); break;
     }
+  }
+  // The other player's review decision (online): play the same review here, or let the umpire's decision stand.
+  function netDrs(p) {
+    const ap = S.appeal;
+    if (S.phase === "appeal" && ap && ap.waitNet && ap.key === p.key) {
+      if (p.review) startReview(); else finishAppeal(ap.given);
+    } else if (p.key >= ballKey()) S.pendingDrs = p; // (it arrived before this computer reached the appeal)
   }
   window.addEventListener("pagehide", () => {
     const b = bridge();

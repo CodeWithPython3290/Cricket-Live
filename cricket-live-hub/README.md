@@ -28,7 +28,7 @@ A cartoon cricket game. It runs without an internet connection: its 3D engine (t
 | Each over | | pick fast, medium pace or spin, then the swing or spin (see below) |
 | Footwork (hold while batting) | `B` back foot (for short balls) · `F` front foot (for full balls) · `S` charge down the pitch in two big strides (great against spin) | |
 | Moving across the crease | hold `L` (towards the leg side) or `R` (towards the off side) | |
-| Running | after a hit, click **RUN** or press `Space` for each run (up to 4). A fielder has to pick the ball up and throw it at the nearer end. A batter is run out if the stumps are broken (a direct hit, or by the keeper or bowler) while they're short of the crease. The batters can start running before a catch is taken; the runs don't count if the catch is clean, but they do off a no-ball. (In online matches, running is automatic.) | |
+| Running | after a hit, click **RUN** or press `Space` for each run (up to 4). A fielder has to pick the ball up and throw it at the nearer end. A batter is run out if the stumps are broken (a direct hit, or by the keeper or bowler) while they're short of the crease. The batters can start running before a catch is taken; the runs don't count if the catch is clean, but they do off a no-ball. Online, the batting player calls the runs; the other player sees each run, the throw and the result a moment later. | |
 | Reviews | click **DRS** or press `D` when a decision goes against you | same |
 
 **Shots.** The batter picks the stroke from your keys, footwork and timing, and the length of the ball:
@@ -70,7 +70,7 @@ The game's **📖 How to play** screen on the main menu lists every control and 
 - **Caught-behind reviews:** these show a slow-motion close-up with an UltraEdge trace. A spike means the ball touched the bat. It's out only if the replay shows the ball deflecting off the bat and carrying to the fielder; if it hits the ground first (a bump ball), it's not out.
 - **LBW reviews:** these show ball tracking, including how many degrees the ball swung or spun. Pitching outside leg, or hitting the pad outside the line, is not out. Then the projected path decides it: hitting the stumps is out, just clipping the bails is umpire's call (the decision stands), and missing is not out.
 - **No-balls:** about 4% of deliveries. A no-ball adds a run, the ball doesn't count, and the next ball is a free hit. Nobody is out off a no-ball or a free hit.
-- **Online matches:** the umpire's decision is final; DRS is only in matches against the computer and in season mode.
+- **Online matches:** DRS works the same way. The player the decision went against has 5 seconds to review; both screens then play the same review and reach the same verdict.
 
 ### IPL season mode
 
