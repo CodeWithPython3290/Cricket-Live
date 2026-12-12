@@ -53,7 +53,7 @@ A cartoon cricket game. It runs without an internet connection: its 3D engine (t
 
 | Kind | Speed | Variations |
 |---|---|---|
-| ⚡ Fast | 138–152 km/h, close to real speed: about half a second to react | Inswing, outswing, reverse inswing, reverse outswing. Good length to short only (no fast yorkers or full balls) |
+| ⚡ Fast | 138–152 km/h: reaches the batter in 0.4 s (at 138) down to 0.3 s (at 152) | Inswing, outswing, reverse inswing, reverse outswing. Any length from full to short, but no yorkers |
 | 🎯 Medium pace | 118–132 km/h | The same; swings the most, and can bowl any length |
 | 🌀 Spin | 78–94 km/h | Off spin and the googly (turn into a right-handed batter), leg spin and the doosra (turn away) |
 

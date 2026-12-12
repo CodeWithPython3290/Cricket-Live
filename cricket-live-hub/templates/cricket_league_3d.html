@@ -377,7 +377,7 @@
       <div class="hk"><div class="keys"><kbd>A</kbd><kbd>D</kbd></div><span>Line: move the target left and right</span></div>
       <div class="hk"><div class="keys"><kbd>W</kbd><kbd>S</kbd></div><span>Length: fuller or shorter (a yorker is the fullest, and the hardest to land)</span></div>
       <div class="hk"><div class="keys"><i>each over</i></div><span>Pick <b>fast</b> (138-152 km/h), <b>medium pace</b> (118-132, swings the most) or <b>spin</b> (78-94), then the swing (inswing, outswing, reverse inswing, reverse outswing) or the spin (off spin, leg spin, googly, doosra)</span></div>
-      <div class="hk"><div class="keys"><i>all over</i></div><span>You bowl the same kind and the same swing or spin for the whole over. Fast bowling is very quick but only from a good length to short. Reverse swing is late and sharp, but only works once the ball is old (after about 10 overs)</span></div>
+      <div class="hk"><div class="keys"><i>all over</i></div><span>You bowl the same kind and the same swing or spin for the whole over. Fast bowling reaches the batter in 0.3-0.4 s, at any length except a yorker. Reverse swing is late and sharp, but only works once the ball is old (after about 10 overs)</span></div>
       <div class="hk"><div class="keys"><kbd>F</kbd></div><span>Bowl</span></div>
       <p class="muted small">Sixes off fast bowling can go right out of the ground; off medium pace they reach the top tier at most, and off spin only the lower tier.</p>
       <div class="label">Umpire and DRS</div>
@@ -1900,9 +1900,11 @@
   // The game's m/s per real m/s: fast bowling comes through at nearly its real speed (very little time to react);
   // medium pace and spin a touch slower than real, so they can still be played.
   const SPEED_SCALE = { fast: 0.95, medium: 0.8, spin: 0.8 };
-  // Fast bowlers can only bowl from a good length to short (no fast yorkers or full balls): the batter gets less time,
-  // but the ball is never right up at the toes, so pace alone can't knock everyone over.
-  const FAST_L = [4.6, 9.6];
+  // Fast bowlers can bowl anything from full to short, but not yorkers: the batter gets very little time, but the ball
+  // is never right up at the toes, so pace alone can't knock everyone over.
+  const FAST_L = [3.0, 9.6];
+  // A fast ball reaches the batter in 0.4 s (at 138 km/h) down to 0.3 s (at 152 km/h).
+  const FAST_T = [0.4, 0.3];
   function resolveSpec(spec, mul) {
     const kind = BOWL_KINDS[spec.kind] ? spec.kind : spec.type === "spin" ? "spin" : "fast", K = BOWL_KINDS[kind];
     const vary = K.vary.includes(spec.vary) ? spec.vary : pick(K.vary), Vr = VARY[vary];
@@ -1921,9 +1923,14 @@
       swing = Vr.swing * rand(0.2, 0.46) * lerp(1.2, 0.5, age) * (kind === "medium" ? 1.15 : 1) * PHYS.swing; // cloud helps swing
       turn = rand(-0.015, 0.015);
     }
-    const L = kind === "fast" ? clamp(spec.L, FAST_L[0], FAST_L[1]) : clamp(spec.L, 1.6, 10.5);
-    return { type: kind === "spin" ? "spin" : "fast", kind, vary, aimX: clamp(spec.aimX, -1.4, 1.4), L,
-      speed: (kmh / 3.6) * SPEED_SCALE[kind], kmh: Math.round(kmh), turn, swing, swingPow,
+    const L = kind === "fast" ? clamp(spec.L, FAST_L[0], FAST_L[1]) : clamp(spec.L, 1.6, 10.5), aimX = clamp(spec.aimX, -1.4, 1.4);
+    let speed = (kmh / 3.6) * SPEED_SCALE[kind];
+    if (kind === "fast") { // the speed that gets it to the batter in the time set by FAST_T (see makeDelivery)
+      const T = lerp(FAST_T[0], FAST_T[1], clamp((kmh / mul - K.kmh[0]) / (K.kmh[1] - K.kmh[0]), 0, 1));
+      speed = (Math.hypot(aimX + 0.5, 19.4 - L) + (L + ZH) / 0.86) / T;
+    }
+    return { type: kind === "spin" ? "spin" : "fast", kind, vary, aimX, L,
+      speed, kmh: Math.round(kmh), turn, swing, swingPow,
       nb: Math.random() < NB_RATE }; // overstepped: a no-ball (decided with the delivery, so both computers agree online)
   }
   // The flight: from the hand to where it pitches it follows a curve that ends exactly on the spot the bowler aimed at
@@ -1936,7 +1943,7 @@
     const sw = s.swing || 0, sn = s.swingPow || 2;
     const vz2 = s.speed * 0.86, vx2 = s.turn * vz2 + ((sw * (sn - 1)) / t1) * 0.5, tH = (ZH - B.z) / vz2;
     const hT = clamp((0.22 + (s.L - 1.6) * 0.13) * (kind === "fast" ? 1.08 : kind === "spin" ? 0.94 : 1) * (Vr.bounce || 1), 0.2, 1.6);
-    const vy2 = Math.min(6, (hT - 0.04 + 0.5 * G * tH * tH) / tH);
+    const vy2 = Math.min(kind === "fast" ? 16 : 6, (hT - 0.04 + 0.5 * G * tH * tH) / tH); // (real pace: steep bounce)
     const xH = B.x + vx2 * tH;
     return { type: s.type, kind, vary: s.vary, L: s.L, R, B, t1, v0y, vz2, vx2, vy2, tH, T: t1 + tH, xH, wide: Math.abs(xH) > 1.1,
       sw, sn, turn: s.turn, kmh: s.kmh || Math.round(s.speed * (kind === "spin" ? 4.6 : 4.9)), nb: !!s.nb };
@@ -1974,7 +1981,7 @@
     }
     const r = Math.random();
     let L;
-    if (hard) L = kind === "fast" ? (r < 0.25 ? rand(8.2, 9.4) : rand(5.0, 6.6)) : r < 0.3 ? rand(1.8, 2.5) : rand(4.8, 6.4);
+    if (hard) L = kind === "fast" ? (r < 0.25 ? rand(8.2, 9.4) : r < 0.45 ? rand(3.1, 4.0) : rand(5.0, 6.6)) : r < 0.3 ? rand(1.8, 2.5) : rand(4.8, 6.4);
     else if (r < 0.12 && kind !== "fast") L = rand(1.7, 2.6);
     else if (r < 0.7) L = rand(4.4, 6.8);
     else if (r < 0.88) L = rand(7.5, 9.8);
@@ -2009,7 +2016,7 @@
         } })));
     };
     showMsg(`Over ${n}: what will you bowl?`,
-      `<p>⚡ <b>Fast</b> (138-152 km/h): very little time to react, but only from a good length to short (no fast yorkers), and the only pace that can be hit right out of the ground.<br>🎯 <b>Medium pace</b> (118-132 km/h): swings the most, and can bowl any length.<br>` +
+      `<p>⚡ <b>Fast</b> (138-152 km/h): reaches the batter in 0.3-0.4 s, any length except a yorker, and the only pace that can be hit right out of the ground.<br>🎯 <b>Medium pace</b> (118-132 km/h): swings the most, and can bowl any length.<br>` +
       `🌀 <b>Spin</b> (78-94 km/h): turns off the pitch; sixes off it never reach the top tier.</p>`,
       Object.keys(BOWL_KINDS).map((k) => ({ label: `${BOWL_KINDS[k].icon} ${BOWL_KINDS[k].label}`, fn: () => pickVary(k) })));
   }
