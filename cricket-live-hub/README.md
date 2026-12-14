@@ -36,7 +36,7 @@ A cartoon cricket game. It runs without an internet connection: its 3D engine (t
 | Kind | Shot | How to play it |
 |---|---|---|
 | Defensive (hold `↓`) | Front-foot defence | `F` (or a full ball): the bat comes down nearly upright, its toe by the front pad |
-| | Back-foot defence | `B` (or a short ball): hands high, bat angled at about 50° |
+| | Back-foot defence | `B` (or a short ball): standing tall, hands high, bat angled at about 45° |
 | | Flick defence | `↓` plus `←` or `→`: a soft turn of the wrists that drops the ball to that side |
 | Classic (no `↑`) | Straight drive | `F` and aim straight: fast along the ground, often four |
 | | Cover drive | `F` and aim to the off side |
@@ -48,6 +48,8 @@ A cartoon cricket game. It runs without an internet connection: its 3D engine (t
 | | Slog sweep | `↑` plus `←` or `→` against a good length or yorker: six with perfect timing, otherwise usually caught |
 | | Upper cut | a short ball aimed to the off side: in the air over point |
 | | Big scoop | `B` and swing slightly late: six over the keeper, or a mishit that's caught |
+
+**How the strokes look.** Each stroke is animated from the feet up. The feet stay planted on the crease: the front foot strides out and the hips sink into the lunge, and a sweep goes down on the back knee. The hips and shoulders turn through the shot, the back foot pivots up onto its toe on the follow-through, and the big hits clear the front leg out of the way. Drives finish with the bat high beside the head, and the pull wraps round the shoulders. The bat never passes through the batter: if a stroke would take it through the body, helmet or pads, it slides round them instead. The strokes are the same against the CPU, in season mode and online.
 
 **Bowling.** At the start of each of your overs you pick the kind of bowling, then the variation. Both stay the same for the whole over, as for a real bowler.
 
