@@ -1580,7 +1580,7 @@
   // A smooth body shape made by spinning a curved outline (radius, height) around the vertical axis.
   const smoothLathe = (pts) => new THREE.LatheGeometry(new THREE.SplineCurve(pts.map(([r, y]) => new THREE.Vector2(r, y))).getPoints(28), 32);
   // Every limb is a capsule whose rounded ends sit exactly on its two joints, so arms and legs stay joined at any angle.
-  const LEG = { thigh: 0.28, shin: 0.25, foot: 0.09 }, ARM = { upper: 0.27, fore: 0.24 };
+  const LEG = { thigh: 0.28, shin: 0.25, foot: 0.09 }, ARM = { upper: 0.25, fore: 0.22 };
   const HIP_Y = LEG.thigh + LEG.shin + LEG.foot;
   const legH = (h, k) => LEG.thigh * Math.cos(h) + (LEG.shin + LEG.foot) * Math.cos(h + k);
   const GEO = {
@@ -1684,7 +1684,7 @@
       setKitText(u, o.teamKey || "MI");
     }
 
-    u.headG = group(u.spine, 0, 0.61, 0); u.headG.scale.setScalar(0.92);
+    u.headG = group(u.spine, 0, 0.6, 0);
     const face = group(u.headG, 0, 0.25, 0);
     addPart(face, GEO.head, skinM, 0, 0, 0, 1, 0.96, 1);
     for (const s of [-1, 1]) {
@@ -3303,7 +3303,7 @@
     batsman.position.set(0.5, 0, BAT_Z); batsman.rotation.y = lerp(Math.PI / 2, 0.15, k);
     stand(batsman);
     U.headG.rotation.set(-0.1 * k, 0, 0);
-    U.shL.rotation.set(-2.6 * k, 0, -0.6 * k); // (angled out so the fist clears the helmet)
+    U.shL.rotation.set(-2.7 * k, 0, -0.35 * k);
     U.hips.position.y = HIP_Y + Math.abs(Math.sin((NOW - S.milestone.start) * 3.2)) * 0.05;
     batPivot.position.set(lerp(0.02, 0.27, k), lerp(0.78, 1.5, k), lerp(-0.42, -0.08, k)); // within arm's reach
     batPivot.rotation.set(0, 0, lerp(-0.3, Math.PI - 0.15, k)); // swing round until the bat points to the sky
@@ -3944,7 +3944,7 @@
     bend: 0, pivot: 0, clear: 0 };
   const pose = (o) => Object.assign({}, POSE0, o);
   const STANCE = pose({});
-  const BACKLIFT = pose({ hx: -0.1, hy: 1.0, hz: -0.32, swing: -2.0, yaw: -0.2, twist: 0.15 });
+  const BACKLIFT = pose({ hx: -0.1, hy: 1.0, hz: -0.36, swing: -2.0, yaw: -0.2, twist: 0.15 });
   // keys: [fraction of the stroke, pose]; contact = fraction where the bat meets the ball.
   // In a pose, swing = 0 is the bat hanging straight down, +pi/2 pointing at the bowler (face up), pi straight up and
   // -pi/2 pointing back at the keeper; yaw turns the swing towards the off side (+) or the leg side (-); roll opens (-)
@@ -3959,123 +3959,123 @@
     // front-foot defence: a long stride to the pitch of it, head over the ball, the bat almost upright (handle ahead
     // of the blade) and its toe on the grass beside the front pad, soft hands so the ball drops dead
     defend: { dur: 0.45, contact: 0.6, keys: [
-      [0.3, pose({ hx: 0.18, hy: 0.9, hz: -0.38, swing: -0.9, stride: 0.8, lean: 0.12, crouch: 0.08, twist: 0.08 })],
-      [0.6, pose({ hx: 0.42, hy: 0.74, hz: -0.42, swing: -0.12, stride: 1.25, lean: 0.25, bend: 0.14, crouch: 0.1 })],
-      [1, pose({ hx: 0.42, hy: 0.75, hz: -0.42, swing: -0.12, stride: 1.25, lean: 0.25, bend: 0.14, crouch: 0.1 })]] },
+      [0.3, pose({ hx: 0.18, hy: 0.9, hz: -0.42, swing: -0.9, yaw: -0.32, stride: 0.8, crouch: 0.08, lean: 0.12, twist: 0.08 })],
+      [0.6, pose({ hx: 0.42, hy: 0.81, hz: -0.5, swing: -0.12, stride: 1.25, crouch: 0.1, lean: 0.25, bend: 0.14 })],
+      [1, pose({ hx: 0.42, hy: 0.77, hz: -0.5, swing: -0.12, stride: 1.25, crouch: 0.1, lean: 0.25, bend: 0.14 })]] },
     // back-foot defence: back and across, up on the toes and standing tall, hands high by the chest and the bat
     // angled at about 45 degrees with the face turned down, so a rising ball is played down at the feet
     backDefend: { dur: 0.45, contact: 0.6, keys: [
-      [0.35, pose({ hx: 0.0, hy: 1.12, hz: -0.42, swing: -1.2, back: 0.9, twist: 0.06, bend: -0.04 })],
+      [0.35, pose({ hx: 0, hy: 1.12, hz: -0.42, swing: -1.2, back: 0.9, bend: -0.04, twist: 0.06 })],
       [0.6, pose({ hx: 0.06, hy: 1.08, hz: -0.46, swing: -0.78, roll: 0.1, back: 1.15, bend: -0.1 })],
       [1, pose({ hx: 0.06, hy: 1.08, hz: -0.46, swing: -0.78, roll: 0.1, back: 1.15, bend: -0.1 })]] },
     // flick defence: a defensive push, but the wrists turn the face at the last moment to work it into the gap
     flickDefend: { dur: 0.45, contact: 0.6, keys: [
-      [0.3, pose({ hx: 0.16, hy: 0.9, hz: -0.37, swing: -0.85, stride: 0.7, lean: 0.1, crouch: 0.06, twist: 0.06 })],
-      [0.6, pose({ hx: 0.38, hy: 0.76, hz: -0.38, swing: -0.16, yaw: -0.35, roll: -0.7, stride: 1.1, lean: 0.22, bend: 0.1, twist: -0.1 })],
-      [1, pose({ hx: 0.38, hy: 0.8, hz: -0.32, swing: -0.04, yaw: -0.7, roll: -1.0, stride: 1.1, lean: 0.22, bend: 0.1, twist: -0.25 })]] },
+      [0.3, pose({ hx: 0.16, hy: 0.9, hz: -0.37, swing: -0.85, stride: 0.7, crouch: 0.06, lean: 0.1, twist: 0.06 })],
+      [0.6, pose({ hx: 0.31, hy: 0.76, hz: -0.38, swing: -0.16, yaw: -0.35, roll: -0.7, stride: 1.1, lean: 0.22, bend: 0.1, twist: -0.1 })],
+      [1, pose({ hx: 0.38, hy: 0.8, hz: -0.36, swing: -0.04, yaw: -0.62, roll: -1, stride: 1.1, lean: 0.22, bend: 0.1, twist: -0.25 })]] },
     // digging out a yorker: knees bent, hands pushed down hard so the bat jams down on it in front of the toes
     dig: { dur: 0.4, contact: 0.55, keys: [
-      [0.28, pose({ hx: 0.06, hy: 0.84, hz: -0.4, swing: -0.9, stride: 0.3, lean: 0.12, crouch: 0.12 })],
-      [0.55, pose({ hx: 0.24, hy: 0.56, hz: -0.44, swing: 0.08, stride: 0.5, lean: 0.25, bend: 0.25, crouch: 0.32 })],
-      [1, pose({ hx: 0.24, hy: 0.58, hz: -0.44, swing: 0.08, stride: 0.5, lean: 0.25, bend: 0.25, crouch: 0.32 })]] },
+      [0.28, pose({ hx: 0.06, hy: 0.84, hz: -0.4, swing: -0.9, yaw: -0.2, stride: 0.3, crouch: 0.12, lean: 0.12 })],
+      [0.55, pose({ hx: 0.16, hy: 0.56, hz: -0.44, swing: 0.08, stride: 0.5, crouch: 0.32, lean: 0.25, bend: 0.25 })],
+      [1, pose({ hx: 0.24, hy: 0.58, hz: -0.44, swing: 0.08, stride: 0.5, crouch: 0.32, lean: 0.25, bend: 0.25 })]] },
     // ---- classic strokes
     // straight drive: head over the ball, the bat comes down dead straight (no turn of the face), then a high
     // follow-through with the bat finishing upright beside the head, the back foot up on its toe
     straightDrive: { dur: 0.6, contact: 0.42, keys: [
-      [0.2, pose({ hx: 0.08, hy: 1.02, hz: -0.37, swing: -1.4, stride: 0.8, lean: 0.12, twist: 0.08 })],
-      [0.42, pose({ hx: 0.42, hy: 0.7, hz: -0.44, swing: 0.08, stride: 1.25, lean: 0.25, bend: 0.12 })],
-      [0.62, pose({ hx: 0.56, hy: 0.92, hz: -0.46, swing: 1.35, stride: 1.25, lean: 0.25, bend: 0.06, twist: -0.15, pivot: 0.3 })],
-      [1, pose({ hx: 0.62, hy: 1.22, hz: -0.42, swing: 2.95, yaw: 0.2, stride: 1.25, lean: 0.2, twist: -0.35, pivot: 0.7 })]] },
+      [0.2, pose({ hx: 0.08, hy: 1.02, hz: -0.45, swing: -1.4, stride: 0.8, lean: 0.12, twist: 0.08 })],
+      [0.42, pose({ hx: 0.38, hy: 0.7, hz: -0.44, swing: 0.08, stride: 1.25, lean: 0.25, bend: 0.12 })],
+      [0.62, pose({ hx: 0.49, hy: 0.92, hz: -0.54, swing: 1.03, stride: 1.25, lean: 0.25, bend: 0.06, twist: -0.15, pivot: 0.3 })],
+      [1, pose({ hx: 0.56, hy: 1.06, hz: -0.58, swing: 2.63, yaw: 0.84, stride: 1.25, lean: 0.2, twist: -0.35, pivot: 0.7 })]] },
     // cover drive: the same, with the front shoulder pointing at cover and the bat swung through on that angle
     coverDrive: { dur: 0.6, contact: 0.42, keys: [
-      [0.2, pose({ hx: 0.08, hy: 1.02, hz: -0.38, swing: -1.35, yaw: 0.25, stride: 0.8, lean: 0.14, twist: 0.14 })],
+      [0.2, pose({ hx: 0.08, hy: 1.02, hz: -0.41, swing: -1.03, yaw: -0.07, stride: 0.8, lean: 0.14, twist: 0.14 })],
       [0.42, pose({ hx: 0.4, hy: 0.7, hz: -0.5, swing: 0.1, yaw: 0.55, roll: 0.15, stride: 1.25, lean: 0.25, bend: 0.12, twist: 0.08 })],
-      [0.65, pose({ hx: 0.5, hy: 0.95, hz: -0.52, swing: 1.4, yaw: 0.75, stride: 1.25, lean: 0.22, twist: -0.1, pivot: 0.3 })],
-      [1, pose({ hx: 0.52, hy: 1.2, hz: -0.48, swing: 2.7, yaw: 0.7, stride: 1.25, lean: 0.18, twist: -0.3, pivot: 0.6 })]] },
+      [0.65, pose({ hx: 0.46, hy: 0.95, hz: -0.6, swing: 1.08, yaw: 0.83, stride: 1.25, lean: 0.22, twist: -0.1, pivot: 0.3 })],
+      [1, pose({ hx: 0.52, hy: 1.04, hz: -0.48, swing: 2.38, yaw: 0.7, stride: 1.25, lean: 0.18, twist: -0.3, pivot: 0.6 })]] },
     // flick: comes down straight, then the wrists whip the face round and the bat finishes round the leg side, the
     // hips turned through and the back foot pivoting
     flick: { dur: 0.5, contact: 0.42, keys: [
-      [0.2, pose({ hx: 0.08, hy: 0.98, hz: -0.35, swing: -1.2, stride: 0.8, lean: 0.14, twist: 0.06 })],
-      [0.42, pose({ hx: 0.4, hy: 0.72, hz: -0.38, swing: 0.1, yaw: -0.35, roll: -0.5, stride: 1.15, lean: 0.22, bend: 0.1 })],
-      [0.66, pose({ hx: 0.52, hy: 0.92, hz: -0.34, swing: 1.3, yaw: -1.15, roll: -1.0, stride: 1.15, lean: 0.2, twist: -0.4, pivot: 0.35 })],
-      [1, pose({ hx: 0.58, hy: 1.12, hz: -0.26, swing: 1.8, yaw: -1.8, roll: -1.1, stride: 1.15, lean: 0.16, twist: -0.7, pivot: 0.75 })]] },
+      [0.2, pose({ hx: 0.08, hy: 0.96, hz: -0.35, swing: -1.04, yaw: -0.32, stride: 0.8, lean: 0.14, twist: 0.06 })],
+      [0.42, pose({ hx: 0.4, hy: 0.8, hz: -0.54, swing: 0.1, yaw: -0.03, roll: -0.5, stride: 1.15, lean: 0.22, bend: 0.1 })],
+      [0.66, pose({ hx: 0.52, hy: 0.92, hz: -0.34, swing: 1.3, yaw: -1.15, roll: -1, stride: 1.15, lean: 0.2, twist: -0.4, pivot: 0.35 })],
+      [1, pose({ hx: 0.58, hy: 1.06, hz: -0.43, swing: 1.8, yaw: -0.52, roll: -1.1, stride: 1.15, lean: 0.16, twist: -0.7, pivot: 0.75 })]] },
     // scoop: down low, the bat comes up in front of the face, horizontal with the face to the sky, and lifts the ball
     // over the shoulder; it follows through over the head and finishes behind
     scoop: { dur: 0.55, contact: 0.45, keys: [
-      [0.22, pose({ hx: 0.2, hy: 0.8, hz: -0.4, swing: 0.5, crouch: 0.45, stride: 0.5, twist: 0.05, bend: 0.1 })],
-      [0.45, pose({ hx: 0.32, hy: 0.9, hz: -0.44, swing: 1.45, crouch: 0.62, stride: 0.6, bend: 0.04 })],
-      [0.72, pose({ hx: 0.26, hy: 1.14, hz: -0.46, swing: 2.7, crouch: 0.55, stride: 0.6, bend: -0.1 })],
-      [1, pose({ hx: 0.18, hy: 1.24, hz: -0.44, swing: 3.6, crouch: 0.45, stride: 0.55, bend: -0.15 })]] },
+      [0.22, pose({ hx: 0.14, hy: 0.74, hz: -0.55, swing: 0.6, stride: 0.5, crouch: 0.45, bend: 0.1, twist: 0.05 })],
+      [0.45, pose({ hx: 0.3, hy: 0.8, hz: -0.5, swing: 1.35, stride: 0.6, crouch: 0.6, bend: 0.04 })],
+      [0.72, pose({ hx: 0.32, hy: 0.88, hz: -0.5, swing: 1.9, stride: 0.6, crouch: 0.55, bend: -0.04 })],
+      [1, pose({ hx: 0.3, hy: 0.94, hz: -0.5, swing: 2.2, stride: 0.55, crouch: 0.45, bend: -0.08 })]] },
     // cut: back and across, the bat goes up high, then slices down and across outside off stump with the arms
     // reaching away from the body, rolling the wrists over to keep it down
     cut: { dur: 0.5, contact: 0.45, keys: [
-      [0.2, pose({ hx: 0.0, hy: 1.2, hz: -0.38, swing: 2.4, yaw: -0.4, back: 1, twist: 0.25 })],
-      [0.45, pose({ hx: 0.1, hy: 0.95, hz: -0.6, swing: 1.55, yaw: 0.95, roll: 0.35, back: 1, lean: 0.05, bend: 0.1 })],
-      [1, pose({ hx: 0.08, hy: 0.92, hz: -0.56, swing: 1.3, yaw: 1.9, roll: 0.45, back: 1, twist: 0.4, bend: 0.12 })]] },
+      [0.2, pose({ hx: -0.08, hy: 1.06, hz: -0.46, swing: -2.3, yaw: -0.45, back: 1, twist: 0.25 })],
+      [0.45, pose({ hx: 0.08, hy: 1.0, hz: -0.55, swing: -1.7, yaw: -0.7, roll: 0.2, back: 1, lean: 0.08, bend: 0.1, twist: 0.1 })],
+      [1, pose({ hx: 0.1, hy: 0.96, hz: -0.52, swing: -1.5, yaw: -1.3, roll: 0.3, back: 1, bend: 0.12, twist: -0.05 })]] },
     // pull: back foot, the chest opens right up to the bowler and the bat comes across flat at chest height, out in
     // front of the body to the leg side and on round, finishing wrapped over the front shoulder towards the keeper
     pull: { dur: 0.55, contact: 0.45, keys: [
-      [0.2, pose({ hx: 0.05, hy: 1.15, hz: -0.42, swing: 1.6, yaw: 0.9, back: 1, twist: 0.12 })],
-      [0.45, pose({ hx: 0.16, hy: 1.05, hz: -0.5, swing: 1.6, yaw: -0.1, back: 1, twist: -0.35, bend: -0.05 })],
-      [0.66, pose({ hx: 0.38, hy: 1.08, hz: -0.36, swing: 1.68, yaw: -1.4, back: 1, twist: -0.7, pivot: 0.25, bend: -0.06 })],
-      [0.84, pose({ hx: 0.32, hy: 1.1, hz: -0.46, swing: 1.75, yaw: -2.3, back: 1, twist: -0.85, pivot: 0.4, bend: -0.08 })],
-      [1, pose({ hx: 0.22, hy: 1.1, hz: -0.52, swing: 1.8, yaw: -2.85, back: 1, twist: -0.9, pivot: 0.45, bend: -0.08 })]] },
+      [0.2, pose({ hx: -0.04, hy: 1.08, hz: -0.46, swing: -2.0, yaw: -1.2, back: 1, twist: 0.1 })],
+      [0.45, pose({ hx: 0.16, hy: 1.04, hz: -0.48, swing: -1.75, yaw: -2.7, back: 1, bend: -0.04, twist: -0.25 })],
+      [0.72, pose({ hx: 0.3, hy: 1.0, hz: -0.48, swing: -1.75, yaw: -3.6, back: 1, bend: -0.06, twist: -0.45, pivot: 0.3 })],
+      [1, pose({ hx: 0.34, hy: 0.98, hz: -0.46, swing: -1.8, yaw: -4.25, back: 1, bend: -0.08, twist: -0.55, pivot: 0.45 })]] },
     // sweep: down on the back knee, the front leg stretched out, the bat swept across low and flat in front of the pad
     sweep: { dur: 0.6, contact: 0.5, keys: [
-      [0.25, pose({ hx: 0.3, hy: 0.6, hz: -0.44, swing: 1.5, yaw: 0.9, stride: 1, crouch: 1, lean: 0.3, bend: 0.15 })],
-      [0.5, pose({ hx: 0.4, hy: 0.5, hz: -0.46, swing: 1.55, yaw: -0.2, stride: 1, crouch: 1, lean: 0.3, bend: 0.15, twist: -0.2 })],
-      [1, pose({ hx: 0.42, hy: 0.62, hz: -0.3, swing: 1.75, yaw: -1.9, stride: 1, crouch: 1, lean: 0.25, twist: -0.6 })]] },
+      [0.12, pose({ hx: 0.26, hy: 0.82, hz: -0.62, swing: -1.75, yaw: -0.9, stride: 0.5, crouch: 0.2, lean: 0.15, bend: 0.05 })],
+      [0.25, pose({ hx: 0.38, hy: 0.64, hz: -0.58, swing: -1.6, yaw: -1.87, stride: 1, crouch: 1, lean: 0.3, bend: 0.15 })],
+      [0.5, pose({ hx: 0.46, hy: 0.52, hz: -0.5, swing: -1.55, yaw: -2.94, stride: 1, crouch: 1, lean: 0.3, bend: 0.15, twist: -0.2 })],
+      [1, pose({ hx: 0.6, hy: 0.64, hz: -0.36, swing: -1.65, yaw: -4.71, stride: 1, crouch: 1, lean: 0.25, twist: -0.45 })]] },
     // ---- big hitting
     // helicopter: dug out from the base of the bat, whipped round to the leg side, and the bat whirled a full circle
     // above the head on the follow-through, the back foot spinning up onto its toe
     helicopter: { dur: 0.95, contact: 0.3, keys: [
-      [0.15, pose({ hx: 0.0, hy: 1.08, hz: -0.34, swing: -1.8, stride: 0.9, lean: 0.1, twist: 0.15 })],
-      [0.3, pose({ hx: 0.4, hy: 0.56, hz: -0.44, swing: 0.05, yaw: -0.25, stride: 1.25, lean: 0.25, crouch: 0.18, bend: 0.15 })],
-      [0.45, pose({ hx: 0.52, hy: 0.9, hz: -0.38, swing: 1.5, yaw: -1.2, stride: 1.25, lean: 0.2, crouch: 0.08, twist: -0.4, pivot: 0.35 })],
-      [0.6, pose({ hx: 0.5, hy: 1.3, hz: -0.34, swing: 2.6, yaw: -2.4, stride: 1.2, lean: 0.1, twist: -0.6, pivot: 0.75 })],
-      [0.8, pose({ hx: 0.48, hy: 1.36, hz: -0.34, swing: 2.7, yaw: -5.3, stride: 1.2, twist: -0.55, pivot: 0.85 })],
-      [1, pose({ hx: 0.48, hy: 1.36, hz: -0.34, swing: 2.75, yaw: -8.6, stride: 1.2, twist: -0.5, pivot: 0.85 })]] },
+      [0.15, pose({ hx: 0.02, hy: 1.0, hz: -0.44, swing: -1.8, stride: 0.9, lean: 0.1, twist: 0.15 })],
+      [0.3, pose({ hx: 0.4, hy: 0.58, hz: -0.48, swing: 0.05, yaw: 0.2, stride: 1.25, lean: 0.25, crouch: 0.18, bend: 0.15 })],
+      [0.45, pose({ hx: 0.48, hy: 0.88, hz: -0.5, swing: 1.5, yaw: 0.5, stride: 1.25, lean: 0.2, crouch: 0.08, twist: -0.3, pivot: 0.35 })],
+      [0.6, pose({ hx: 0.48, hy: 1.04, hz: -0.52, swing: 2.4, yaw: 0.9, stride: 1.2, lean: 0.12, twist: -0.4, pivot: 0.75 })],
+      [0.8, pose({ hx: 0.44, hy: 1.08, hz: -0.54, swing: 2.6, yaw: 1.9, stride: 1.2, lean: 0.05, twist: -0.4, pivot: 0.85 })],
+      [1, pose({ hx: 0.42, hy: 1.08, hz: -0.54, swing: 2.6, yaw: 2.5, stride: 1.2, twist: -0.4, pivot: 0.85 })]] },
     // slog: a huge backlift, the front leg cleared out of the way, the bat swung through across the line and over
     // the shoulder, the hips spinning through on the back toe
     slog: { dur: 0.7, contact: 0.38, keys: [
-      [0.18, pose({ hx: -0.04, hy: 1.12, hz: -0.32, swing: -2.1, yaw: -0.1, stride: 0.85, lean: 0.05, twist: 0.28 })],
-      [0.38, pose({ hx: 0.36, hy: 0.72, hz: -0.42, swing: 0.3, yaw: -0.45, roll: -0.15, stride: 1.2, lean: 0.15, crouch: 0.12, clear: 0.6, twist: -0.2 })],
-      [0.65, pose({ hx: 0.48, hy: 1.12, hz: -0.4, swing: 2.1, yaw: -0.5, stride: 1.2, lean: 0.08, clear: 0.8, twist: -0.6, pivot: 0.5 })],
-      [1, pose({ hx: 0.36, hy: 1.3, hz: -0.46, swing: 3.4, yaw: 0.4, stride: 1.2, lean: -0.04, clear: 0.8, twist: -0.8, pivot: 0.9, bend: -0.1 })]] },
+      [0.18, pose({ hx: -0.02, hy: 1.02, hz: -0.42, swing: -2.1, yaw: -0.1, stride: 0.85, lean: 0.05, twist: 0.28 })],
+      [0.38, pose({ hx: 0.34, hy: 0.74, hz: -0.46, swing: 0.3, yaw: -0.45, roll: -0.15, stride: 1.2, lean: 0.15, crouch: 0.12, clear: 0.6, twist: -0.2 })],
+      [0.65, pose({ hx: 0.46, hy: 1.02, hz: -0.5, swing: 1.9, yaw: 0.1, stride: 1.2, lean: 0.08, clear: 0.8, twist: -0.5, pivot: 0.5 })],
+      [1, pose({ hx: 0.46, hy: 1.1, hz: -0.5, swing: 2.6, yaw: 0.6, stride: 1.2, lean: 0, clear: 0.8, twist: -0.6, pivot: 0.85 })]] },
     // slog sweep: down on the back knee, the bat swung hard across the line and up, finishing over the shoulder
     slogSweep: { dur: 0.7, contact: 0.42, keys: [
-      [0.2, pose({ hx: 0.05, hy: 1.05, hz: -0.36, swing: -1.7, stride: 0.9, crouch: 0.5, lean: 0.1, twist: 0.2 })],
-      [0.42, pose({ hx: 0.4, hy: 0.58, hz: -0.46, swing: 1.0, yaw: -0.6, roll: -0.2, stride: 1.1, crouch: 1, lean: 0.25, bend: 0.1 })],
-      [0.68, pose({ hx: 0.44, hy: 0.95, hz: -0.34, swing: 2.0, yaw: -1.7, stride: 1.1, crouch: 0.95, lean: 0.15, twist: -0.5 })],
-      [1, pose({ hx: 0.4, hy: 1.2, hz: -0.24, swing: 2.7, yaw: -2.3, stride: 1.1, crouch: 0.9, twist: -0.75 })]] },
+      [0.2, pose({ hx: 0.14, hy: 0.9, hz: -0.54, swing: -1.7, stride: 0.9, crouch: 0.3, lean: 0.1, twist: 0.2 })],
+      [0.42, pose({ hx: 0.4, hy: 0.58, hz: -0.52, swing: 1.0, yaw: -0.3, roll: -0.2, stride: 1.1, crouch: 1, lean: 0.25, bend: 0.1 })],
+      [0.68, pose({ hx: 0.44, hy: 0.84, hz: -0.54, swing: 1.9, yaw: 0.8, stride: 1.1, crouch: 0.95, lean: 0.15, twist: -0.35 })],
+      [1, pose({ hx: 0.42, hy: 0.94, hz: -0.54, swing: 2.3, yaw: 2.0, stride: 1.1, crouch: 0.9, twist: -0.45 })]] },
     // upper cut: the bat comes down outside off with an open face and carries on upwards, steering it over point,
     // leaning back away from the ball
     cutBig: { dur: 0.55, contact: 0.45, keys: [
-      [0.2, pose({ hx: 0.0, hy: 1.22, hz: -0.36, swing: 2.4, yaw: -0.4, stride: 0.5, twist: 0.3 })],
-      [0.45, pose({ hx: 0.15, hy: 1.0, hz: -0.62, swing: 1.55, yaw: 0.9, roll: -0.25, stride: 0.9, lean: 0.05, bend: -0.05 })],
-      [0.7, pose({ hx: 0.15, hy: 1.2, hz: -0.58, swing: 2.1, yaw: 1.5, roll: -0.3, stride: 0.9, twist: 0.15, bend: -0.12 })],
-      [1, pose({ hx: 0.1, hy: 1.32, hz: -0.5, swing: 2.7, yaw: 2.0, stride: 0.9, twist: 0.3, bend: -0.15 })]] },
+      [0.2, pose({ hx: -0.06, hy: 1.04, hz: -0.48, swing: -2.5, yaw: -0.5, stride: 0.5, twist: 0.3 })],
+      [0.45, pose({ hx: 0.12, hy: 0.98, hz: -0.56, swing: -1.9, yaw: -0.8, roll: -0.25, stride: 0.9, lean: 0.05, bend: -0.05 })],
+      [0.7, pose({ hx: 0.14, hy: 1.02, hz: -0.56, swing: -2.1, yaw: -1.25, roll: -0.3, stride: 0.9, twist: 0.15, bend: -0.12 })],
+      [1, pose({ hx: 0.14, hy: 1.08, hz: -0.52, swing: -2.4, yaw: -1.6, stride: 0.9, twist: 0.3, bend: -0.15 })]] },
     // paddle scoop (all or nothing): the scoop, but a harder, faster lift right over the keeper
     scoopBig: { dur: 0.5, contact: 0.42, keys: [
-      [0.2, pose({ hx: 0.2, hy: 0.78, hz: -0.4, swing: 0.6, crouch: 0.55, stride: 0.55, twist: 0.08, bend: 0.1 })],
-      [0.42, pose({ hx: 0.34, hy: 0.86, hz: -0.44, swing: 1.5, crouch: 0.8, stride: 0.65, bend: 0.04 })],
-      [0.66, pose({ hx: 0.26, hy: 1.18, hz: -0.46, swing: 3.0, crouch: 0.65, stride: 0.6, twist: 0.12, bend: -0.12 })],
-      [1, pose({ hx: 0.16, hy: 1.3, hz: -0.42, swing: 3.9, crouch: 0.5, stride: 0.55, twist: 0.2, bend: -0.18 })]] },
+      [0.2, pose({ hx: 0.2, hy: 0.76, hz: -0.5, swing: 0.6, crouch: 0.55, stride: 0.55, twist: 0.08, bend: 0.1 })],
+      [0.42, pose({ hx: 0.34, hy: 0.84, hz: -0.5, swing: 1.4, yaw: 0.2, crouch: 0.8, stride: 0.65, bend: 0.04 })],
+      [0.66, pose({ hx: 0.36, hy: 0.94, hz: -0.52, swing: 1.95, yaw: 0.55, crouch: 0.65, stride: 0.6, twist: 0.12, bend: -0.06 })],
+      [1, pose({ hx: 0.36, hy: 1.0, hz: -0.52, swing: 2.25, yaw: 0.8, crouch: 0.5, stride: 0.55, twist: 0.2, bend: -0.1 })]] },
     // ---- (older strokes, still used by the computer and in online play)
     drive: { dur: 0.55, contact: 0.42, keys: [
-      [0.2, pose({ hx: 0.1, hy: 0.96, hz: -0.37, swing: -1.1, stride: 0.75, lean: 0.15, twist: 0.08 })],
-      [0.42, pose({ hx: 0.38, hy: 0.7, hz: -0.44, swing: 0.1, stride: 1, lean: 0.28, bend: 0.1 })],
-      [0.7, pose({ hx: 0.5, hy: 0.98, hz: -0.44, swing: 1.6, stride: 1, lean: 0.26, twist: -0.15, pivot: 0.3 })],
-      [1, pose({ hx: 0.56, hy: 1.2, hz: -0.4, swing: 2.8, yaw: 0.2, stride: 1, lean: 0.22, twist: -0.3, pivot: 0.6 })]] },
+      [0.2, pose({ hx: 0.1, hy: 0.96, hz: -0.45, swing: -1.02, yaw: -0.32, stride: 0.75, lean: 0.15, twist: 0.08 })],
+      [0.42, pose({ hx: 0.34, hy: 0.74, hz: -0.48, swing: 0.42, yaw: 0.08, stride: 1, lean: 0.28, bend: 0.1 })],
+      [0.7, pose({ hx: 0.46, hy: 0.96, hz: -0.5, swing: 1.28, yaw: 0.16, stride: 1, lean: 0.26, twist: -0.15, pivot: 0.3 })],
+      [1, pose({ hx: 0.5, hy: 1.04, hz: -0.5, swing: 2.16, yaw: 0.84, stride: 1, lean: 0.22, twist: -0.3, pivot: 0.6 })]] },
     loft: { dur: 0.6, contact: 0.4, keys: [
-      [0.2, pose({ hx: 0.06, hy: 1.02, hz: -0.37, swing: -1.25, stride: 0.8, lean: 0.06, twist: 0.12 })],
-      [0.4, pose({ hx: 0.38, hy: 0.78, hz: -0.44, swing: 0.25, stride: 1, lean: 0.15, bend: 0.05 })],
-      [0.68, pose({ hx: 0.5, hy: 1.1, hz: -0.42, swing: 1.9, stride: 1, lean: 0.08, twist: -0.25, pivot: 0.45 })],
-      [1, pose({ hx: 0.5, hy: 1.3, hz: -0.36, swing: 3.15, yaw: 0.15, stride: 1, lean: 0.0, twist: -0.4, pivot: 0.8, bend: -0.08 })]] },
+      [0.2, pose({ hx: 0.06, hy: 0.98, hz: -0.44, swing: -1.25, stride: 0.8, lean: 0.06, twist: 0.12 })],
+      [0.4, pose({ hx: 0.38, hy: 0.78, hz: -0.46, swing: 0.25, stride: 1, lean: 0.15, bend: 0.05 })],
+      [0.68, pose({ hx: 0.5, hy: 1.0, hz: -0.52, swing: 1.8, yaw: 0.4, stride: 1, lean: 0.12, twist: -0.2, pivot: 0.45 })],
+      [1, pose({ hx: 0.54, hy: 1.06, hz: -0.56, swing: 2.6, yaw: 0.85, stride: 1, lean: 0.15, twist: -0.35, pivot: 0.75 })]] },
     // leave: bat whipped up out of the way above the shoulder, hands high in front of the chest
     leave: { dur: 0.5, contact: 0.5, keys: [
-      [0.5, pose({ hx: 0.0, hy: 1.2, hz: -0.5, swing: -2.8, yaw: -0.2, back: 0.5, twist: 0.15, bend: -0.06 })],
-      [1, pose({ hx: 0.0, hy: 1.2, hz: -0.5, swing: -2.8, yaw: -0.2, back: 0.5, twist: 0.15, bend: -0.06 })]] },
+      [0.5, pose({ hx: 0, hy: 1.12, hz: -0.5, swing: -2.48, yaw: -0.2, back: 0.5, bend: -0.06, twist: 0.15 })],
+      [1, pose({ hx: -0.06, hy: 1.13, hz: -0.53, swing: -2.8, yaw: -0.52, back: 0.5, bend: -0.06, twist: 0.15 })]] },
   };
   // How much the shot's direction turns the bat (a cover drive opens the bat towards the off side, an on drive closes it).
   const AIMED = { drive: 0.7, loft: 0.7, defend: 0.5, backDefend: 0.4, flick: 0.3, dig: 0.4, straightDrive: 0.25, coverDrive: 0.3, slog: 0.3 };
@@ -4090,39 +4090,50 @@
   const wrapAngle = (x) => Math.atan2(Math.sin(x), Math.cos(x));
   // Timed like a real stroke rather than one long flowing curve: the backlift stays still, then the bat comes down
   // explosively into the ball, whips through to the finish in a fraction of the time and stops dead there, and that
-  // finishing pose is held (the batter admiring the shot) before they relax back into the stance.
+  // finishing pose is held (the batter admiring the shot); then the bat comes back down the way it went, to where it
+  // met the ball, and the batter settles into the stance from there (a path already known to clear the body).
   // The key poses are joined by a Catmull-Rom curve, so the bat keeps its speed through contact.
   const DOWNSWING_POW = 2.0; // how much the downswing accelerates (higher = stiller backlift, faster into the ball)
   const FOLLOW_SPEED = 1.7;  // the follow-through runs this much faster than the keyframe timing
-  const FINISH_HOLD = 1.0, SETTLE = 0.45; // seconds holding the finishing pose, then relaxing back to the stance
+  const FINISH_HOLD = 1.0, RETRACE = 0.3, SETTLE = 0.3; // seconds: holding the finish, bringing the bat back, settling
   const cr = (p0, p1, p2, p3, s) => 0.5 * (2 * p1 + (p2 - p0) * s + (2 * p0 - 5 * p1 + 4 * p2 - p3) * s * s + (3 * p1 - p0 - 3 * p2 + p3) * s * s * s);
   function shotPose(sh) {
     const spec = SHOTS[sh.name], c = spec.contact, t = NOW - sh.start, tc = spec.dur * c;
-    if (t < 0) return BACKLIFT;
-    // the contact moment stays exactly where the game times the hit; only the follow-through is quicker
-    const followT = (spec.dur * (1 - c)) / FOLLOW_SPEED;
-    const u = t < tc ? t / spec.dur : c + ((1 - c) * (t - tc)) / followT;
-    const adj = (p) => (sh.yawOff || sh.mirror ? Object.assign({}, p, sh.mirror ? { yaw: -p.yaw + sh.yawOff, roll: -p.roll } : { yaw: p.yaw + sh.yawOff }) : p);
+    if (t < 0) return Object.assign({}, BACKLIFT); // (copies: the caller adjusts the pose for footwork)
+    // Aiming / mirroring turns the bat about the vertical. That's right around contact, but with the bat raised
+    // (backswing or a high finish) the same turn would tip it back into the batter's face, so it fades out there.
+    const adj = (p) => {
+      if (!sh.yawOff && !sh.mirror) return p;
+      const f = clamp(1.35 - 0.7 * Math.abs(p.swing), 0.25, 1), raised = p.swing > 1;
+      const yaw = (sh.mirror && !raised ? -p.yaw : p.yaw) + f * sh.yawOff;
+      return Object.assign({}, p, { yaw, roll: sh.mirror ? -p.roll : p.roll });
+    };
     const keys = [[0, BACKLIFT], ...spec.keys.map(([t, p]) => [t, adj(p)])];
-    const last = keys[keys.length - 1][1];
-    if (u >= 1) { // stroke finished: freeze in the follow-through, then settle back into the stance (the short way round)
-      const hold = t - tc - followT;
-      return hold < FINISH_HOLD ? last : lerpPose(Object.assign({}, last, { yaw: wrapAngle(last.yaw) }), STANCE, smooth(clamp((hold - FINISH_HOLD) / SETTLE, 0, 1)));
-    }
-    // into contact: accelerating hard from a still backlift; after it: fast, then braking sharply into the finish
-    // The body (the stride, weight and shoulders) gets into position first and the bat follows, as in a real stroke.
-    const after = (u - c) / (1 - c);
-    const wBat = u < c ? c * Math.pow(u / c, DOWNSWING_POW) : c + (1 - c) * (1 - Math.pow(1 - after, 3));
-    const wBody = u < c ? c * (1 - Math.pow(1 - u / c, 1.6)) : c + (1 - c) * (1 - Math.pow(1 - after, 2));
     const at = (w) => {
       let i = 0;
       while (i < keys.length - 2 && w > keys[i + 1][0]) i++;
       const s = clamp((w - keys[i][0]) / (keys[i + 1][0] - keys[i][0]), 0, 1);
       return [s, keys[Math.max(0, i - 1)][1], keys[i][1], keys[i + 1][1], keys[Math.min(keys.length - 1, i + 2)][1]];
     };
-    const B = at(wBat), D = at(wBody), o = {};
-    for (const k in POSE0) { const [s, a, b, c2, d] = BODY_KEYS.has(k) ? D : B; o[k] = cr(a[k], b[k], c2[k], d[k], s); }
-    return o;
+    // the pose at stroke fraction u. Into contact: accelerating hard from a still backlift; after it: fast, then
+    // braking sharply into the finish. The body (stride, weight, shoulders) gets there first and the bat follows.
+    const poseAt = (u) => {
+      const after = (u - c) / (1 - c);
+      const wBat = u < c ? c * Math.pow(u / c, DOWNSWING_POW) : c + (1 - c) * (1 - Math.pow(1 - after, 3));
+      const wBody = u < c ? c * (1 - Math.pow(1 - u / c, 1.6)) : c + (1 - c) * (1 - Math.pow(1 - after, 2));
+      const B = at(wBat), D = at(wBody), o = {};
+      for (const k in POSE0) { const [s, a, b, c2, d] = BODY_KEYS.has(k) ? D : B; o[k] = cr(a[k], b[k], c2[k], d[k], s); }
+      return o;
+    };
+    // the contact moment stays exactly where the game times the hit; only the follow-through is quicker
+    const followT = (spec.dur * (1 - c)) / FOLLOW_SPEED;
+    if (t < tc) return poseAt(t / spec.dur);
+    if (t < tc + followT) return poseAt(c + ((1 - c) * (t - tc)) / followT);
+    const k = t - tc - followT - FINISH_HOLD;
+    if (k < 0) return poseAt(1);
+    if (k < RETRACE) return poseAt(c + (1 - c) * (1 - smooth(k / RETRACE)));
+    const back = poseAt(c); back.yaw = wrapAngle(back.yaw); back.swing = wrapAngle(back.swing); // (the short way round)
+    return lerpPose(back, STANCE, smooth(clamp((k - RETRACE) / SETTLE, 0, 1)));
   }
   const BODY_KEYS = new Set(["stride", "back", "crouch", "lean", "twist", "bend", "pivot", "clear"]);
   function batsmanPose(dt) {
@@ -4147,7 +4158,7 @@
       dz = -0.3 * u;
     } else if (f === "back") { // the back foot steps back towards the stumps, standing tall
       const u = smooth(clamp(ft / 0.25, 0, 1));
-      p.back = Math.max(p.back, 1.1 * u); p.stride *= 1 - u; p.lean = Math.min(p.lean, 0);
+      p.back = Math.max(p.back, 1.1 * u); p.stride *= 1 - u; p.lean = Math.min(p.lean, 0.3 * p.crouch); // (a crouching stroke still leans its head out over the ball)
       dz = 0.32 * u; hop = 0.03 * u;
     } else if (f === "down") { // charging down the pitch: two big bounding strides (front foot out, back foot
       // closes up behind it), each with a visible bounce, then a wide, low base to hit from
@@ -4170,12 +4181,12 @@
     // Footwork, as where each foot is planted (ankles, in the batter's frame): the front foot (right, nearer the
     // bowler) strides out towards the ball, or is cleared away to the leg side for a big hit; back-foot shots step
     // back and across; a sweep goes down on the back knee; on the follow-through the back foot pivots up onto its toe.
-    const fR = _fR.set(0.2 + 0.3 * st - 0.13 * bk + 0.08 * cr, 0.09, 0.03 - 0.05 * st + 0.32 * cl);
-    const fL = _fL.set(-0.2 - 0.24 * bk - 0.16 * cr + 0.04 * pv, 0.09 + 0.07 * pv + 0.05 * cr, 0.03 + 0.05 * cr);
+    const fR = _fR.set(0.2 + 0.2 * st - 0.1 * bk + 0.06 * cr, 0.09, 0.03 - 0.03 * st + 0.12 * cl);
+    const fL = _fL.set(-0.2 - 0.16 * bk - 0.12 * cr + 0.03 * pv, 0.09 + 0.04 * pv + 0.05 * cr, 0.03 + 0.05 * cr);
     // The hips move with the weight (over the front foot, or back), and the shoulders' turn (twist) comes partly
-    // from the hips and partly from the waist. The hips sink into a lunge as far as the legs need them to.
-    const turn = 0.45 * p.twist, hx = 0.16 * st - 0.12 * bk + 0.06 * pv + 0.03 * cr, hz = 0.05 * cl;
-    let hy = 0.6 - 0.03 * st - 0.27 * cr;
+    // from the hips and partly from the waist. Steps are short (these are short legs), so the knees only flex a little.
+    const turn = 0.35 * p.twist, hx = 0.1 * st - 0.08 * bk + 0.03 * pv + 0.03 * cr, hz = 0.03 * cl;
+    let hy = legH(0.2, -0.4) - 0.02 - 0.03 * st - 0.25 * cr;
     for (const [f, side] of [[fR, 1], [fL, -1]]) {
       const dxz = Math.hypot(f.x - (hx + side * 0.1 * Math.cos(turn)), f.z - (hz - side * 0.1 * Math.sin(turn))), reach = LEG.thigh + LEG.shin - 0.015;
       hy = Math.min(hy, f.y + Math.sqrt(Math.max(0.01, reach * reach - dxz * dxz)));
@@ -4183,9 +4194,9 @@
     U.hips.position.set(hx, hy, hz); U.hips.rotation.set(0, turn, 0);
     batsman.updateMatrixWorld(true);
     // knees point out over the toes; the back knee goes down to the grass for a sweep, and forward as it pivots
-    solveLeg(U, "R", batsman.localToWorld(fR.clone()), _pole.set(0.35, 0.1 * cr, -1), -0.45 * st + 0.35 * cl, 0);
-    solveLeg(U, "L", batsman.localToWorld(fL.clone()), _pole.set(0.1 + 1.1 * cr + 1.3 * pv, -1.2 * cr, -1), -0.2 * cr - 1.0 * pv, -0.6 * pv - 0.5 * cr);
-    U.spine.rotation.set(-0.22 - 0.12 * cr - p.bend, 0.55 * p.twist, -p.lean);
+    solveLeg(U, "R", batsman.localToWorld(fR.clone()), _pole.set(0.25, 0.1 * cr, -1), -0.3 * st + 0.2 * cl, 0);
+    solveLeg(U, "L", batsman.localToWorld(fL.clone()), _pole.set(1.1 * cr + 0.6 * pv, -1.2 * cr, -1), -0.2 * cr - 0.5 * pv, -0.35 * pv - 0.5 * cr);
+    U.spine.rotation.set(-0.22 - 0.12 * cr - p.bend, 0.65 * p.twist, -p.lean);
     U.headG.rotation.set(0.05 + 0.1 * p.lean + 0.6 * p.bend, -1.25 - p.twist, p.lean * 0.4); // eyes stay on the ball
     batPivot.rotation.set(0, p.yaw, p.swing);
     batBlade.rotation.set(0, -Math.PI / 2 + p.roll, 0); // face towards the bowler, back of the bat towards the keeper
@@ -4220,8 +4231,9 @@
   }
 
   // ---------------- keeping the bat out of the body
-  // However a stroke is keyed, the bat must never pass through the batter. The body is a set of capsules in each
-  // bone's own space ([bone, end a, end b, radius, x squash, z squash]: the torso and hips are flattened ellipses,
+  // The strokes are keyed so the bat goes round the batter, never through (checked for every footwork and aim);
+  // this is only a safety net for whatever is left, so it only ever nudges, a few centimetres at most.
+  // The body is a set of capsules in each bone's own space ([bone, end a, end b, radius, x squash, z squash]: the torso and hips are flattened ellipses,
   // so points are unsquashed first). Points down the handle and both edges of the blade are tested; the deepest one
   // inside is pushed back out to the surface, mostly by moving the hands for a point near them and mostly by turning
   // the bat about the hands for a point out towards the toe, so the bat slides round the body (over the helmet,
@@ -4275,24 +4287,12 @@
       const push = h.pen + 0.004, w = clamp(1.25 - h.s / 0.5, 0.15, 1) * (1 - it / 20);
       batPivot.position.addScaledVector(h.n, push * w);
       const r = _axis.copy(DOWN).applyQuaternion(batPivot.quaternion).multiplyScalar(h.s), ax = r.cross(h.n), sinLen = ax.length();
-      if (sinLen > 0.08 * h.s) batPivot.quaternion.premultiply(_q.setFromAxisAngle(ax.normalize(), Math.min(0.4, (push * (1 - w)) / sinLen)));
+      if (sinLen > 0.08 * h.s) batPivot.quaternion.premultiply(_q.setFromAxisAngle(ax.normalize(), Math.min(0.2, (push * (1 - w)) / sinLen)));
       else batPivot.position.addScaledVector(h.n, push * (1 - w)); // pushing straight along the bat: just move it
       batPivot.updateMatrixWorld(true);
     }
     keepInReach(); batPivot.updateMatrixWorld(true);
-    if (!deepestInBody(caps)) return;
-    // Still stuck (pushed one way by one point and back by another): try the bat at a growing angle from where it
-    // is, all the way round, and keep the first clear one.
-    _qs.copy(batPivot.quaternion); const dir = _axis.copy(DOWN).applyQuaternion(_qs).clone();
-    const side = V(0, 1, 0).cross(dir); if (side.lengthSq() < 1e-4) side.set(1, 0, 0); side.normalize();
-    for (let a = 0.15; a < 1.6; a += 0.15) for (let k = 0; k < 12; k++) {
-      const axis = side.clone().applyAxisAngle(dir, (k / 12) * Math.PI * 2);
-      batPivot.quaternion.copy(_qs).premultiply(_q.setFromAxisAngle(axis, a)); batPivot.updateMatrixWorld(true);
-      if (!deepestInBody(caps)) return;
-    }
-    batPivot.quaternion.copy(_qs); batPivot.updateMatrixWorld(true); // (nothing clear nearby: leave it be)
   }
-  const _qs = new THREE.Quaternion();
   // Two-bone IK: bend the arm so the glove lands on `target`, with the elbow pointing towards `pole` (spine space).
   function solveArm(U, side, target, pole) {
     const sh = U["sh" + side], el = U["el" + side];
