@@ -172,9 +172,10 @@ With [Turso](https://turso.tech) (a hosted, SQLite-compatible database) set up, 
 
 The HTML Viewer's **Templates** list has a **📋 Cricket Scorer** card next to the game, for scoring **real** matches. Tap **Open scorer** and it opens in a new tab, ready to use on a phone. Matches and video are saved on the device you score on.
 
-- **Setting up a match:** team names and players (or tap a recent team), overs, players per side, the toss, and the video setting.
+- **Setting up a match:** one question per screen, tapping **Next** after each: the two team names (or tap a recent team), overs, players per side, each team's players (optional), who won the toss and what they chose, and whether to record video.
+- **Recording:** with video on, the camera fills the screen. A slim bar along the top shows the score, overs, batters and bowler, with Undo and the menu; one row along the bottom has 0, 1, 2, 3, 4, 6, W and ＋ (wides, no-balls, byes, leg byes, 5 and 7). Each ball's result pops up briefly. The ⋯ menu has the scorecard, ⭐ keep the last ball, swap the batters, the full scoreboard view, and the wagon-wheel question (off by default when recording).
 - **Scoring:** big buttons for 0–6, wides, no-balls, byes, leg byes and wickets (bowled, caught, LBW, run out, stumped, hit wicket, retired), and **↶ Undo**. Strike changes, overs, free hits, the target and required rate are handled for you; ⇄ swaps the batters if needed. The bowler of the last over can't bowl the next one, and nobody can bowl more than a fifth of the overs. Tap a batter's RHB/LHB tag to change which hand they bat with.
-- **Wagon wheel:** after a scoring shot, tap where it went (or skip).
+- **Wagon wheel:** after a scoring shot, tap where it went (or skip). This is on by default without video; turn it on from the ⋯ menu when recording.
 - **Scorecard:** batting, bowling, extras, fall of wickets, the wagon wheel (tap a batter to see only theirs) and every ball, over by over. **Share** sends a text summary.
 - **Video (optional):** the phone films while you score, propped up behind the bowler's arm. Each ball's clip is the footage just before you tap its score (8, 12 or 20 seconds).
   - **⭐ Highlights only** (the default) keeps wickets, 4s, 6s, fifties and hundreds, the last ball and any ball you ⭐ star, and deletes the rest as you go. The last 6 balls are kept for a while so you can still star them. A match uses about 100–150 MB instead of about 3 GB.
