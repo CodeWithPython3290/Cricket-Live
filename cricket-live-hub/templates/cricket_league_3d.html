@@ -86,7 +86,12 @@
   .side small { color: var(--muted); font-size: 12px; }
   .side .wait { color: var(--muted); font-size: 13px; }
   .vs-mid { font-weight: 900; color: var(--muted); }
-  .rank { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; vertical-align: middle; }
+  /* every rank pill is the same size, with the icon in a fixed column, so the names line up under each other */
+  .rank { display: inline-grid; grid-template-columns: 18px 1fr; align-items: center; column-gap: 5px; box-sizing: border-box;
+    width: 112px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; line-height: 1; font-weight: 800;
+    white-space: nowrap; vertical-align: middle; text-align: left; }
+  .rank i { font-style: normal; text-align: center; font-size: 13px; }
+  #lbName { display: flex; align-items: center; gap: 8px; }
   .rank.r0 { background: #dcfce7; color: #166534; } .rank.r1 { background: #dbeafe; color: #1e40af; }
   .rank.r2 { background: #ede9fe; color: #6d28d9; }
   .rank.r3 { background: linear-gradient(90deg, #fde68a, #f59e0b); color: #78350f; box-shadow: 0 0 0 1px #d97706 inset; }
@@ -4657,7 +4662,7 @@
   const RANKS = [{ min: 0, name: "Beginner", icon: "🌱" }, { min: 10, name: "Advancing", icon: "📈" },
     { min: 25, name: "Pro", icon: "⭐" }, { min: 50, name: "Elite", icon: "👑" }];
   function rankOf(wins) { let i = 0; while (i + 1 < RANKS.length && (wins || 0) >= RANKS[i + 1].min) i++; return Object.assign({ i }, RANKS[i]); }
-  function rankHTML(wins) { const r = rankOf(wins); return `<span class="rank r${r.i}">${r.icon} ${r.name}</span>`; }
+  function rankHTML(wins) { const r = rankOf(wins); return `<span class="rank r${r.i}"><i>${r.icon}</i><span>${r.name}</span></span>`; }
   function setProfile(p) { // after a result: the new record, and a message if that win moved the player up a rank
     const before = S.me ? rankOf(S.me.wins).i : 0; S.me = p;
     const now = rankOf(p.wins);
