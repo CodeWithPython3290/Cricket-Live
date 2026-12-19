@@ -127,6 +127,8 @@ Because it all runs inside the Streamlit app, **anyone who can open the deployed
 **Good to know:**
 
 - **Keep the app's tab open** while you play online, because the game talks to the database through it.
+- **Ranks.** Your online wins give you a rank, shown next to your name in the lobby and on both players' cards in a match room: 🌱 Beginner (0–9 wins), 📈 Advancing (10–24), ⭐ Pro (25–49) and 👑 Elite (50+). The lobby shows how many more wins you need for the next rank, and a message pops up when you rank up.
+- **Disconnecting forfeits the match.** If your opponent's game stops checking in for 25 seconds during a match (they closed the tab or lost their connection), you're told they left and the match counts as a win on your record. The player who dropped out gets a loss once their game reconnects. If the match had already finished, nothing extra is counted.
 - **Seeing the accounts (admin only).** The game's home screen has an **Accounts** link. Enter the admin code to see every account and saved IPL season, and to download the database file. The app keeps only a SHA-256 fingerprint of the code, never the code itself, and after 5 wrong codes it refuses for 60 seconds. Passwords are never shown.
 - **Accounts are only permanent with Turso.** Streamlit Community Cloud's disk isn't permanent, so without Turso the local database is wiped whenever the app restarts or is redeployed. See [Keeping accounts permanently (Turso)](#keeping-accounts-permanently-turso). The Accounts screen shows where accounts are stored.
 - **`cricket_multiplayer.db` isn't uploaded to GitHub.** It's listed in `.gitignore`.

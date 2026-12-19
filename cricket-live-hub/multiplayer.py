@@ -76,6 +76,7 @@ create table if not exists room_players (
     name      text not null,
     team      text not null,
     last_seen real not null,
+    wins      integer not null default 0,
     primary key (code, user_id)
 );
 create table if not exists events (
@@ -128,6 +129,9 @@ def init_db():
     with closing(connect()) as conn:
         conn.execute("pragma journal_mode = wal")  # lets many players read while one writes
         conn.executescript(SCHEMA)
+        # older files: add the column that shows each player's rank in a room (adds a column, deletes nothing)
+        if "wins" not in [r[1] for r in conn.execute("pragma table_info(room_players)")]:
+            conn.execute("alter table room_players add column wins integer not null default 0")
     _remote = turso_store.connect()
     if _remote:
         _remote.executescript(ACCOUNT_SCHEMA)
@@ -231,7 +235,9 @@ def op_result(conn, d, rid):
     column = "wins" if d.get("won") else "losses"
     conn.execute(f"update users set {column} = {column} + 1 where id = ?", (user["id"],))
     _forget(d.get("token"))
-    return {"profile": _profile(_user_row(conn, user["id"]))}
+    profile = _profile(_user_row(conn, user["id"]))
+    conn.execute("update room_players set wins = ? where user_id = ?", (profile["wins"], user["id"]))  # rank shown in the room
+    return {"profile": profile}
 
 
 # --------------------------------------------------------------------------- #
@@ -243,9 +249,9 @@ def _code(value):
 
 def _snapshot(conn, code):
     room = conn.execute("select * from rooms where code = ?", (code,)).fetchone()
-    players = conn.execute("select user_id, name, team from room_players where code = ? order by rowid", (code,)).fetchall()
+    players = conn.execute("select user_id, name, team, wins from room_players where code = ? order by rowid", (code,)).fetchall()
     return {"t": "room", "code": code, "overs": room["overs"], "wkts": room["wkts"],
-            "players": [{"id": p["user_id"], "name": p["name"], "team": p["team"], "host": p["user_id"] == room["host_id"]}
+            "players": [{"id": p["user_id"], "name": p["name"], "team": p["team"], "wins": p["wins"], "host": p["user_id"] == room["host_id"]}
                         for p in players]}
 
 
@@ -273,8 +279,8 @@ def _in_room(conn, code, user_id):
 
 
 def _add_player(conn, code, user):
-    conn.execute("insert into room_players (code, user_id, name, team, last_seen) values (?, ?, ?, ?, ?)",
-                 (code, user["id"], user["username"], user["team"], time.time()))
+    conn.execute("insert into room_players (code, user_id, name, team, last_seen, wins) values (?, ?, ?, ?, ?, ?)",
+                 (code, user["id"], user["username"], user["team"], time.time(), user["wins"]))
     _event(conn, code, 0, _snapshot(conn, code))
 
 
@@ -362,7 +368,9 @@ def op_poll(conn, d, rid):
                               (code, now - STALE_AFTER)).fetchall():
             _remove_player(conn, room, p["user_id"])
             room = conn.execute("select * from rooms where code = ?", (code,)).fetchone()
-    rows = conn.execute("select id, sender, payload from events where code = ? and id > ? and sender != ? order by id limit 200",
+    if not _in_room(conn, code, user["id"]):  # this player's game stopped checking in and was dropped (or never joined)
+        raise ApiError(410, "You lost connection and were removed from the match.")
+    rows =conn.execute("select id, sender, payload from events where code = ? and id > ? and sender != ? order by id limit 200",
                         (code, int(d.get("since") or 0), user["id"])).fetchall()
     events = [{"id": r["id"], "from": r["sender"], "payload": json.loads(r["payload"])} for r in rows]
     if not events and (room["closed"] or not _in_room(conn, code, user["id"])):

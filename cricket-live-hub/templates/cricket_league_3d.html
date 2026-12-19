@@ -86,6 +86,12 @@
   .side small { color: var(--muted); font-size: 12px; }
   .side .wait { color: var(--muted); font-size: 13px; }
   .vs-mid { font-weight: 900; color: var(--muted); }
+  .rank { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; vertical-align: middle; }
+  .rank.r0 { background: #dcfce7; color: #166534; } .rank.r1 { background: #dbeafe; color: #1e40af; }
+  .rank.r2 { background: #ede9fe; color: #6d28d9; }
+  .rank.r3 { background: linear-gradient(90deg, #fde68a, #f59e0b); color: #78350f; box-shadow: 0 0 0 1px #d97706 inset; }
+  .rank-bar { height: 6px; border-radius: 6px; background: #e2e8f0; margin-top: 5px; overflow: hidden; }
+  .rank-bar i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #22c55e, #3b82f6); }
   .msg-title { font-size: 26px; font-weight: 900; letter-spacing: -.02em; margin-bottom: 6px; }
   .msg-body { font-size: 15px; line-height: 1.6; color: #334155; }
   /* ---------- how to play ---------- */
@@ -1608,7 +1614,6 @@
     sole: new THREE.CapsuleGeometry(0.072, 0.15, 6, 12),
     jersey: new THREE.PlaneGeometry(0.24, 0.24),
     chest: new THREE.PlaneGeometry(0.15, 0.075),
-    sticker: new THREE.BoxGeometry(0.1, 0.13, 0.004),
     pad: new THREE.CapsuleGeometry(0.108, 0.17, 4, 12),
     shoe: new THREE.CapsuleGeometry(0.068, 0.15, 6, 12),
     helmet: new THREE.SphereGeometry(0.3, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.47),
@@ -1619,9 +1624,6 @@
     brim: new THREE.BoxGeometry(0.3, 0.025, 0.2),
     hatCrown: new THREE.CylinderGeometry(0.22, 0.25, 0.2, 20),
     hatBrim: new THREE.CylinderGeometry(0.42, 0.42, 0.02, 28),
-    blade: new THREE.BoxGeometry(0.13, 0.5, 0.055),
-    ridge: new THREE.BoxGeometry(0.045, 0.38, 0.035),
-    grip: new THREE.CylinderGeometry(0.026, 0.026, 0.24, 8),
   };
   const SKIN = [0xf1c27d, 0xe0ac69, 0xc68e5e, 0xa86b3c, 0x8d5524];
   const FACE = { white: T(0xffffff), black: new THREE.MeshBasicMaterial({ color: 0x111111 }), brow: T(0x3b2a1a), mouth: T(0x7a2e2e),
@@ -1654,12 +1656,83 @@
     u.chestM.map = textTex(key, t.fg, hex(t.c2), 128, 64, 36); u.chestM.needsUpdate = true;
   }
 
+  // The bat: a shaped willow blade (flat face, rounded edges, a raised spine down the back), painted grain, a
+  // maker's sticker on the face, a tapered shoulder and a spiral rubber grip. Toon-shaded and outlined like the players.
+  // Handle top at the origin, blade down -y (from -0.24 to -0.74), face towards -z.
+  let BAT_MATS = null;
+  function batMats() {
+    if (BAT_MATS) return BAT_MATS;
+    const toon = (map, o) => new THREE.MeshToonMaterial(Object.assign({ map, gradientMap: toonRamp }, o || {}));
+    const willow = canvasTex(128, 512, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, w, 0); // darker towards the edges, pale in the middle of the face
+      gr.addColorStop(0, "#b98446"); gr.addColorStop(0.16, "#dfb675"); gr.addColorStop(0.5, "#f1d49b"); gr.addColorStop(0.84, "#dfb675"); gr.addColorStop(1, "#b98446");
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 26; i++) { // straight willow grain running down the blade
+        const x = (i + 0.5) * (w / 26) + rand(-1.5, 1.5); g.strokeStyle = `rgba(140,88,38,${rand(0.22, 0.45)})`; g.lineWidth = rand(0.8, 1.8);
+        g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + rand(-2, 2), h * 0.35, x + rand(-2, 2), h * 0.7, x + rand(-1.5, 1.5), h); g.stroke();
+      }
+      const toe = g.createLinearGradient(0, h * 0.86, 0, h); toe.addColorStop(0, "rgba(120,70,30,0)"); toe.addColorStop(1, "rgba(120,70,30,0.35)");
+      g.fillStyle = toe; g.fillRect(0, h * 0.86, w, h * 0.14); // oiled toe
+    });
+    // the extruded blade's walls are UV'd in metres (u = across, v = 1 - distance down the blade): map that onto the canvas
+    willow.repeat.set(1 / 0.15, 2); willow.offset.set(0.5, -1);
+    const grip = canvasTex(64, 256, (g, w, h) => {
+      g.fillStyle = "#b91c1c"; g.fillRect(0, 0, w, h);
+      g.strokeStyle = "#5f0f0f"; g.lineWidth = 6;
+      for (let y = -w; y < h + w; y += 16) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + w * 0.7); g.stroke(); }
+      g.fillStyle = "rgba(255,255,255,0.12)"; for (let y = 0; y < h; y += 4) g.fillRect(0, y, w, 1); // rubber texture
+    });
+    grip.wrapS = grip.wrapT = THREE.RepeatWrapping;
+    const label = (draw) => canvasTex(256, 160, (g, w, h) => { g.clearRect(0, 0, w, h); draw(g, w, h); });
+    const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+    const sticker = label((g, w, h) => {
+      rr(g, 6, 6, w - 12, h - 12, 22); g.fillStyle = "#0b1739"; g.fill(); g.lineWidth = 6; g.strokeStyle = "#fbbf24"; g.stroke();
+      g.fillStyle = "#e11d48"; g.beginPath(); g.moveTo(24, h - 34); g.quadraticCurveTo(w / 2, h - 70, w - 24, h - 40); g.lineTo(w - 24, h - 28); g.quadraticCurveTo(w / 2, h - 52, 24, h - 22); g.fill(); // swoosh
+      g.fillStyle = "#fbbf24"; g.font = "900 64px Inter, Arial Black, Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("CL3D", w / 2, h / 2 - 14);
+    });
+    const toeLabel = label((g, w, h) => {
+      rr(g, 10, 40, w - 20, h - 80, 16); g.fillStyle = "#0b1739"; g.fill();
+      g.fillStyle = "#fff"; g.font = "800 44px Inter, Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("PRO", w / 2, h / 2 + 2);
+    });
+    const spine = canvasTex(64, 320, (g, w, h) => { // the sticker down the back of the bat
+      g.clearRect(0, 0, w, h); g.fillStyle = "#0b1739"; g.beginPath(); g.moveTo(10, 8); g.lineTo(w - 10, 8); g.lineTo(w - 10, h - 8); g.lineTo(10, h - 8); g.closePath(); g.fill();
+      g.fillStyle = "#e11d48"; g.fillRect(10, h - 40, w - 20, 10);
+      g.save(); g.translate(w / 2, h / 2 - 14); g.rotate(-Math.PI / 2); g.fillStyle = "#fbbf24"; g.font = "900 38px Inter, Arial Black, Arial";
+      g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("CL3D", 0, 0); g.restore();
+    });
+    BAT_MATS = {
+      spine: toon(spine, { transparent: true, alphaTest: 0.4 }),
+      willow: toon(willow), end: T(0xc28d52), grip: toon(grip), cap: T(0x111827), splice: T(0xd9ad70),
+      sticker: toon(sticker, { transparent: true, alphaTest: 0.4 }), toe: toon(toeLabel, { transparent: true, alphaTest: 0.4 }),
+    };
+    return BAT_MATS;
+  }
+  let BAT_GEO = null;
+  function batGeo() {
+    if (BAT_GEO) return BAT_GEO;
+    const s = new THREE.Shape(); // cross-section: flat face at -z, a raised spine down the back at +z
+    s.moveTo(-0.062, -0.021); s.lineTo(0.062, -0.021); s.quadraticCurveTo(0.067, -0.02, 0.067, -0.005); s.lineTo(0.066, 0.006);
+    s.quadraticCurveTo(0.045, 0.02, 0.02, 0.036); s.quadraticCurveTo(0, 0.045, -0.02, 0.036); s.quadraticCurveTo(-0.045, 0.02, -0.066, 0.006);
+    s.lineTo(-0.067, -0.005); s.quadraticCurveTo(-0.067, -0.02, -0.062, -0.021);
+    const blade = new THREE.ExtrudeGeometry(s, { depth: 0.5, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.004, bevelSegments: 3, curveSegments: 8 });
+    blade.rotateX(Math.PI / 2); blade.translate(0, 0.25, 0); // centred, so the outline copy can simply be scaled up
+    BAT_GEO = {
+      blade, handle: new THREE.CylinderGeometry(0.021, 0.019, 0.25, 16), cap: new THREE.SphereGeometry(0.023, 16, 8),
+      splice: new THREE.CylinderGeometry(0.022, 0.034, 0.05, 16), sticker: new THREE.PlaneGeometry(0.112, 0.07), toe: new THREE.PlaneGeometry(0.07, 0.044), spine: new THREE.PlaneGeometry(0.03, 0.15),
+    };
+    return BAT_GEO;
+  }
   function makeBat() {
-    const g = new THREE.Group(), willow = T(0xf0d29b), sticker = T(0xe11d48);
-    addPart(g, GEO.grip, T(0x1f2937), 0, -0.12, 0);
-    addPart(g, GEO.blade, willow, 0, -0.49, 0);
-    addPart(g, GEO.ridge, willow, 0, -0.5, 0.035, 1, 1, 1, false);
-    for (const z of [-0.029, 0.029]) addPart(g, GEO.sticker, sticker, 0, -0.36, z, 1, 1, 1, false);
+    const g = new THREE.Group(), m = batMats(), geo = batGeo();
+    const blade = new THREE.Mesh(geo.blade, [m.end, m.willow]); blade.position.y = -0.49; blade.castShadow = true; g.add(blade);
+    const line = new THREE.Mesh(geo.blade, OUTLINE_BOX); line.scale.set(1.08, 1.025, 1.2); blade.add(line);
+    addPart(g, geo.splice, m.splice, 0, -0.235, 0.004);             // the shoulder, where the handle goes into the blade
+    addPart(g, geo.handle, m.grip, 0, -0.115, 0);
+    addPart(g, geo.cap, m.cap, 0, 0.004, 0, 1, 0.45, 1, false);
+    const face = -0.0262;                                             // just proud of the flat face
+    const st = new THREE.Mesh(geo.sticker, m.sticker); st.position.set(0, -0.33, face); st.rotation.y = Math.PI; g.add(st);
+    const toe = new THREE.Mesh(geo.toe, m.toe); toe.position.set(0, -0.665, face); toe.rotation.y = Math.PI; g.add(toe);
+    const sp = new THREE.Mesh(geo.spine, m.spine); sp.position.set(0, -0.4, 0.0505); g.add(sp); // on the crest of the spine
     return g;
   }
 
@@ -4154,7 +4227,7 @@
     let dz = 0, hop = 0;
     if (f === "front") { // one step forward: the front foot goes out and plants, the body moves with it
       const u = smooth(clamp(ft / 0.28, 0, 1));
-      p.stride = Math.max(p.stride, 1.2 * u); p.back *= 1 - u; p.lean = Math.min(p.lean, 0.1); p.crouch = Math.max(p.crouch, 0.2 * u);
+      p.stride = Math.max(p.stride, 1.2 * u); p.back *= 1 - u; p.lean = Math.min(p.lean, 0.1); p.crouch = Math.max(p.crouch, 0.1 * u);
       dz = -0.3 * u;
     } else if (f === "back") { // the back foot steps back towards the stumps, standing tall
       const u = smooth(clamp(ft / 0.25, 0, 1));
@@ -4181,12 +4254,12 @@
     // Footwork, as where each foot is planted (ankles, in the batter's frame): the front foot (right, nearer the
     // bowler) strides out towards the ball, or is cleared away to the leg side for a big hit; back-foot shots step
     // back and across; a sweep goes down on the back knee; on the follow-through the back foot pivots up onto its toe.
-    const fR = _fR.set(0.2 + 0.2 * st - 0.1 * bk + 0.06 * cr, 0.09, 0.03 - 0.03 * st + 0.12 * cl);
-    const fL = _fL.set(-0.2 - 0.16 * bk - 0.12 * cr + 0.03 * pv, 0.09 + 0.04 * pv + 0.05 * cr, 0.03 + 0.05 * cr);
+    const fR = _fR.set(0.19 + 0.14 * st - 0.08 * bk + 0.06 * cr, 0.09, 0.03 - 0.03 * st + 0.12 * cl);
+    const fL = _fL.set(-0.19 - 0.12 * bk - 0.12 * cr + 0.03 * pv, 0.09 + 0.04 * pv + 0.05 * cr, 0.03 + 0.05 * cr);
     // The hips move with the weight (over the front foot, or back), and the shoulders' turn (twist) comes partly
     // from the hips and partly from the waist. Steps are short (these are short legs), so the knees only flex a little.
-    const turn = 0.35 * p.twist, hx = 0.1 * st - 0.08 * bk + 0.03 * pv + 0.03 * cr, hz = 0.03 * cl;
-    let hy = legH(0.2, -0.4) - 0.02 - 0.03 * st - 0.25 * cr;
+    const turn = 0.35 * p.twist, hx = 0.08 * st - 0.07 * bk + 0.03 * pv + 0.03 * cr, hz = 0.03 * cl;
+    let hy = legH(0.08, -0.16) - 0.01 - 0.01 * st - 0.25 * Math.max(0, cr - 0.2) / 0.8; // stands tall: only real crouching strokes sink
     for (const [f, side] of [[fR, 1], [fL, -1]]) {
       const dxz = Math.hypot(f.x - (hx + side * 0.1 * Math.cos(turn)), f.z - (hz - side * 0.1 * Math.sin(turn))), reach = LEG.thigh + LEG.shin - 0.015;
       hy = Math.min(hy, f.y + Math.sqrt(Math.max(0.01, reach * reach - dxz * dxz)));
@@ -4404,7 +4477,7 @@
       ADMIN.code = code; $("adCode").value = ""; formMsg("adMsg", "");
       $("adStats").innerHTML = [["Accounts", t.accounts], ["Saved seasons", t.seasons], ["Match rooms", `${t.rooms}`], ["Match messages", t.match_messages]]
         .map(([k, v]) => `<div><b>${v}</b>${k}</div>`).join("");
-      $("adUsers").innerHTML = adTable([["Username", (u) => u.username], ["Team", (u) => u.team], ["Online W", (u) => u.wins], ["Online L", (u) => u.losses],
+      $("adUsers").innerHTML = adTable([["Username", (u) => u.username], ["Team", (u) => u.team], ["Rank", (u) => { const r = rankOf(u.wins); return `${r.icon} ${r.name}`; }],["Online W", (u) => u.wins], ["Online L", (u) => u.losses],
         ["Sign-ins", (u) => u.sign_ins], ["Joined", (u) => adWhen(u.created)]], d.users);
       $("adSeasons").innerHTML = adTable([["Player", (s) => s.player], ["Team", (s) => s.team], ["Year", (s) => s.year], ["P", (s) => s.played], ["W", (s) => s.won],
         ["L", (s) => s.lost], ["Progress", (s) => s.matches_done], ["Champion", (s) => s.champion], ["Last played", (s) => adWhen(s.updated)]], d.seasons);
@@ -4468,8 +4541,11 @@
   function openLobby() {
     const me = S.me;
     $("lbBadge").innerHTML = badgeHTML(me.team);
-    $("lbName").textContent = me.username;
-    $("lbRecord").textContent = `${me.wins} win${me.wins === 1 ? "" : "s"} · ${me.losses} loss${me.losses === 1 ? "" : "es"}`;
+    $("lbName").innerHTML = `${esc(me.username)} ${rankHTML(me.wins)}`;
+    const rk = rankOf(me.wins), next = RANKS[rk.i + 1], togo = next ? next.min - me.wins : 0;
+    $("lbRecord").innerHTML = `${me.wins} win${me.wins === 1 ? "" : "s"} · ${me.losses} loss${me.losses === 1 ? "" : "es"}` +
+      (next ? ` · ${togo} more win${togo === 1 ? "" : "s"} to ${next.icon} ${next.name}` +
+        `<div class="rank-bar"><i style="width:${Math.round((100 * (me.wins - rk.min)) / (next.min - rk.min))}%"></i></div>` : " · top rank!");
     renderPicker($("pickOnline"), me.team, (k) => { me.team = k; call("team", { team: k }).catch(() => {}); openLobby(); });
     renderChips($("oversChipsOnline"), [1, 2, 3, 5, 10], S.setup.overs, (v) => { S.setup.overs = v; openLobby(); }, null, true);
     renderChips($("wktChipsOnline"), [1, 2, 3, 5, 10], S.setup.wkts, (v) => { S.setup.wkts = v; openLobby(); });
@@ -4507,7 +4583,11 @@
         }
       } catch (e) {
         if (S.net !== net) return;
-        if (e.status === 404 || e.status === 403) return roomClosed(net.inMatch ? "Your opponent left the match." : "This room has closed.");
+        if (e.status === 404 || e.status === 403) return roomClosed(net.inMatch ? "Your opponent left the match." : "This room has closed.", true);
+        if (e.status === 410) { // this computer was dropped from the room: the opponent gets the win
+          if (net.inMatch && S.me) call("result", { won: false }).then((r) => setProfile(r.profile)).catch(() => {});
+          return roomClosed(net.inMatch ? "You lost connection for too long and were removed, so the match counts as a loss." : e.message);
+        }
         if (e.status === 401) return roomClosed("Please sign in again.");
         if (++net.fails >= 6) return roomClosed("Lost connection to the app. Keep the Cricket Live Hub tab open while you play.");
       }
@@ -4523,14 +4603,14 @@
     net.room = room;
     const hadPeer = !!net.peer;
     net.peer = room.players.find((p) => p.id !== S.me.id) || null;
-    if (!net.isHost && !room.players.some((p) => p.host)) return roomClosed("The host closed the room.");
+    if (!net.isHost && !room.players.some((p) => p.host)) return roomClosed(net.inMatch ? "The host disconnected." : "The host closed the room.", true);
     if (hadPeer && !net.peer && net.inMatch) return opponentLeft();
     renderRoom();
   }
   function renderRoom() {
     const net = S.net; if (!net || !net.room) return;
     const host = net.room.players.find((p) => p.host), guest = net.room.players.find((p) => !p.host);
-    const side = (m) => m ? `${badgeHTML(m.team, "lg")}<b>${esc(m.name)}</b><small>${IPL[m.team] ? IPL[m.team].name : ""}</small>`
+    const side = (m) => m ? `${badgeHTML(m.team, "lg")}<b>${esc(m.name)}</b>${rankHTML(m.wins || 0)}<small>${IPL[m.team] ? IPL[m.team].name : ""}</small>`
       : `<div class="wait">Waiting for a player…</div>`;
     $("roomHost").innerHTML = side(host); $("roomGuest").innerHTML = side(guest);
     const mine = net.room.players.find((p) => p.id === S.me.id);
@@ -4545,13 +4625,20 @@
       (net.isHost ? "" : net.peer ? " · waiting for the host to start…" : "");
     formMsg("roomMsg", sameTeam ? "You both picked the same team. One of you needs to pick another." : "");
   }
-  function roomClosed(text) {
+  // forfeit: the room closed because the other player went (not because this computer lost its connection),
+  // so a match in progress counts as a win here
+  function roomClosed(text, forfeit) {
     const wasInMatch = S.net && S.net.inMatch;
     S.net = null;
     if (wasInMatch || S.mode === "online") {
       S.token++; S.phase = "paused"; $("hud").classList.add("hidden");
-      showMsg("Match ended", `<p>${text}</p>`, [{ label: "Back to lobby", fn: backToLobby }]);
+      if (wasInMatch && forfeit) { winByForfeit(); text += " You win the match!"; }
+      showMsg(wasInMatch && forfeit ? "🏆 You win!" : "Match ended", `<p>${text}</p>`, [{ label: "Back to lobby", fn: backToLobby }]);
     } else { openLobby(); formMsg("lbMsg", text); }
+  }
+  function winByForfeit() {
+    if (!S.me) return;
+    call("result", { won: true }).then((r) => setProfile(r.profile)).catch(() => {});
   }
   function backToLobby() { S.token++; S.phase = "menu"; S.inn = null; S.mode = null; resetField(); $("hud").classList.add("hidden"); hideMsg(); openLobby(); }
   function leaveRoom() {
@@ -4561,13 +4648,25 @@
   }
   function opponentLeft() {
     if (!S.net) return;
+    if (!S.net.inMatch) return; // (the match had already finished and been recorded)
     S.net.inMatch = false; S.token++; S.phase = "paused"; $("hud").classList.add("hidden");
-    showMsg("Opponent left", "<p>Your opponent disconnected from the match.</p>", [{ label: "Back to lobby", fn: leaveRoom }]);
+    winByForfeit();
+    showMsg("🏆 You win!", "<p>Your opponent disconnected from the match, so it counts as a win for you.</p>", [{ label: "Back to lobby", fn: leaveRoom }]);
+  }
+  // Ranks from online wins: 0-9 Beginner, 10-24 Advancing, 25-49 Pro, 50+ Elite
+  const RANKS = [{ min: 0, name: "Beginner", icon: "🌱" }, { min: 10, name: "Advancing", icon: "📈" },
+    { min: 25, name: "Pro", icon: "⭐" }, { min: 50, name: "Elite", icon: "👑" }];
+  function rankOf(wins) { let i = 0; while (i + 1 < RANKS.length && (wins || 0) >= RANKS[i + 1].min) i++; return Object.assign({ i }, RANKS[i]); }
+  function rankHTML(wins) { const r = rankOf(wins); return `<span class="rank r${r.i}">${r.icon} ${r.name}</span>`; }
+  function setProfile(p) { // after a result: the new record, and a message if that win moved the player up a rank
+    const before = S.me ? rankOf(S.me.wins).i : 0; S.me = p;
+    const now = rankOf(p.wins);
+    if (now.i > before) showToast(`${now.icon} Ranked up! You're now ${now.name}`);
   }
   function recordResult(winner) {
     if (!S.me || winner === null) return;
     const meIdx = S.teams.findIndex((t) => t.kind === "human");
-    call("result", { won: winner === meIdx }).then((r) => { S.me = r.profile; }).catch(() => {});
+    call("result", { won: winner === meIdx }).then((r) => setProfile(r.profile)).catch(() => {});
   }
   function hostStart() {
     const net = S.net; if (!net || !net.isHost || !net.peer) return;
