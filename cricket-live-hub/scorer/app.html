@@ -312,6 +312,31 @@
   .pick { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.16); }
   .tabs button { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.15); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
   .tbl th, .tbl td, .over, .hl { border-color: rgba(255,255,255,.12); }
+
+  /* ================= look v3 ================= */
+  .scr:not(.hidden) { animation: scrIn .32s cubic-bezier(.2,.8,.3,1); }
+  @keyframes scrIn { from { opacity: 0; transform: translateY(14px); } }
+  .chase { height: 8px; border-radius: 8px; background: rgba(255,255,255,.14); overflow: hidden; margin-top: 8px; }
+  .chase i { display: block; height: 100%; width: 0; border-radius: 8px; background: linear-gradient(90deg, #fbbf24, #f97316); box-shadow: 0 0 12px rgba(251,191,36,.6); transition: width .5s cubic-bezier(.2,.8,.3,1); }
+  .big.bump { animation: bump .45s cubic-bezier(.2,.8,.3,1); } @keyframes bump { 30% { transform: scale(1.08); color: #fde68a; } }
+  #burst { position: fixed; left: 50%; top: 40%; z-index: 90; pointer-events: none; opacity: 0; transform: translate(-50%, -50%);
+    font: italic 900 74px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing: -.02em; color: #fff; -webkit-text-stroke: 2px rgba(0,0,0,.25); white-space: nowrap; }
+  #burst.go { animation: burst 1.25s cubic-bezier(.2,.8,.3,1) forwards; }
+  #burst.b4 { color: #60a5fa; text-shadow: 0 0 30px rgba(59,130,246,.9), 0 6px 0 #1e3a8a; }
+  #burst.b6 { color: #c084fc; text-shadow: 0 0 30px rgba(168,85,247,.9), 0 6px 0 #581c87; }
+  #burst.bw { color: #f87171; text-shadow: 0 0 30px rgba(239,68,68,.9), 0 6px 0 #7f1d1d; }
+  #burst.b50 { color: #fcd34d; text-shadow: 0 0 30px rgba(251,191,36,.9), 0 6px 0 #78350f; }
+  @keyframes burst { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.3) rotate(-8deg); } 18% { opacity: 1; transform: translate(-50%, -50%) scale(1.12) rotate(-4deg); }
+    30% { transform: translate(-50%, -50%) scale(1) rotate(-4deg); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -64%) scale(1.04) rotate(-4deg); } }
+  .wzchips button.on { box-shadow: 0 0 0 3px rgba(52,211,153,.35); }
+  .board { position: relative; overflow: hidden; }
+  .board::before { content: ""; position: absolute; right: -60px; top: -60px; width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.16), transparent 65%); pointer-events: none; }
+  .board > * { position: relative; }
+  .pad button { transition: transform .08s, box-shadow .15s; } .pad button:not(:disabled):active { box-shadow: 0 0 0 3px rgba(255,255,255,.25); }
+  .mrow { transition: transform .1s; } .mrow:active { transform: scale(.98); }
+  .ball { box-shadow: inset 0 -2px 0 rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.15); }
+  .hero .brand img { animation: float 5s ease-in-out infinite; } @keyframes float { 50% { transform: translateY(-5px) rotate(-1.5deg); } }
+  @media (prefers-reduced-motion: reduce) { .scr:not(.hidden), .hero .brand img, .big.bump { animation: none; } }
 </style>
 </head>
 <body>
@@ -353,6 +378,7 @@
       <div class="bhead"><span id="scTeam"></span><span id="scInn"></span></div>
       <div class="big" id="scBig"></div>
       <div class="need" id="scNeed"></div>
+      <div class="chase hidden" id="scChase"><i id="scChaseBar"></i></div>
       <div class="bats" id="scBats"></div>
       <div class="bowl" id="scBowl"></div>
       <div class="overline" id="scOver"></div>
@@ -387,6 +413,7 @@
   <div class="pbar"><button id="pvClose">✕</button><button id="pvPrev">⏮</button><div class="grow"><span id="pvCount"></span><div class="prog hidden" id="pvProgBox"><i id="pvProg"></i></div></div><button id="pvNext">⏭</button><button id="pvSave">⬇ Save</button></div>
 </div>
 <div id="toast"></div>
+<div id="burst" aria-hidden="true"></div>
 
 <script>
 "use strict";
@@ -569,8 +596,10 @@ document.querySelectorAll("[data-go=home]").forEach((b) => (b.onclick = renderHo
 
 // ------------------------------------------------------------------ setup: one question per screen
 const TEAMS_KEY = "scorer_teams";
-const recentTeams = () => { try { return JSON.parse(localStorage.getItem(TEAMS_KEY) || "[]"); } catch (e) { return []; } };
+const DEFAULT_NAME = /^team \d( \(2\))?$/i; // "Team 1", "Team 2": never offered as a recent team
+const recentTeams = () => { try { return JSON.parse(localStorage.getItem(TEAMS_KEY) || "[]").filter((t) => t && t.name && !DEFAULT_NAME.test(t.name)); } catch (e) { return []; } };
 function rememberTeam(t) {
+  if (!t.name || DEFAULT_NAME.test(t.name)) return;
   const list = recentTeams().filter((x) => x.name.toLowerCase() !== t.name.toLowerCase());
   list.unshift({ name: t.name, players: [...new Set([...(t.players || []), ...(t.sugg || [])])].slice(0, 30) });
   localStorage.setItem(TEAMS_KEY, JSON.stringify(list.slice(0, 12)));
@@ -603,7 +632,9 @@ function wzRender() {
     html = `<input id="wzIn" maxlength="30" autocomplete="off" placeholder="${esc(s.ph)}" value="${esc(d[s.key] || "")}">` +
       (rec.length ? `<div class="lb">Recent teams</div><div class="wzchips">${rec.slice(0, 8).map((r, i) => `<button data-rt="${i}">${esc(r.name)}</button>`).join("")}</div>` : "");
     $("wzBody").innerHTML = html;
-    $("wzBody").querySelectorAll("[data-rt]").forEach((x) => (x.onclick = () => { const r = rec[+x.dataset.rt]; d[s.key] = r.name; d[s.recent] = r.players || []; wzNextStep(); }));
+    // a recent team fills the box (it doesn't jump ahead, so a stray tap can't replace a typed name)
+    $("wzBody").querySelectorAll("[data-rt]").forEach((x) => (x.onclick = () => { const r = rec[+x.dataset.rt]; $("wzIn").value = r.name; d[s.key] = r.name; d[s.recent] = r.players || [];
+      $("wzBody").querySelectorAll("[data-rt]").forEach((y) => y.classList.toggle("on", y === x)); }));
   } else if (s.kind === "num") {
     html = `<input id="wzIn" type="number" inputmode="numeric" min="${s.min}" max="${s.max}" value="${d[s.key]}"><div class="wzchips">${s.chips.map((c) => `<button data-c="${c}" class="${+d[s.key] === c ? "on" : ""}">${c}</button>`).join("")}</div>`;
     $("wzBody").innerHTML = html;
@@ -619,6 +650,7 @@ function wzRender() {
     $("wzBody").querySelectorAll("[data-v]").forEach((x) => (x.onclick = () => { d[s.key] = isNaN(+x.dataset.v) ? x.dataset.v : +x.dataset.v; wzNextStep(true); }));
   }
   const inp = $("wzIn");
+  if (inp && s.kind === "text") inp.oninput = inp.onchange = () => { d[s.key] = inp.value.trim().slice(0, 30); };
   if (inp) { inp.onkeydown = (e) => { if (e.key === "Enter" && s.kind !== "list") { e.preventDefault(); wzNextStep(); } }; if (s.kind !== "list") setTimeout(() => inp.focus(), 50); }
 }
 function flipCoin(call) {
@@ -638,10 +670,11 @@ function flipCoin(call) {
 function wzNextStep(chosen) {
   const list = steps(), s = list[WZ.i], d = WZ.d, inp = $("wzIn");
   if (!chosen && inp) {
-    if (s.kind === "text") d[s.key] = (inp.value.trim() || s.def).slice(0, 30);
+    if (s.kind === "text") d[s.key] = (inp.value.trim() || (d[s.key] || "").trim() || s.def).slice(0, 30);
     else if (s.kind === "num") d[s.key] = clamp(Math.round(+inp.value || s.def), s.min, s.max);
     else d[s.key] = inp.value;
     if (s.key === "t2" && d.t2.toLowerCase() === (d.t1 || "").toLowerCase()) d.t2 += " (2)";
+    if (s.kind === "text" && d[s.key] === s.def) toast(`No name typed: using "${s.def}" (you can rename it later from ⋯)`);
   }
   if (WZ.i < list.length - 1) { WZ.i++; wzRender(); window.scrollTo(0, 0); } else startMatch();
 }
@@ -677,6 +710,10 @@ function render() {
   $("scTitle").textContent = `${M.teams[0].name} v ${M.teams[1].name}`;
   $("scTeam").innerHTML = `${tbadge(BT.name, "sm")}${esc(BT.name)} batting`;
   $("scInn").textContent = `${ii ? "2nd" : "1st"} innings · ${M.overs} overs`;
+  if (S.lastRuns != null && S.lastRuns !== `${M.id}${ii}${st.runs}/${st.wk}`) { const b = $("scBig"); b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); }
+  S.lastRuns = `${M.id}${ii}${st.runs}/${st.wk}`;
+  $("scChase").classList.toggle("hidden", !st.target);
+  if (st.target) $("scChaseBar").style.width = `${Math.min(100, (100 * st.runs) / st.target)}%`;
   $("scBig").innerHTML = `${st.runs}/${st.wk}<small>${ovs(st.legal)} ov · RR ${st.legal ? ((st.runs * 6) / st.legal).toFixed(2) : "0.00"}</small>`;
   let need = "";
   if (st.target) { const n = st.target - st.runs, left = M.overs * 6 - st.legal; need = n > 0 ? `Need ${n} from ${left} ball${left === 1 ? "" : "s"}${left ? ` · RRR ${((n * 6) / left).toFixed(2)}` : ""}` : `Target ${st.target} reached`; }
@@ -734,8 +771,15 @@ function promptNeed(st) {
   else if (st.need === "bowler") askBowler(st);
   else if (st.need === "end") inningsOver(st);
 }
+const BURST = { four: ["FOUR!", "b4"], six: ["SIX!", "b6"], wicket: ["OUT!", "bw"], fifty: ["FIFTY!", "b50"], hundred: ["HUNDRED!", "b50"] };
+function burst(why) {
+  const b = BURST[why]; if (!b) return;
+  const el = $("burst"); el.className = ""; el.textContent = b[0]; void el.offsetWidth; el.className = "go " + b[1];
+  if (navigator.vibrate) try { navigator.vibrate(why === "wicket" ? [60, 40, 60] : 40); } catch (e) { /* not allowed */ }
+}
 async function addEvents(list) {
   const inn = M.innings[curII()]; list.forEach((e) => inn.ev.push(e)); await save(); render(); cleanup();
+  if (list.some((e) => e.k === "ball")) { const l = last(S.st.log); if (l) burst(l.why); }
   if (inCam() && list.some((e) => e.k === "ball")) { const l = last(S.st.log); if (l) toast(`${l.no}  ${l.txt.split(": ").slice(1).join(": ")}`); }
 }
 // a delivery: ask for the shot's direction first if it scored off the bat
@@ -890,12 +934,24 @@ async function toggleStar(l) {
   if (M.status !== "live") cleanup(true);
 }
 $("scCardBtn").onclick = () => goCard(curII());
+function renameTeams() {
+  const inp = (id, v) => `<input id="${id}" maxlength="30" autocomplete="off" autocapitalize="words" value="${esc(v)}">`;
+  formSheet("Team names", `<label class="lb">${tbadge(M.teams[0].name, "sm")}First team</label>${inp("fT0", M.teams[0].name)}<label class="lb">${tbadge(M.teams[1].name, "sm")}Second team</label>${inp("fT1", M.teams[1].name)}`, "Save", async () => {
+    const a = $("fT0").value.trim().slice(0, 30), b = $("fT1").value.trim().slice(0, 30);
+    if (!a || !b) return toast("Type both names");
+    if (a.toLowerCase() === b.toLowerCase()) return toast("The teams need different names");
+    M.teams[0].name = a; M.teams[1].name = b; if (M.result && result(M)) M.result = result(M);
+    await save(); M.teams.forEach(rememberTeam); closeSheet(); toast("Teams renamed");
+    if ($("scrScore").offsetParent) render(); else renderCard();
+  }, cancelBtn());
+}
 function matchMenu() {
   const st = S.st, cam = M.video !== "off" && !!Cam.stream, lastLog = last(allLogs(M));
   sheet("Menu", `<button class="btn" data-v="card">📊 Scorecard</button>` +
     (lastLog ? `<button class="btn" data-v="star">${lastLog.star ? "⭐ Stop keeping" : "⭐ Keep"} the last ball (${lastLog.no})</button>` : "") +
     (st.s >= 0 && st.n >= 0 && !st.ended ? `<button class="btn" data-v="swap">⇄ Swap the batters' ends</button>` : "") +
     (cam ? `<button class="btn" data-v="view">${inCam() ? "Show the full scoreboard" : "📹 Full-screen camera"}</button>` : "") +
+    `<button class="btn" data-v="rename">✏️ Rename teams</button>` +
     `<button class="btn" data-v="dirs">Ask where shots go (wagon wheel): ${M.dirs ? "On" : "Off"}</button>` +
     (st.bowler >= 0 ? `<button class="btn" data-v="bowler">Change bowler (injury)</button>` : "") +
     (st.need === "ball" || st.need === "batter" ? `<button class="btn" data-v="close">End this innings now</button>` : "") +
@@ -905,6 +961,7 @@ function matchMenu() {
     else if (v === "star") toggleStar(lastLog);
     else if (v === "swap") addEvents([{ k: "swap" }]);
     else if (v === "view") { S.camSmall = inCam(); camMode(!inCam()); }
+    else if (v === "rename") renameTeams();
     else if (v === "dirs") { M.dirs = !M.dirs; await save(); toast(`Wagon wheel questions ${M.dirs ? "on" : "off"}`); }
     else if (v === "bowler") { const s2 = Object.assign({}, st, { prevBowler: -1 }); bowlerPick(s2, (b) => addEvents([{ k: "bowler", b }])); }
     else if (v === "close") sheet("End the innings now?", `<p class="muted">Use this if the innings is cut short (rain, time).</p><button class="btn pri" data-v="y">End innings</button>${cancelBtn()}`, async () => { M.innings[curII()].closed = true; await save(); render(); });
@@ -998,13 +1055,13 @@ function renderCard() {
     `<div class="card"><h3>Wagon wheel${S.cardBat >= 0 ? ` · ${esc(BT.players[S.cardBat])}` : ""}</h3>${wheelSVG(shots)}<p class="muted small" style="text-align:center">${S.cardBat >= 0 ? "Tap the batter again to show everyone." : "Tap a batter above to see only their shots."}</p></div>` +
     (M.video !== "off" ? `<div class="card" id="hlCard"><h3>🎬 Highlights</h3><div id="hlList" class="muted small">Loading…</div></div>` : "") +
     `<div class="card"><h3>Ball by ball</h3>${overs || `<p class="muted small">No balls yet.</p>`}</div>` +
-    `<button class="btn" id="cdShare2">⤴ Share scorecard</button>` + (M.video !== "off" ? `<button class="btn danger" id="cdDelVid">🗑 Delete this match's video</button>` : "") +
+    `<button class="btn" id="cdShare2">⤴ Share scorecard</button><button class="btn" id="cdRename">✏️ Rename teams</button>` + (M.video !== "off" ? `<button class="btn danger" id="cdDelVid">🗑 Delete this match's video</button>` : "") +
     `<button class="btn danger" id="cdDel">Delete match</button>`;
   $("cdBody").querySelectorAll("tr[data-act=bat]").forEach((r) => (r.onclick = () => { const p = +r.dataset.p; S.cardBat = S.cardBat === p ? -1 : p; renderCard(); }));
   const logOf = (key) => { const [i, k] = key.split(":").map(Number); return replay(M, i).log.find((l) => l.k === k); };
   $("cdBody").querySelectorAll("[data-play]").forEach((b) => (b.onclick = () => { const l = logOf(b.dataset.play); Player.open([{ l, cap: l.cap }], metas); }));
   $("cdBody").querySelectorAll("[data-star]").forEach((b) => (b.onclick = () => { const l = logOf(b.dataset.star); if (M.video !== "off" && !hasClip(l, metas) && !l.star) toast("This ball's video has already been deleted"); toggleStar(l); }));
-  $("cdShare2").onclick = shareText;
+  $("cdShare2").onclick = shareText; $("cdRename").onclick = renameTeams;
   if ($("cdDelVid")) $("cdDelVid").onclick = () => sheet("Delete this match's video?", `<p class="muted">The scorecard is kept.</p><button class="btn danger" data-v="y">Delete video</button>${cancelBtn()}`, async () => {
     if (Cam.match === M.id) await Cam.stop(); for (const s of await DB.segMetas(M.id)) await DB.del("segs", s.id); M.video = "off"; await save(); toast("Video deleted"); goCard(S.cardInn); });
   $("cdDel").onclick = () => sheet("Delete this match?", `<p class="muted">The scorecard and any video are deleted from this phone.</p><button class="btn danger" data-v="y">Delete match</button>${cancelBtn()}`, async () => {
