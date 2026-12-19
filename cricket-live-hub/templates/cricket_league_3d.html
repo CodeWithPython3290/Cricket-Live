@@ -207,6 +207,14 @@
     background: var(--hud); color: #fff; font-size: 14px; white-space: nowrap; display: flex; gap: 12px; align-items: center;
     backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
   #status .keys { opacity: .8; font-size: 12.5px; }
+  /* a quiet hint on the home screen for new players (until they try the tutorial or hide the hint) */
+  .tuthint { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 12px; font-size: 13px; color: var(--muted); }
+  .tuthint.hidden { display: none; }
+  .tuthint .link { font-size: 13px; font-weight: 700; }
+  .tuthint .tutx { border: 0; background: none; color: var(--muted); font-size: 16px; line-height: 1; padding: 0 4px; cursor: pointer; opacity: .7; }
+  .tuthint .tutx:hover { opacity: 1; }
+  #tutChip.new { position: relative; }
+  #tutChip.new::after { content: ""; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: #22c55e; }
   /* the tutorial's coach panel */
   #tut { position: fixed; left: 16px; top: 78px; z-index: 30; max-height: calc(100vh - 200px); overflow-y: auto; width: min(330px, calc(100vw - 32px));
     padding: 16px 18px 14px; border-radius: 18px; background: rgba(9,14,35,.92); color: #fff; box-shadow: 0 14px 40px rgba(0,0,0,.4);
@@ -421,7 +429,9 @@
       <button class="big" data-go="season"><span class="ic">🏆</span><span>Play an IPL season<small>Go for the title · saved as you play</small></span></button>
       <button class="big" data-go="online"><span class="ic">🌐</span><span>Play online<small>Sign in and play a friend on another computer</small></span></button>
     </div>
-    <div class="homelinks"><button class="chip" data-go="tutorial">🎓 Tutorial</button><button class="chip" data-go="help">📖 How to play</button><button class="chip" data-go="options">⚙️ Options</button><button class="chip" data-go="admin">🔐 Accounts</button></div>
+    <div class="tuthint hidden" id="tutHint"><span>👋 New here?</span><button class="link" data-go="tutorial">Take the quick tutorial</button>
+      <button class="tutx" id="tutHintX" title="Hide" aria-label="Hide">×</button></div>
+    <div class="homelinks"><button class="chip" data-go="tutorial" id="tutChip">🎓 Tutorial</button><button class="chip" data-go="help">📖 How to play</button><button class="chip" data-go="options">⚙️ Options</button><button class="chip" data-go="admin">🔐 Accounts</button></div>
     <div id="homeUser" class="muted small center"></div>
     <div class="credit">Some features were inspired by Taran's cricket game ·
       <a href="https://tglauncher.weebly.com" target="_blank" rel="noopener noreferrer">tglauncher.weebly.com</a></div>
@@ -4946,7 +4956,7 @@
   // ================================================================ tutorial
   // A practice match with a coach panel. Each step asks the player to do one thing and moves on when they've done it
   // (the game tells the tutorial about each swing, run, delivery and finished ball). Steps with a button just explain,
-  // and the computer waits while they're on screen. Offered the first time the game is opened; skippable at any time.
+  // and the computer waits while they're on screen. A quiet hint on the home screen points new players to it; skippable at any time.
   const TUT_KEY = "cl3d_tutorial_done";
   const kb = (...ks) => ks.map((k) => `<kbd>${k}</kbd>`).join("");
   const TUT_STEPS = [
@@ -5049,14 +5059,14 @@
   }, 150);
   function tutClose() { S.tutorial = null; $("tut").classList.add("hidden"); store.set(TUT_KEY, "1"); }
   function tutFinish() { tutClose(); toMenu(); }
-  function offerTutorial() {
-    if (store.get(TUT_KEY) || S.inn) return;
-    showMsg("👋 First time playing?", `<p>Take the quick <b>interactive tutorial</b>: a practice match that teaches you batting, running, footwork and bowling, one step at a time.</p><p class="muted small">You can skip it now or at any point, and replay it later from 🎓 Tutorial on the home screen.</p>`,
-      [{ label: "🎓 Start the tutorial", fn: () => { ac(); startTutorial(); } }, { label: "Skip", fn: () => store.set(TUT_KEY, "1") }]);
+  function renderTutHint() { // shown on the home screen until the tutorial has been tried or the hint hidden
+    const fresh = !store.get(TUT_KEY);
+    $("tutHint").classList.toggle("hidden", !fresh); $("tutChip").classList.toggle("new", fresh);
   }
 
   // ================================================================ menus wiring
-  function renderHome() { $("homeUser").innerHTML = S.me ? `Signed in as <b>${esc(S.me.username)}</b>` : ""; }
+  function renderHome() { $("homeUser").innerHTML = S.me ? `Signed in as <b>${esc(S.me.username)}</b>` : ""; renderTutHint(); }
+  $("tutHintX").onclick = () => { store.set(TUT_KEY, "1"); renderTutHint(); };
   function renderSetup() {
     const s = S.setup;
     renderPicker($("pick1"), s.team, (k) => { s.team = k; renderSetup(); });
@@ -5152,7 +5162,6 @@
   // ================================================================ loop
   applyConditions({ venue: "MI", weather: "sunny", temp: 32 }); // menu backdrop; each match picks its own
   resetField(); renderHome(); applyGraphics();
-  setTimeout(offerTutorial, 700); // the first time the game is opened
   let last = performance.now() / 1000;
   const slow = { on: false, n: 0, t: 0, frame: 0 };
   function loop() {
