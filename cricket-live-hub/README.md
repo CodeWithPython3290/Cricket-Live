@@ -1,6 +1,6 @@
 # 🏏 Cricket Live Hub
 
-A Streamlit app with two tabs:
+A Streamlit app with two tabs, plus a separate installable **Cricket Scorer** app (see below):
 
 - **Live Center**: live cricket scores from ESPNcricinfo's public live-scores feed, refreshed every 30 seconds. International and IPL matches are listed before domestic and club games. There's also a player for official, publicly available YouTube live streams.
 - **HTML Viewer**: upload or paste an HTML file to preview it, view its source, download it, or open it in a new `about:blank` browser tab. It includes a **3D Cricket League** game template.
@@ -167,6 +167,31 @@ With [Turso](https://turso.tech) (a hosted, SQLite-compatible database) set up, 
 
    To run it on your own computer, put the same two lines in `.streamlit/secrets.toml`. That file is in `.gitignore`, so the token never goes to GitHub.
 5. **Bring the existing accounts across (once):** with the secrets in `.streamlit/secrets.toml` on your computer, run `python turso_import.py path/to/cricket_multiplayer.db`. It only adds accounts (skipping usernames already on Turso), copies their sign-ins and seasons, and never changes the .db file.
+
+## Cricket Scorer (installable app)
+
+The `scorer` folder is a separate app for scoring **real** matches on a phone. It's an installable web app: open it once, tap **Install** (Android) or **Share → Add to Home Screen** (iPhone), and it then opens full-screen from its own icon and works with no signal. Everything (matches and video) is saved only on the phone.
+
+- **Setting up a match:** team names and players (or tap a recent team), overs, players per side, the toss, and the video setting.
+- **Scoring:** big buttons for 0–6, wides, no-balls, byes, leg byes and wickets (bowled, caught, LBW, run out, stumped, hit wicket, retired), and **↶ Undo**. Strike changes, overs, free hits, the target and required rate are handled for you; ⇄ swaps the batters if needed. The bowler of the last over can't bowl the next one, and nobody can bowl more than a fifth of the overs. Tap a batter's RHB/LHB tag to change which hand they bat with.
+- **Wagon wheel:** after a scoring shot, tap where it went (or skip).
+- **Scorecard:** batting, bowling, extras, fall of wickets, the wagon wheel (tap a batter to see only theirs) and every ball, over by over. **Share** sends a text summary.
+- **Video (optional):** the phone films while you score, propped up behind the bowler's arm. Each ball's clip is the footage just before you tap its score (8, 12 or 20 seconds).
+  - **⭐ Highlights only** (the default) keeps wickets, 4s, 6s, fifties and hundreds, the last ball and any ball you ⭐ star, and deletes the rest as you go. The last 6 balls are kept for a while so you can still star them. A match uses about 100–150 MB instead of about 3 GB.
+  - **🎥 Keep everything** keeps the whole match. **🚫 No video** scores only.
+  - Watch any ball from the scorecard, **▶ Play all** the highlights, or **⬇ Save** a clip or the whole reel (with the score on screen) to the phone's gallery or the share sheet.
+  - The video is recorded in 5-second pieces, so unwanted footage can simply be deleted. **🗑 Delete this match's video** frees the space and keeps the scorecard.
+- The camera needs an HTTPS address, so put the app online as below rather than opening the file directly.
+
+**Putting it online (free, with GitHub Pages):**
+
+1. Push the `scorer` folder to the same GitHub repository as the rest of the app.
+2. On GitHub, open the repository's **Settings → Pages**. Under **Build and deployment**, pick **Deploy from a branch**, branch `main`, folder `/ (root)`, and click **Save**.
+3. After a minute the app is at `https://<your-github-name>.github.io/<repository-name>/scorer/`. Open that on a phone and install it.
+
+To test on your computer, run `python -m http.server 8000` in the `scorer` folder and open `http://localhost:8000` (the camera works on `localhost`). After changing the app, change `VERSION` in `scorer/sw.js` so installed copies pick up the update.
+
+Accounts aren't connected yet: the scorer doesn't need the Streamlit server, so it works at grounds with no signal.
 
 ## Sounds
 
