@@ -163,13 +163,87 @@
   #toast { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 80; background: #f8fafc; color: #0f172a; font-weight: 750; font-size: 14px;
     padding: 10px 16px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.4); opacity: 0; pointer-events: none; max-width: 90vw; text-align: center; }
   #toast.show { animation: toast 2.6s ease forwards; } @keyframes toast { 0% { opacity: 0; transform: translate(-50%, 10px); } 8%, 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
+  /* ================= look & feel ================= */
+  :root { --card: rgba(19,29,51,.9); --card2: #1c2846; --field: #0c1426; --line: rgba(148,163,184,.14); }
+  html { background: #070d1a; }
+  body { background: radial-gradient(900px 520px at 50% -200px, rgba(16,185,129,.24), transparent 70%), radial-gradient(600px 380px at 115% 8%, rgba(59,130,246,.12), transparent 70%), #070d1a; background-attachment: fixed; }
+  .card { background: linear-gradient(180deg, rgba(28,40,70,.72), rgba(15,23,42,.92)); border-color: rgba(148,163,184,.12); border-radius: 20px; box-shadow: 0 12px 30px rgba(0,0,0,.28); }
+  .btn { border-radius: 16px; background: linear-gradient(180deg, #223159, #1a2646); box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 4px 14px rgba(0,0,0,.25); }
+  .btn.pri { background: linear-gradient(180deg, #27dba2, #0ea371); color: #022c1e; box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 10px 26px rgba(16,185,129,.35); }
+  .btn.danger { background: linear-gradient(180deg, #2a1d2b, #221726); border-color: rgba(239,68,68,.25); }
+  .icon { background: linear-gradient(180deg, #223159, #18233f); border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+  input, textarea, select { background: #0b1325; border: 1.5px solid rgba(148,163,184,.18); transition: border-color .15s, box-shadow .15s; }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: rgba(52,211,153,.7); box-shadow: 0 0 0 4px rgba(16,185,129,.16); }
+  .lb { color: #7dd3b0; }
+  /* team badges */
+  .tb { width: 38px; height: 38px; border-radius: 50%; display: inline-grid; place-items: center; font-weight: 900; font-size: 13px; color: #fff; flex: none;
+    border: 2px solid #0b1220; box-shadow: inset 0 -3px 0 rgba(0,0,0,.18), inset 0 2px 0 rgba(255,255,255,.18); letter-spacing: .02em; }
+  .tb.sm { width: 24px; height: 24px; font-size: 10px; border-width: 1.5px; vertical-align: -6px; margin-right: 6px; }
+  .tbs { display: flex; flex: none; } .tbs .tb + .tb { margin-left: -12px; }
+  /* home */
+  .hero { position: relative; overflow: hidden; margin: 4px 0 2px; padding: 20px 18px 18px; border-radius: 26px; border: 1px solid rgba(52,211,153,.28);
+    background: linear-gradient(150deg, #11694c 0%, #0c4136 45%, #0b1a33 100%); box-shadow: 0 22px 50px rgba(0,0,0,.4); }
+  .hero::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, rgba(255,255,255,.04) 0 28px, transparent 28px 56px); }
+  .hero::after { content: ""; position: absolute; right: -70px; top: -70px; width: 240px; height: 240px; border-radius: 50%; border: 2px dashed rgba(255,255,255,.13); }
+  .hero > * { position: relative; z-index: 1; }
+  .hero .brand { margin: 0; } .hero .brand img { width: 62px; height: 62px; border-radius: 17px; box-shadow: 0 10px 24px rgba(0,0,0,.4); }
+  .hero h1 { font-size: 27px; margin: 0; } .hero .tag { color: #bfe9d8; font-size: 13.5px; margin-top: 2px; }
+  .hstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
+  .hstats div { background: rgba(2,6,23,.28); border: 1px solid rgba(255,255,255,.07); border-radius: 14px; padding: 9px 11px; }
+  .hstats b { display: block; font-size: 21px; font-weight: 900; font-variant-numeric: tabular-nums; } .hstats small { color: #a7d8c4; font-size: 11.5px; font-weight: 700; }
+  #newMatch { min-height: 60px; font-size: 18px; border-radius: 18px; margin-top: 16px; }
+  .mrow { background: linear-gradient(180deg, rgba(28,40,70,.7), rgba(15,23,42,.9)); border-color: rgba(148,163,184,.12); border-radius: 18px; padding: 13px 12px; box-shadow: 0 8px 20px rgba(0,0,0,.2); }
+  .mrow .res { color: var(--acc2); font-weight: 650; } .mrow .chev { color: var(--muted); font-size: 24px; line-height: 1; flex: none; }
+  .live { animation: blink 1.6s infinite; }
+  /* setup */
+  .wzbar { height: 6px; background: rgba(148,163,184,.14); } .wzbar i { background: linear-gradient(90deg, #10b981, #34d399); box-shadow: 0 0 12px rgba(52,211,153,.6); }
+  .wzq { font-size: 28px; }
+  .wzchips button { background: linear-gradient(180deg, #223159, #1a2646); }
+  .wzchoice button { background: linear-gradient(180deg, rgba(34,49,89,.9), rgba(24,35,63,.95)); box-shadow: 0 8px 20px rgba(0,0,0,.22); transition: border-color .15s, transform .1s; }
+  .wzchoice button:active { transform: scale(.98); border-color: var(--acc); }
+  /* toss */
+  .coinstage { position: relative; height: 250px; display: flex; align-items: flex-end; justify-content: center; perspective: 900px; }
+  .coinj { margin-bottom: 34px; } .coinj.go { animation: cjump 1.9s cubic-bezier(.3,.6,.45,1); }
+  @keyframes cjump { 0% { transform: translateY(0); } 45% { transform: translateY(-130px); } 80% { transform: translateY(0); } 88% { transform: translateY(-10px); } 100% { transform: translateY(0); } }
+  .coin { width: 132px; height: 132px; position: relative; transform-style: preserve-3d; }
+  .cf { position: absolute; inset: 0; border-radius: 50%; backface-visibility: hidden; -webkit-backface-visibility: hidden; display: grid; place-items: center;
+    background: radial-gradient(circle at 35% 30%, #fff6c4, #f6c945 38%, #c08a1e 100%); color: #8a4b08; font: 900 52px system-ui, sans-serif; text-shadow: 0 2px 0 #ffe9a3;
+    box-shadow: inset 0 0 0 6px #d89b28, inset 0 0 0 9px #ffe08a, inset 0 0 0 11px #c48a1f, 0 8px 22px rgba(0,0,0,.45); }
+  .cf small { display: block; font-size: 12px; letter-spacing: .14em; margin-top: -8px; } .ct { transform: rotateX(180deg); }
+  .coinsh { position: absolute; bottom: 22px; width: 118px; height: 18px; border-radius: 50%; background: rgba(0,0,0,.5); filter: blur(5px); }
+  .coinsh.go { animation: cshadow 1.9s cubic-bezier(.3,.6,.45,1); } @keyframes cshadow { 45% { transform: scale(.45); opacity: .35; } 80% { transform: scale(1); opacity: 1; } }
+  .tossmsg { text-align: center; font-size: 19px; margin: 4px 0 14px; } .tossmsg b { color: var(--gold); }
+  .tossbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .tossbtns > button { min-height: 62px; border-radius: 18px; font-size: 19px; font-weight: 850;
+    background: linear-gradient(180deg, #f8d461, #d69e2e); color: #4a2a03; box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 10px 24px rgba(214,158,46,.3); }
+  .tossbtns.full { display: block; }
+  /* scoring board + pad */
+  .board { background: linear-gradient(155deg, #133f37 0%, #10263f 55%, #0f1b34 100%); border-color: rgba(52,211,153,.2); box-shadow: 0 16px 36px rgba(0,0,0,.35); }
+  .big { font-size: 52px; text-shadow: 0 4px 18px rgba(0,0,0,.35); }
+  .bhead span:first-child { display: flex; align-items: center; color: #d1fae5; }
+  .pad button { background: linear-gradient(180deg, #24345e, #1a2646); border-color: rgba(148,163,184,.14); box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 4px 12px rgba(0,0,0,.25); }
+  .pad .p4 { background: linear-gradient(180deg, #3b82f6, #1d4ed8); border-color: transparent; } .pad .p6 { background: linear-gradient(180deg, #a855f7, #7e22ce); border-color: transparent; }
+  .pad .pw { background: linear-gradient(180deg, #ef4444, #b91c1c); border-color: transparent; color: #fff; }
+  .ball.b4 { background: linear-gradient(180deg, #3b82f6, #1d4ed8); } .ball.b6 { background: linear-gradient(180deg, #a855f7, #7e22ce); } .ball.bw { background: linear-gradient(180deg, #ef4444, #b91c1c); }
+  .cbot .p4 { background: linear-gradient(180deg, rgba(59,130,246,.8), rgba(29,78,216,.8)); } .cbot .p6 { background: linear-gradient(180deg, rgba(168,85,247,.8), rgba(126,34,206,.8)); }
+  .cbot .pw { background: linear-gradient(180deg, rgba(239,68,68,.85), rgba(185,28,28,.85)); }
+  /* sheets */
+  .sheet-bg { background: rgba(2,6,23,.55); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+  .sheet-box { background: linear-gradient(180deg, #17223d, #111a30); border-color: rgba(148,163,184,.16); padding-top: 24px; box-shadow: 0 -20px 50px rgba(0,0,0,.45); }
+  .sheet-box::before { content: ""; position: absolute; top: 9px; left: 50%; width: 44px; height: 5px; margin-left: -22px; border-radius: 5px; background: rgba(148,163,184,.35); }
+  .sheet-box h3 { font-size: 19px; }
+  .pick { background: linear-gradient(180deg, #223159, #1a2646); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+  .sheet-box input { font-size: 17px; padding: 13px 14px; }
+  /* scorecard */
+  .tabs button { border-radius: 14px; background: linear-gradient(180deg, #1c2846, #151f38); } .tabs button.on { background: linear-gradient(180deg, #14503f, #10352d); color: #fff; }
+  #toast { background: rgba(15,23,42,.94); color: #fff; border: 1px solid rgba(52,211,153,.45); box-shadow: 0 12px 30px rgba(0,0,0,.5); }
 </style>
 </head>
 <body>
 <div id="app">
   <!-- ======================= home ======================= -->
   <section id="scrHome" class="scr">
-    <div class="brand"><img src="icon-192.png" alt=""><div><h1>Cricket Scorer</h1><div class="muted small">Score real matches ball by ball · works offline</div></div></div>
+    <div class="hero"><div class="brand"><img src="icon-192.png" alt=""><div><h1>Cricket Scorer</h1><div class="tag">Score real matches ball by ball, with video highlights</div></div></div>
+      <div class="hstats" id="heroStats"></div></div>
     <div id="installBox" class="install hidden"><div class="grow" id="installText">Install the app on this phone for full-screen scoring and offline use.</div><button id="installBtn">Install</button></div>
     <button class="btn pri" id="newMatch" style="min-height:56px;font-size:17px;margin-top:14px">＋ New match</button>
     <div id="homeLive"></div>
@@ -305,7 +379,7 @@ function replay(m, ii) {
     else if (e.k === "swap") { const t = st.s; st.s = st.n; st.n = t; }
     else if (e.k === "ball" && st.s >= 0 && st.bowler >= 0) ball(st, e, k, BT, BW);
   });
-  st.allOut = st.wk >= BT.players.length - 1;
+  st.allOut = st.wk >= (m.n || BT.players.length) - 1;
   st.oversDone = st.legal >= m.overs * 6;
   st.chased = st.target != null && st.runs >= st.target;
   st.ended = !!inn.closed || st.allOut || st.oversDone || st.chased;
@@ -361,7 +435,7 @@ function result(m) {
   if (m.innings.length < 2) return null;
   const b = replay(m, 1); if (!b.ended) return null;
   const T0 = m.teams[m.innings[0].bat], T1 = m.teams[m.innings[1].bat];
-  if (b.runs >= b.target) { const w = T1.players.length - 1 - b.wk, left = m.overs * 6 - b.legal;
+  if (b.runs >= b.target) { const w = (m.n || T1.players.length) - 1 - b.wk, left = m.overs * 6 - b.legal;
     return { winner: m.innings[1].bat, text: `${T1.name} won by ${w} wicket${w === 1 ? "" : "s"}` + (left ? ` (${left} ball${left === 1 ? "" : "s"} left)` : "") }; }
   if (b.runs === b.target - 1) return { winner: -1, text: "Match tied" };
   const r = b.target - 1 - b.runs; return { winner: m.innings[0].bat, text: `${T0.name} won by ${r} run${r === 1 ? "" : "s"}` };
@@ -384,18 +458,26 @@ function renderInstall() {
 }
 $("installBtn").onclick = async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; renderInstall(); };
 
+const PAL = ["#2563eb", "#dc2626", "#16a34a", "#9333ea", "#ea580c", "#0891b2", "#db2777", "#ca8a04", "#4f46e5", "#0d9488"];
+function tbadge(name, cls) {
+  let h = 0; for (const c of String(name)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const ini = String(name).split(/\s+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "?";
+  return `<span class="tb ${cls || ""}" style="background:${PAL[h % PAL.length]}">${esc(ini)}</span>`;
+}
 function scoreLine(m, ii) { if (!m.innings[ii]) return ""; const st = replay(m, ii); return `${m.teams[m.innings[ii].bat].name} ${st.runs}/${st.wk} (${ovs(st.legal)})`; }
 async function renderHome() {
   if (M && Cam.stream) await Cam.stop();
   M = null; show("scrHome"); renderInstall();
   const ms = (await DB.all("matches")).sort((a, b) => b.updated - a.updated);
-  const row = (m) => `<button class="mrow" data-open="${m.id}"><div class="grow"><b>${esc(m.teams[0].name)} v ${esc(m.teams[1].name)}</b>` +
+  const row = (m) => `<button class="mrow" data-open="${m.id}"><span class="tbs">${tbadge(m.teams[0].name)}${tbadge(m.teams[1].name)}</span><div class="grow"><b>${esc(m.teams[0].name)} v ${esc(m.teams[1].name)}</b>` +
     `<small>${[scoreLine(m, 0), scoreLine(m, 1)].filter(Boolean).map(esc).join(" · ") || "Not started"}</small>` +
-    `<small>${new Date(m.created).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })} · ${m.overs} overs${m.result ? " · " + esc(m.result.text) : ""}</small></div>` +
-    (m.status === "live" ? `<span class="live">LIVE</span>` : "") + `</button>`;
+    `<small>${new Date(m.created).toLocaleDateString(undefined, { day: "numeric", month: "short" })} · ${m.overs} overs${m.result ? ` · <span class="res">${esc(m.result.text)}</span>` : ""}</small></div>` +
+    (m.status === "live" ? `<span class="live">LIVE</span>` : `<span class="chev">›</span>`) + `</button>`;
+  let runs = 0, wkts = 0; ms.forEach((m) => m.innings.forEach((_, ii) => { const st = replay(m, ii); runs += st.runs; wkts += st.wk; }));
+  $("heroStats").innerHTML = `<div><b>${ms.length}</b><small>Matches</small></div><div><b>${runs}</b><small>Runs scored</small></div><div><b>${wkts}</b><small>Wickets</small></div>`;
   const live = ms.filter((m) => m.status === "live"), done = ms.filter((m) => m.status !== "live");
   $("homeLive").innerHTML = live.length ? `<div class="lb">In progress</div>${live.map(row).join("")}` : "";
-  $("homeDone").innerHTML = done.length ? `<div class="lb">Finished matches</div>${done.map(row).join("")}` : `<p class="muted small" style="margin-top:16px;text-align:center">No matches yet. Tap New match to start scoring.</p>`;
+  $("homeDone").innerHTML = done.length ? `<div class="lb">Finished matches</div>${done.map(row).join("")}` : ms.length ? "" : `<p class="muted small" style="margin-top:16px;text-align:center">No matches yet. Tap New match to start scoring.</p>`;
   document.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => openMatch(b.dataset.open)));
   if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then((e) => { $("homeStore").textContent = `Using ${mb(e.usage || 0)} of phone storage${e.quota ? ` · ${mb(Math.max(0, e.quota - e.usage))} available` : ""}`; }).catch(() => {});
 }
@@ -405,17 +487,18 @@ document.querySelectorAll("[data-go=home]").forEach((b) => (b.onclick = renderHo
 // ------------------------------------------------------------------ setup: one question per screen
 const TEAMS_KEY = "scorer_teams";
 const recentTeams = () => { try { return JSON.parse(localStorage.getItem(TEAMS_KEY) || "[]"); } catch (e) { return []; } };
-function rememberTeam(t) { const list = recentTeams().filter((x) => x.name.toLowerCase() !== t.name.toLowerCase()); list.unshift({ name: t.name, players: t.players }); localStorage.setItem(TEAMS_KEY, JSON.stringify(list.slice(0, 12))); }
+function rememberTeam(t) {
+  const list = recentTeams().filter((x) => x.name.toLowerCase() !== t.name.toLowerCase());
+  list.unshift({ name: t.name, players: [...new Set([...(t.players || []), ...(t.sugg || [])])].slice(0, 30) });
+  localStorage.setItem(TEAMS_KEY, JSON.stringify(list.slice(0, 12)));
+}
 const WZ = { i: 0, d: {} };
 const STEPS = [
-  { key: "t1", q: "First team's name", kind: "text", ph: "e.g. Riverside CC", def: "Team 1", recent: "p1" },
-  { key: "t2", q: "Second team's name", kind: "text", ph: "e.g. Hill Park", def: "Team 2", recent: "p2" },
+  { key: "t1", q: "First team's name", kind: "text", ph: "e.g. Riverside CC", def: "Team 1", recent: "s1" },
+  { key: "t2", q: "Second team's name", kind: "text", ph: "e.g. Hill Park", def: "Team 2", recent: "s2" },
   { key: "overs", q: "How many overs each?", kind: "num", chips: [5, 6, 8, 10, 20], def: 10, min: 1, max: 50 },
   { key: "n", q: "How many players a side?", kind: "num", chips: [6, 8, 11], def: 11, min: 2, max: 15 },
-  { key: "p1", q: (d) => `Who's playing for ${d.t1}?`, kind: "list", sub: "One name per line. Or tap Next to use Player 1, Player 2…" },
-  { key: "p2", q: (d) => `Who's playing for ${d.t2}?`, kind: "list", sub: "One name per line. Or tap Next to use Player 1, Player 2…" },
-  { key: "toss", q: "Who won the toss?", kind: "choice", opts: (d) => [[0, "🪙", d.t1], [1, "🪙", d.t2]] },
-  { key: "chose", q: (d) => `${d.toss ? d.t2 : d.t1} chose to…`, kind: "choice", opts: () => [["bat", "🏏", "Bat first"], ["bowl", "🎯", "Bowl first"]] },
+  { key: "toss", q: "The toss", kind: "toss" },
   { key: "video", q: "Record video?", kind: "choice", opts: () => [["high", "⭐", "Highlights only", "Keeps wickets, 4s and 6s (recommended)"], ["all", "🎥", "Everything", "The whole match, about 1–2 GB an hour"], ["off", "🚫", "No video", "Just the score"]] },
 ];
 const steps = () => STEPS.filter((s) => s.key !== "video" || Cam.supported());
@@ -427,18 +510,22 @@ function wzRender() {
   $("wzQ").textContent = val(s.q); $("wzSub").textContent = s.sub || ""; $("wzSub").classList.toggle("hidden", !s.sub);
   const last = WZ.i === list.length - 1;
   $("wzNext").textContent = last ? "Start match" : "Next";
-  $("wzNextBox").classList.toggle("hidden", s.kind === "choice");
+  $("wzNextBox").classList.toggle("hidden", s.kind === "choice" || s.kind === "toss");
   let html = "";
   if (s.kind === "text") {
     const rec = recentTeams().filter((r) => ![d.t1, d.t2].includes(r.name) || d[s.key] === r.name);
     html = `<input id="wzIn" maxlength="30" autocomplete="off" placeholder="${esc(s.ph)}" value="${esc(d[s.key] || "")}">` +
       (rec.length ? `<div class="lb">Recent teams</div><div class="wzchips">${rec.slice(0, 8).map((r, i) => `<button data-rt="${i}">${esc(r.name)}</button>`).join("")}</div>` : "");
     $("wzBody").innerHTML = html;
-    $("wzBody").querySelectorAll("[data-rt]").forEach((x) => (x.onclick = () => { const r = rec[+x.dataset.rt]; d[s.key] = r.name; d[s.recent] = r.players.join("\n"); d.n = Math.max(2, Math.min(15, r.players.length)); wzNextStep(); }));
+    $("wzBody").querySelectorAll("[data-rt]").forEach((x) => (x.onclick = () => { const r = rec[+x.dataset.rt]; d[s.key] = r.name; d[s.recent] = r.players || []; wzNextStep(); }));
   } else if (s.kind === "num") {
     html = `<input id="wzIn" type="number" inputmode="numeric" min="${s.min}" max="${s.max}" value="${d[s.key]}"><div class="wzchips">${s.chips.map((c) => `<button data-c="${c}" class="${+d[s.key] === c ? "on" : ""}">${c}</button>`).join("")}</div>`;
     $("wzBody").innerHTML = html;
     $("wzBody").querySelectorAll("[data-c]").forEach((x) => (x.onclick = () => { $("wzIn").value = x.dataset.c; wzNextStep(); }));
+  } else if (s.kind === "toss") {
+    $("wzBody").innerHTML = `<div class="coinstage"><div class="coinsh" id="coinSh"></div><div class="coinj" id="coinJ"><div class="coin" id="coin"><div class="cf"><span>H<small>HEADS</small></span></div><div class="cf ct"><span>T<small>TAILS</small></span></div></div></div></div>` +
+      `<p class="tossmsg" id="tossMsg"><b>${esc(d.t2)}</b>, call it!</p><div class="tossbtns" id="tossBtns"><button data-call="h">Heads</button><button data-call="t">Tails</button></div>`;
+    $("tossBtns").querySelectorAll("[data-call]").forEach((x) => (x.onclick = () => flipCoin(x.dataset.call)));
   } else if (s.kind === "list") {
     $("wzBody").innerHTML = `<textarea id="wzIn" placeholder="${Array.from({ length: Math.min(4, d.n) }, (_, i) => `Player ${i + 1}`).join("\n")}">${esc(d[s.key] || "")}</textarea>`;
   } else {
@@ -447,6 +534,20 @@ function wzRender() {
   }
   const inp = $("wzIn");
   if (inp) { inp.onkeydown = (e) => { if (e.key === "Enter" && s.kind !== "list") { e.preventDefault(); wzNextStep(); } }; if (s.kind !== "list") setTimeout(() => inp.focus(), 50); }
+}
+function flipCoin(call) {
+  const d = WZ.d, res = Math.random() < 0.5 ? "h" : "t", word = (c) => (c === "h" ? "heads" : "tails");
+  $("tossBtns").innerHTML = ""; $("tossMsg").innerHTML = `${esc(d.t2)} call <b>${word(call)}</b>…`;
+  const coin = $("coin"); coin.style.transition = "none"; coin.style.transform = "rotateX(0deg)"; void coin.offsetWidth;
+  coin.style.transition = "transform 1.75s cubic-bezier(.25,.65,.3,1)"; coin.style.transform = `rotateX(${7 * 360 + (res === "t" ? 180 : 0)}deg)`;
+  ["coinJ", "coinSh"].forEach((id) => { $(id).classList.remove("go"); void $(id).offsetWidth; $(id).classList.add("go"); });
+  setTimeout(() => {
+    const won = call === res ? 1 : 0, wn = won ? d.t2 : d.t1; d.toss = won;
+    $("tossMsg").innerHTML = `It's <b>${word(res)}</b>! ${esc(wn)} won the toss.`;
+    $("tossBtns").classList.add("full");
+    $("tossBtns").innerHTML = `<p class="muted" style="text-align:center;margin:0 0 10px">What did ${esc(wn)} choose?</p><div class="wzchoice"><button data-v="bat"><span class="oi">🏏</span><span>Bat first</span></button><button data-v="bowl"><span class="oi">🎯</span><span>Bowl first</span></button></div>`;
+    $("tossBtns").querySelectorAll("[data-v]").forEach((x) => (x.onclick = () => { d.chose = x.dataset.v; wzNextStep(true); }));
+  }, 1950);
 }
 function wzNextStep(chosen) {
   const list = steps(), s = list[WZ.i], d = WZ.d, inp = $("wzIn");
@@ -463,13 +564,12 @@ $("wzBack").onclick = () => { if (WZ.i > 0) { WZ.i--; wzRender(); } else renderH
 $("newMatch").onclick = openSetup;
 async function startMatch() {
   const d = WZ.d;
-  const team = (name, text) => { const names = String(text || "").split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 15);
-    for (let i = names.length; i < d.n; i++) names.push(`Player ${i + 1}`); return { name, players: names, hand: {} }; };
-  const teams = [team(d.t1 || "Team 1", d.p1), team(d.t2 || "Team 2", d.p2)];
+  const team = (name, sugg) => ({ name, players: [], sugg: (sugg || []).slice(0, 30), hand: {} }); // names are typed in as they come in
+  const teams = [team(d.t1 || "Team 1", d.s1), team(d.t2 || "Team 2", d.s2)];
   teams.forEach(rememberTeam);
   const video = Cam.supported() ? d.video || "high" : "off", bat = d.chose === "bowl" ? 1 - (d.toss || 0) : d.toss || 0;
   M = { id: "m" + Date.now(), v: 1, created: Date.now(), updated: Date.now(), teams, overs: d.overs, toss: { won: d.toss || 0, chose: d.chose || "bat" },
-    video, clip: 12, dirs: video === "off", status: "live", result: null, innings: [{ bat, bowl: 1 - bat, ev: [] }] };
+    n: d.n, video, clip: 12, dirs: video === "off", status: "live", result: null, innings: [{ bat, bowl: 1 - bat, ev: [] }] };
   S.camSmall = false; await save(); goScore();
 }
 
@@ -489,7 +589,7 @@ function render() {
   const ii = curII(), inn = M.innings[ii], st = replay(M, ii), BT = M.teams[inn.bat], BW = M.teams[inn.bowl];
   S.st = st;
   $("scTitle").textContent = `${M.teams[0].name} v ${M.teams[1].name}`;
-  $("scTeam").textContent = `${BT.name} batting`;
+  $("scTeam").innerHTML = `${tbadge(BT.name, "sm")}${esc(BT.name)} batting`;
   $("scInn").textContent = `${ii ? "2nd" : "1st"} innings · ${M.overs} overs`;
   $("scBig").innerHTML = `${st.runs}/${st.wk}<small>${ovs(st.legal)} ov · RR ${st.legal ? ((st.runs * 6) / st.legal).toFixed(2) : "0.00"}</small>`;
   let need = "";
@@ -564,7 +664,12 @@ function extraFlow(x) {
 }
 function wicketFlow() {
   const st = S.st, inn = M.innings[curII()], BT = M.teams[inn.bat], BW = M.teams[inn.bowl], fh = st.freeHit;
-  const fielders = (title, cb) => sheet(title, `<div class="grid2">${BW.players.map((p, i) => `<button class="pick" data-v="${i}">${esc(p)}${i === st.bowler ? "<small>bowler</small>" : ""}</button>`).join("")}<button class="pick" data-v="-1">Not sure / sub</button></div>${cancelBtn()}`, (v) => cb(+v));
+  const fielders = (title, cb) => {
+    const known = BW.players.map((_, i) => i).sort((a, c) => (c === st.bowler) - (a === st.bowler)).slice(0, 10);
+    formSheet(title, (known.length ? `<div class="grid2">${known.map((i) => `<button class="pick" data-f="${i}">${esc(BW.players[i])}${i === st.bowler ? "<small>bowler</small>" : ""}</button>`).join("")}</div><label class="lb">Or type a name</label>` : "") +
+      dlist(BW, "dlF") + nameIn("fF", "dlF", "Fielder (optional)"), "Done", () => { const name = $("fF").value.trim(); closeSheet(); cb(name ? playerIdx(BW, name, name) : -1); }, cancelBtn(), { noFocus: known.length > 0 });
+    $("shBody").querySelectorAll("[data-f]").forEach((x) => (x.onclick = () => { closeSheet(); cb(+x.dataset.f); }));
+  };
   sheet(`How was ${pname(BT, st.s)} out?`, (fh ? `<p class="muted small">Free hit: only a run out counts.</p>` : "") +
     `<div class="grid2">${Object.entries(HOW).map(([k, v]) => `<button class="pick" data-v="${k}" ${fh && k !== "runout" && k !== "retired" ? "disabled" : ""}>${v}</button>`).join("")}</div>${cancelBtn()}`,
   (how) => {
@@ -579,27 +684,58 @@ function wicketFlow() {
     else done({});
   });
 }
-function pickPlayer(title, team, note, cb) {
-  sheet(title, `<div class="grid2">${team.players.map((p, i) => { const r = note(i); return `<button class="pick" data-v="${i}" ${r && r.off ? "disabled" : ""}>${esc(p)}${r && r.txt ? `<small>${esc(r.txt)}</small>` : ""}</button>`; }).join("")}</div>` +
-    `<div class="addp"><input id="addName" placeholder="Add a player" maxlength="30"><button id="addBtn">Add</button></div>` + undoBtn(), (v) => cb(+v), { keep: true });
-  $("addBtn").onclick = async () => { const n = $("addName").value.trim(); if (!n) return; team.players.push(n.slice(0, 30)); await save(); closeSheet(); cb(team.players.length - 1); };
+// Players are typed in as they come in (with suggestions from names used before).
+function playerIdx(T, name, fallback) {
+  name = String(name || "").trim().slice(0, 30) || fallback;
+  const i = T.players.findIndex((p) => p.toLowerCase() === name.toLowerCase());
+  if (i >= 0) return i; T.players.push(name); return T.players.length - 1;
+}
+function nextName(T, base) { let k = 1; while (T.players.some((p) => p.toLowerCase() === `${base} ${k}`.toLowerCase())) k++; return `${base} ${k}`; }
+const findP = (T, name) => (name ? T.players.findIndex((p) => p.toLowerCase() === name.trim().toLowerCase()) : -1);
+const dlist = (T, id) => `<datalist id="${id}">${[...new Set([...T.players, ...(T.sugg || [])])].map((p) => `<option value="${esc(p)}">`).join("")}</datalist>`;
+const nameIn = (id, list, ph) => `<input id="${id}" list="${list}" placeholder="${esc(ph)}" maxlength="30" autocomplete="off" autocapitalize="words" enterkeyhint="next">`;
+function formSheet(title, html, ok, onOk, extra, opts = {}) {
+  sheet(title, html + `<button class="btn pri" id="fOk">${ok}</button>` + (extra || ""), null, { keep: true });
+  $("fOk").onclick = onOk;
+  const ins = [...$("shBody").querySelectorAll("input")];
+  ins.forEach((inp, i) => (inp.onkeydown = (e) => { if (e.key !== "Enter") return; e.preventDefault(); if (i < ins.length - 1) ins[i + 1].focus(); else onOk(); }));
+  if (ins.length) ins[ins.length - 1].setAttribute("enterkeyhint", "done");
+  if (!opts.noFocus && ins[0]) setTimeout(() => ins[0].focus(), 80);
 }
 function askOpeners() {
-  const inn = M.innings[curII()], BT = M.teams[inn.bat];
-  pickPlayer(`${BT.name}: opening batter on strike`, BT, () => null, (s) =>
-    pickPlayer("Non-striker", BT, (i) => (i === s ? { off: 1, txt: "on strike" } : null), (n) =>
-      bowlerPick(replay(M, curII()), (b) => addEvents([{ k: "open", s, n }, { k: "bowler", b }]))));
+  const inn = M.innings[curII()], BT = M.teams[inn.bat], BW = M.teams[inn.bowl];
+  formSheet("Who's opening?", `<p class="muted small" style="margin-top:-4px">${tbadge(BT.name, "sm")}${esc(BT.name)} batting · ${esc(BW.name)} bowling</p>` + dlist(BT, "dlBat") + dlist(BW, "dlBowl") +
+    `<label class="lb">Batter on strike</label>${nameIn("fS", "dlBat", "Name")}<label class="lb">Other batter</label>${nameIn("fN", "dlBat", "Name")}` +
+    `<label class="lb">Opening bowler</label>${nameIn("fB", "dlBowl", "Name")}`, "Start scoring", () => {
+    const a = $("fS").value.trim(), c = $("fN").value.trim();
+    if (a && c && a.toLowerCase() === c.toLowerCase()) return toast("The two batters need different names");
+    const s = playerIdx(BT, a, nextName(BT, "Batter")), n = playerIdx(BT, c, nextName(BT, "Batter")), b = playerIdx(BW, $("fB").value, nextName(BW, "Bowler"));
+    closeSheet(); addEvents([{ k: "open", s, n }, { k: "bowler", b }]);
+  });
 }
 function askBatter(st) {
-  const BT = M.teams[M.innings[curII()].bat];
-  pickPlayer(`New batter (${st.s < 0 ? "on strike" : "non-striker"})`, BT, (i) => (st.bt[i].out ? { off: 1, txt: "out" } : i === st.s || i === st.n ? { off: 1, txt: "batting" } : st.bt[i].order ? { txt: "retired" } : null), (p) => addEvents([{ k: "batter", p }]));
+  const BT = M.teams[M.innings[curII()].bat], last = st.fow.length ? st.fow[st.fow.length - 1] : null;
+  formSheet("New batter", (last ? `<p class="muted small" style="margin-top:-4px">${esc(pname(BT, last.p))} out for ${st.bt[last.p].r}. ${st.s < 0 ? "The new batter takes strike." : "The new batter goes to the non-striker's end."}</p>` : "") +
+    dlist(BT, "dlBat") + nameIn("fP", "dlBat", "New batter's name"), "Done", () => {
+    const name = $("fP").value.trim(), ex = findP(BT, name);
+    if (ex >= 0 && st.bt[ex] && st.bt[ex].out) return toast(`${BT.players[ex]} is already out`);
+    if (ex >= 0 && (ex === st.s || ex === st.n)) return toast(`${BT.players[ex]} is already batting`);
+    const p = playerIdx(BT, name, nextName(BT, "Batter")); closeSheet(); addEvents([{ k: "batter", p }]);
+  }, undoBtn());
 }
 function bowlerPick(st, cb) {
   const BW = M.teams[M.innings[curII()].bowl], q = quota(M);
-  let note = (i) => { const w = st.bw[i], fig = w.balls ? `${ovs(w.balls)}-${w.m}-${w.r}-${w.w}` : "";
-    if (i === st.prevBowler) return { off: 1, txt: "bowled the last over" }; if (w.balls >= q * 6) return { off: 1, txt: `${q} overs done` }; return { txt: fig }; };
-  if (BW.players.every((_, i) => note(i).off)) note = (i) => ({ txt: st.bw[i].balls ? `${ovs(st.bw[i].balls)} ov` : "" });
-  pickPlayer(`${BW.name}: who's bowling over ${Math.floor(st.legal / 6) + 1}?`, BW, note, cb);
+  const used = BW.players.map((_, i) => i).filter((i) => st.bw[i] && st.bw[i].balls > 0);
+  const why = (i) => (i === st.prevBowler ? "bowled the last over" : st.bw[i] && st.bw[i].balls >= q * 6 ? `has bowled ${q} over${q > 1 ? "s" : ""}` : "");
+  const chips = used.map((i) => { const w = st.bw[i]; return `<button class="pick" data-bw="${i}" ${why(i) ? "disabled" : ""}>${esc(BW.players[i])}<small>${why(i) || `${ovs(w.balls)}-${w.m}-${w.r}-${w.w}`}</small></button>`; }).join("");
+  formSheet(`Over ${Math.floor(st.legal / 6) + 1}: who's bowling?`, (used.length ? `<div class="grid2">${chips}</div><label class="lb">Or a new bowler</label>` : "") +
+    dlist(BW, "dlBowl") + nameIn("fB", "dlBowl", "Bowler's name"), used.length ? "New bowler" : "Done", () => {
+    const name = $("fB").value.trim(), ex = findP(BW, name);
+    if (ex >= 0 && why(ex)) return toast(`${BW.players[ex]} ${why(ex)}`);
+    if (!name && used.length) return toast("Tap a bowler above, or type a new name");
+    const b = playerIdx(BW, name, nextName(BW, "Bowler")); closeSheet(); cb(b);
+  }, undoBtn(), { noFocus: used.length > 0 });
+  $("shBody").querySelectorAll("[data-bw]").forEach((x) => (x.onclick = () => { closeSheet(); cb(+x.dataset.bw); }));
 }
 function askBowler(st) { bowlerPick(st, (b) => addEvents([{ k: "bowler", b }])); }
 function inningsOver(st) {
@@ -612,7 +748,7 @@ function inningsOver(st) {
   } else finishMatch();
 }
 async function finishMatch() {
-  M.status = "done"; M.result = result(M) || { winner: -1, text: "Match over" }; await save();
+  M.status = "done"; M.result = result(M) || { winner: -1, text: "Match over" }; await save(); M.teams.forEach(rememberTeam);
   await Cam.stop(); await cleanup(true);
   const hl = (await clipsFor(M)).length;
   sheet("Match over", `<p class="res" style="font-size:18px">${esc(M.result.text)}</p><p class="muted">${esc(scoreLine(M, 0))}<br>${esc(scoreLine(M, 1))}</p>` +
