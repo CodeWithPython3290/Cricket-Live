@@ -59,6 +59,11 @@ create table if not exists seasons (
     data    text not null,
     updated real not null
 );
+create table if not exists achievements (
+    user_id integer primary key references users(id) on delete cascade,
+    data    text not null,
+    updated real not null
+);
 """
 LIVE_SCHEMA = """
 create table if not exists rooms (
@@ -410,6 +415,37 @@ def op_season_reset(conn, d, rid):
 
 
 # --------------------------------------------------------------------------- #
+# Achievements: {id: unlocked-at (ms)} per account. The game sends what it has; the two are merged (an achievement is
+# never taken away) and the merged set comes back.
+# --------------------------------------------------------------------------- #
+ACH_ID_RE = re.compile(r"^[A-Za-z0-9]{1,24}$")
+
+
+def op_ach_sync(conn, d, rid):
+    user = _auth(conn, d)
+    incoming = d.get("ach") or {}
+    if not isinstance(incoming, dict):
+        raise ApiError(400, "That achievement data isn't valid.")
+    row = conn.execute("select data from achievements where user_id = ?", (user["id"],)).fetchone()
+    try:
+        have = json.loads(row["data"]) if row else {}
+    except ValueError:
+        have = {}
+    changed = False
+    for k, v in incoming.items():
+        if isinstance(k, str) and ACH_ID_RE.match(k) and isinstance(v, (int, float)) and not isinstance(v, bool) and k not in have:
+            have[k] = int(v)
+            changed = True
+    if len(have) > 200:
+        raise ApiError(413, "Too many achievements.")
+    if changed:
+        conn.execute("insert into achievements (user_id, data, updated) values (?, ?, ?) "
+                     "on conflict(user_id) do update set data = excluded.data, updated = excluded.updated",
+                     (user["id"], json.dumps(have), time.time()))
+    return {"ach": have}
+
+
+# --------------------------------------------------------------------------- #
 # Admin view (the game's "Accounts" button, behind an admin code): read-only, and never includes password hashes,
 # salts or sign-in tokens. Only a SHA-256 fingerprint of the code is kept here, so the code can't be read from the
 # public repo; after 5 wrong codes, all admin requests are refused for 60 seconds.
@@ -456,6 +492,8 @@ def _accounts_file():
                             [tuple(r) for r in _remote.execute("select token, user_id, created from sessions").fetchall()])
             out.executemany("insert into seasons values (?, ?, ?)",
                             [tuple(r) for r in _remote.execute("select user_id, data, updated from seasons").fetchall()])
+            out.executemany("insert into achievements values (?, ?, ?)",
+                            [tuple(r) for r in _remote.execute("select user_id, data, updated from achievements").fetchall()])
             out.execute("commit")
         return path.read_bytes()
 
@@ -510,7 +548,7 @@ OPS = {
     "signup": op_signup, "login": op_login, "me": op_me, "logout": op_logout, "team": op_team, "result": op_result,
     "room_create": op_room_create, "room_join": op_room_join, "room_leave": op_room_leave,
     "room_team": op_room_team, "send": op_send, "poll": op_poll,
-    "season_load": op_season_load, "season_save": op_season_save, "season_reset": op_season_reset,
+    "season_load": op_season_load, "ach_sync": op_ach_sync, "season_save": op_season_save, "season_reset": op_season_reset,
     "admin": op_admin, "admin_db": op_admin_db,
 }
 

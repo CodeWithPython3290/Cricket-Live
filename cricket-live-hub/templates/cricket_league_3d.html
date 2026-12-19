@@ -213,8 +213,59 @@
   .tuthint .link { font-size: 13px; font-weight: 700; }
   .tuthint .tutx { border: 0; background: none; color: var(--muted); font-size: 16px; line-height: 1; padding: 0 4px; cursor: pointer; opacity: .7; }
   .tuthint .tutx:hover { opacity: 1; }
-  #tutChip.new { position: relative; }
-  #tutChip.new::after { content: ""; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: #22c55e; }
+  #tutChip.new::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 7px; border-radius: 50%;
+    background: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,.22); vertical-align: middle; position: relative; top: -1px; }
+  /* ---------- account button + account screen ---------- */
+  #scrHome { position: relative; }
+  .acctbtn { position: absolute; top: 16px; right: 16px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--surf); color: var(--ink); font-weight: 800; font-size: 13px; cursor: pointer; max-width: 46%; }
+  .acctbtn:hover { border-color: var(--ink); } .acctbtn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acprof { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 16px; background: var(--surf); border: 1px solid var(--line); }
+  .acprof .grow { flex: 1; min-width: 0; } .acprof .nm { display: flex; align-items: center; gap: 8px; font-size: 19px; font-weight: 900; }
+  .acprof .rec { color: var(--muted); font-size: 13px; margin-top: 3px; }
+  .acguest { color: var(--muted); font-size: 13.5px; } .acguest b { color: var(--ink); }
+  .achgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .ach { padding: 10px 10px 9px; border-radius: 14px; border: 1px solid var(--line); background: var(--surf); text-align: center; }
+  .ach .ai { font-size: 26px; line-height: 1.1; } .ach b { display: block; font-size: 13px; margin-top: 4px; } .ach small { display: block; color: var(--muted); font-size: 11.5px; line-height: 1.3; margin-top: 2px; }
+  .ach.on { border-color: rgba(251,191,36,.55); background: linear-gradient(160deg, rgba(251,191,36,.16), rgba(251,191,36,.04)); }
+  .ach.on .when { color: #fbbf24; font-weight: 700; }
+  .ach.off { opacity: .5; } .ach.off .ai { filter: grayscale(1); }
+  .achbar { height: 6px; border-radius: 6px; background: var(--line); overflow: hidden; margin: 6px 0 10px; } .achbar i { display: block; height: 100%; background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+  /* ---------- timing bar (after each swing) ---------- */
+  #timebar { position: fixed; top: calc(54% + 34px); left: 50%; transform: translateX(-50%); width: 300px; opacity: 0; pointer-events: none; color: #fff; }
+  #timebar.show { animation: tbfade 2.6s ease forwards; }
+  @keyframes tbfade { 0% { opacity: 0; } 8% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
+  #timebar .tbt { position: relative; height: 12px; border-radius: 7px; background: rgba(127,29,29,.8); box-shadow: 0 2px 12px rgba(0,0,0,.45); }
+  #timebar .tbt i { position: absolute; top: 0; bottom: 0; }
+  #timebar .tbt i:first-child { border-radius: 7px 0 0 7px; }
+  #timebar .tbm { position: absolute; top: -5px; width: 5px; height: 22px; margin-left: -2.5px; border-radius: 3px; background: #fff; box-shadow: 0 0 0 2px rgba(15,23,42,.8); }
+  #timebar .tbe { display: flex; justify-content: space-between; margin-top: 5px; font: 800 10.5px Inter, Arial; letter-spacing: .08em; opacity: .8; text-shadow: 0 1px 6px rgba(0,0,0,.7); }
+  #timebar .tbl { text-align: center; margin-top: 2px; font: 700 12.5px Inter, Arial; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
+  /* ---------- scorecard + wagon wheel ---------- */
+  details.sc { margin-top: 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--surf); }
+  details.sc summary { cursor: pointer; padding: 10px 14px; font-weight: 800; font-size: 14px; list-style: none; }
+  details.sc summary::-webkit-details-marker { display: none; }
+  details.sc summary::after { content: "▾"; float: right; opacity: .6; } details.sc[open] summary::after { content: "▴"; }
+  .sc-inn { padding: 4px 12px 12px; } .sc-inn + .sc-inn { border-top: 1px solid var(--line); padding-top: 12px; }
+  .sc-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; } .sc-head b { flex: 1; } .sc-head span { font-weight: 900; font-size: 17px; }
+  .sc-head small { font-weight: 600; color: var(--muted); font-size: 12px; }
+  .sc-grid { display: grid; grid-template-columns: 172px 1fr; gap: 12px; align-items: start; }
+  @media (max-width: 560px) { .sc-grid { grid-template-columns: 1fr; } }
+  .sct { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; margin-bottom: 6px; }
+  .sct th { font-size: 10.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; text-align: right; padding: 3px 5px; border-bottom: 1px solid var(--line); }
+  .sct td { text-align: right; padding: 4px 5px; border-bottom: 1px solid var(--line); }
+  .sct th:first-child, .sct td:first-child { text-align: left; } .sct td small { display: block; color: var(--muted); font-size: 11px; }
+  .sc-extra { font-size: 12px; color: var(--muted); margin: 0 0 8px 5px; }
+  .wheel { width: 172px; } .wheel svg { display: block; width: 100%; height: auto; }
+  .wleg { display: flex; flex-wrap: wrap; gap: 4px 9px; font-size: 11px; color: var(--muted); margin-top: 4px; justify-content: center; }
+  .wleg i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 3px; vertical-align: middle; }
+  /* ---------- season stats (Orange / Purple Cap) ---------- */
+  .caps { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } @media (max-width: 640px) { .caps { grid-template-columns: 1fr; } }
+  .cap { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; background: var(--surf); }
+  .cap h4 { margin: 0 0 6px; font-size: 14px; } .cap.o h4 { color: #fb923c; } .cap.p h4 { color: #c084fc; }
+  .cap .tm { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; max-width: 190px; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+  .cap .tm b { overflow: hidden; text-overflow: ellipsis; }
+  .cap .sct tr.mine td { background: rgba(16,185,129,.14); }
   /* the tutorial's coach panel */
   #tut { position: fixed; left: 16px; top: 78px; z-index: 30; max-height: calc(100vh - 200px); overflow-y: auto; width: min(330px, calc(100vw - 32px));
     padding: 16px 18px 14px; border-radius: 18px; background: rgba(9,14,35,.92); color: #fff; box-shadow: 0 14px 40px rgba(0,0,0,.4);
@@ -413,6 +464,7 @@
   <div id="status" class="hidden"></div>
   <div id="flash"></div>
   <div id="timing"></div>
+  <div id="timebar"></div>
   <div id="toast"></div>
 </div>
 
@@ -421,6 +473,7 @@
 <!-- ======================= MENUS ======================= -->
 <div id="screens" class="overlay">
   <div class="card" id="scrHome">
+    <button class="acctbtn" id="acctBtn" title="Your account and achievements">👤 <span id="acctName">Account</span></button>
     <div class="logo">🏏</div>
     <h1>Cricket League <span>3D</span></h1>
     <div class="muted">Pick your IPL side and play.</div>
@@ -548,10 +601,20 @@
     <div id="snNext"></div>
     <div class="label">Points table</div>
     <div id="snTable"></div>
+    <div class="label">Season stats</div>
+    <div id="snStats"></div>
     <div class="label">Latest results</div>
     <div id="snResults"></div>
     <div class="formmsg" id="snMsg"></div>
     <div class="center"><button class="link" id="seasonAbandon">Abandon this season and start a new one</button></div>
+  </div>
+
+  <div class="card wide hidden" id="scrAccount">
+    <div class="head"><button class="back" data-back="scrHome">←</button><h2>Account</h2></div>
+    <div id="acProfile"></div>
+    <div class="label">Achievements <span class="muted" id="acCount"></span></div>
+    <div class="achbar"><i id="acBar"></i></div>
+    <div class="achgrid" id="acList"></div>
   </div>
 
   <div class="card hidden" id="scrAuth">
@@ -1929,6 +1992,27 @@
     return f;
   });
   const fieldTeam = [bowler, keeper, ...fielders];
+  // Field settings, picked by the player each over they bowl (the computer bowls to the balanced field). The catching
+  // code knows slips by the name "slip".
+  const FIELD_SETS = {
+    attacking: { label: "Attacking", icon: "🔥", sub: "2 slips, gully · 8 in the ring", spec: [["slip", -(Math.PI - 0.35), 6.5], ["slip", -(Math.PI - 0.5), 7.6],
+      ["gully", -(Math.PI - 0.95), 11], ["point", -1.65, 21], ["cover", -0.8, 23], ["mid-off", -0.22, 22], ["mid-on", 0.25, 22], ["mid-wicket", 0.95, 24], ["fine leg", 2.6, "deep"]] },
+    balanced: { label: "Balanced", icon: "⚖️", sub: "1 slip · 4 in the ring · 4 deep", spec: FIELD_SPEC.map((f) => f.slice()) },
+    defensive: { label: "Defensive", icon: "🛡️", sub: "no slip · 7 on the boundary", spec: [["point", -1.65, 24], ["mid-wicket", 0.95, 27],
+      ["third man", -2.55, "deep"], ["deep point", -1.75, "deep"], ["deep cover", -1.0, "deep"], ["long-off", -0.3, "deep"], ["long-on", 0.3, "deep"],
+      ["deep mid-wicket", 1.15, "deep"], ["fine leg", 2.6, "deep"]] },
+  };
+  let fieldKey = "balanced";
+  function setField(key) {
+    if (!FIELD_SETS[key] || key === fieldKey) return;
+    fieldKey = key;
+    FIELD_SPEC.splice(0, FIELD_SPEC.length, ...FIELD_SETS[key].spec.map((f) => f.slice()));
+    fielders.forEach((f, i) => {
+      const [, a, r] = FIELD_SPEC[i], dist = r === "deep" ? Math.hypot(rayCircle(V(0, 0, ZH), dirVec(a), BOUNDARY - 3.5).x, rayCircle(V(0, 0, ZH), dirVec(a), BOUNDARY - 3.5).z - ZH) : r;
+      f.userData.home = V(0, 0, ZH).addScaledVector(dirVec(a), dist);
+      f.position.copy(f.userData.home); f.rotation.set(0, 0, 0); face(f, 0, ZH); stand(f);
+    });
+  }
 
   // The ball: red leather with a raised cream seam round its equator and a row of stitches either side; one half is
   // polished and shiny, the other scuffed (the difference that makes it swing). It spins in flight about the axis
@@ -2104,7 +2188,7 @@
   const oversStr = (b) => `${Math.floor(b / 6)}.${b % 6}`;
 
   // ================================================================ UI helpers
-  const SCREENS = ["scrHome", "scrOptions", "scrHelp", "scrSetup", "scrSeasonNew", "scrSeason", "scrAuth", "scrLobby", "scrRoom", "scrAdmin"];
+  const SCREENS = ["scrHome", "scrOptions", "scrHelp", "scrSetup", "scrSeasonNew", "scrSeason", "scrAuth", "scrLobby", "scrRoom", "scrAdmin", "scrAccount"];
   function screen(id) { $("screens").classList.toggle("hidden", !id); SCREENS.forEach((s) => $(s).classList.toggle("hidden", s !== id)); }
   function restartAnim(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
   function showFlash(text, color, sub) {
@@ -2291,7 +2375,8 @@
   }
   function startInnings() {
     S.inn = S.innings[S.cur]; S.thisOver = []; S.overDone = false; S.freeHitNext = false;
-    S.aim.over = null; S.choosing = false; S.cpuPlan = null; // (a new innings: the bowling is picked again)
+    S.aim.over = null; S.choosing = false; S.cpuPlan = null; S.aim.field = null; setField("balanced"); // (a new innings: the bowling is picked again)
+    S.hatBy = {};
     S.delN = 0; S.netQ = []; S.pendingDrs = null;
     S.inn.drs = [2, 2]; // each side gets two reviews an innings (kept when a review succeeds)
     applyColors(); screen(null); $("hud").classList.remove("hidden"); $("speed").innerHTML = "";
@@ -2305,9 +2390,10 @@
     if (S.cur === 0) {
       S.target = inn.runs + 1;
       S.innings[1] = newInnings(inn.bowl, inn.bat);
-      const html = `<p>${badgeHTML(S.teams[inn.bat].key, "sm")} <b>${esc(S.teams[inn.bat].name)}</b> scored <b>${inn.runs}/${inn.wkts}</b> ` +
+      let html = `<p>${badgeHTML(S.teams[inn.bat].key, "sm")} <b>${esc(S.teams[inn.bat].name)}</b> scored <b>${inn.runs}/${inn.wkts}</b> ` +
         `in ${oversStr(inn.balls)} overs.</p><p>${badgeHTML(S.teams[inn.bowl].key, "sm")} <b>${esc(S.teams[inn.bowl].name)}</b> need ` +
         `<b>${S.target}</b> to win from <b>${S.cfg.overs * 6}</b> balls.</p>`;
+      html += scorecardDetails([inn]);
       const go = () => { if (tok !== S.token) return; S.cur = 1; startInnings(); };
       if (S.mode === "online") { showMsg("Innings break", html + `<p class="muted small">The chase starts in a few seconds…</p>`, []); setTimeout(() => { hideMsg(); go(); }, 5000); }
       else showMsg("Innings break", html, [{ label: "Start the chase", fn: go }]);
@@ -2323,6 +2409,11 @@
       winner = Math.random() < 0.5 ? 0 : 1; plain = `${S.teams[winner].name} won the Super Over`; title = `🤝 Tied! ${esc(plain)}`;
     } else if (winner !== null) title = `🏆 ${esc(plain)}`;
     if (winner !== null) recordMatch(S.teams[winner].key, S.teams[1 - winner].key); // feeds the win-probability model
+    const meIdx = S.teams.findIndex((t) => t.kind === "human");
+    if (winner !== null && winner === meIdx && !S.tutorial) {
+      if (S.mode === "online") achUnlock("winOnline"); else { achUnlock("winCpu"); if (S.cfg.diff === "hard") achUnlock("winHard"); }
+      if (b.bat === meIdx && b.balls === S.cfg.overs * 6) achUnlock("lastBall");
+    }
     const row = (inn) => {
       const top = inn.batters.slice().sort((x, y) => y.runs - x.runs)[0];
       return `<div class="r">${badgeHTML(S.teams[inn.bat].key, "sm")}<div class="grow"><b>${esc(S.teams[inn.bat].name)}</b><br>` +
@@ -2330,7 +2421,7 @@
         `<div style="text-align:right"><b style="font-size:20px">${inn.runs}/${inn.wkts}</b><br><small>${oversStr(inn.balls)} ov</small></div></div>`;
     };
     $("hud").classList.add("hidden");
-    const card = `<div class="scorecard">${row(a)}${row(b)}</div>`;
+    const card = `<div class="scorecard">${row(a)}${row(b)}</div>` + scorecardDetails([a, b]);
     if (S.mode === "online") {
       recordResult(winner);
       if (S.net) S.net.inMatch = false;
@@ -2489,6 +2580,7 @@
   }
   function startDelivery(spec) {
     if (S.overDone) { S.thisOver = []; S.overDone = false; }
+    setField(spec.field || "balanced");
     S.del = makeDelivery(spec); S.phase = "runup"; S.runupStart = NOW;
     S.delN = (S.delN || 0) + 1; // (both computers count the same deliveries: online messages about a ball carry this)
     S.del.freeHit = !!S.freeHitNext; S.freeHitNext = false; // the ball after a no-ball is a free hit
@@ -2511,9 +2603,13 @@
       const tip = spin ? "For a right-handed batter." : old ? "Old ball: <b>reverse swing works now.</b>" : "New ball: conventional swing works best.";
       showMsg(`${K.icon} ${K.label}: which ${spin ? "spin" : "swing"}?`, `<p class="muted small">${tip} Kept for the whole over.</p>`,
         K.vary.map((v) => ({ label: VARY[v].name, sub: SUB[v], fn: () => {
-          Object.assign(S.aim, { kind, type: spin ? "spin" : "fast", vary: v }); S.choosing = false; updateStatus();
+          Object.assign(S.aim, { kind, type: spin ? "spin" : "fast", vary: v }); pickField();
         } })), { tiles: true });
     };
+    const pickField = () => showMsg("Set your field", `<p class="muted small">Attacking takes more catches, defensive saves more boundaries. Kept for the whole over.</p>`,
+      Object.keys(FIELD_SETS).map((k) => ({ icon: FIELD_SETS[k].icon, label: FIELD_SETS[k].label, sub: FIELD_SETS[k].sub, fn: () => {
+        S.aim.field = k; setField(k); S.choosing = false; updateStatus();
+      } })), { tiles: true });
     const SUB = { fast: "138-152 km/h · no yorkers", medium: "118-132 km/h · most swing", spin: "78-94 km/h · turns" };
     showMsg(`Over ${n}: what will you bowl?`, `<p class="muted small">Press a number or click.</p>`,
       Object.keys(BOWL_KINDS).map((k) => ({ icon: BOWL_KINDS[k].icon, label: BOWL_KINDS[k].label, sub: SUB[k], fn: () => pickVary(k) })), { tiles: true });
@@ -2523,6 +2619,7 @@
     // yorkers are the hardest ball to land: a few centimetres out and it's a full ball (or a low full toss)
     const yorker = S.aim.L < 2.8;
     const spec = resolveSpec({ kind: S.aim.kind, vary: S.aim.vary, aimX: S.aim.x + gauss() * (yorker ? 0.1 : 0.06), L: S.aim.L + gauss() * (yorker ? 0.6 : 0.2) }, 1);
+    spec.field = S.aim.field || "balanced"; // (online, the other computer sets the same field)
     if (S.mode === "online") send({ t: "bowl", s: spec });
     startDelivery(spec);
     if (S.tutorial) tutEvent("bowl");
@@ -2705,6 +2802,8 @@
       if (t < 0) showTiming("TOO EARLY", "#f87171");
       else showTiming(q === "perfect" ? "PERFECT" : q === "good" ? "GOOD" : early ? "EARLY" : "LATE",
         q === "perfect" ? "#34d399" : q === "good" ? "#a3e635" : "#fbbf24");
+      showTimeBar(scoop ? err - SCOOP_IDEAL : err, m, scoop, q, t < 0);
+      if (q === "perfect") achUnlock("perfect");
     }
     const a = fitAngle(shot, raw);
     // when the timing is close, start the stroke so the bat meets the ball just as it arrives
@@ -3356,6 +3455,7 @@
     const inn = S.inn, st = inn.batters[inn.striker], nb = !!(S.del && S.del.nb), fh = !!(S.del && S.del.freeHit);
     const runOut = r.out === "run out";
     if (r.out && !runOut && (nb || fh)) r = { runs: 0 }; // nobody is out off a no-ball or a free hit (except run out)
+    trackBall(r, nb);
     // bowler's figures (recorded before the ball count moves on, so it's credited to this over's bowler)
     const fig = inn.bowling[bowlerIdx(inn)] || (inn.bowling[bowlerIdx(inn)] = { balls: 0, runs: 0, wkts: 0 });
     if (r.wide) fig.runs += 1; else if (nb) fig.runs += 1 + (r.runs || 0);
@@ -3400,6 +3500,7 @@
         const overRuns = S.thisOver.reduce((s, b) => s + (typeof b === "number" ? b : b === "Wd" ? 1 : String(b).startsWith("Nb") ? 1 + (+String(b).split("+")[1] || 0) : 0), 0);
         const wx = weatherTick(inn.balls / 6);
         showToast(`End of over ${inn.balls / 6} · ${overRuns} run${overRuns === 1 ? "" : "s"}${wx ? " · " + wx : ""}`);
+        if (overRuns === 0 && bowlKind() === "human") achUnlock("maiden");
       }
       nextBall();
     };
@@ -3847,6 +3948,7 @@
       const tr = ap.track, uc = R.lbw && tr.out && tr.wickets === "umpire's call";
       R.final = R.lbw ? (uc ? ap.given : tr.out) : ap.truth && ap.carried !== false; // out only if it hit the bat and carried
       R.how = uc ? "Umpire's call · decision stands" : R.final === ap.given ? "Decision stands" : "Decision overturned!";
+      if (!uc && R.final !== ap.given && S.teams[ap.side].kind === "human") achUnlock("review");
       if (R.final === ap.given && !uc) S.inn.drs[ap.side]--; // an unsuccessful review is lost; overturned or umpire's call, it's kept
       $("rvPips").innerHTML = pips(S.inn.drs[ap.side]);
       const v = $("rvVerdict"), left = S.inn.drs[ap.side];
@@ -4550,10 +4652,10 @@
   }
 
   // Sign in (or create an account), then carry on to online play or to season mode.
-  const afterAuth = () => (S.afterAuth === "season" ? openSeason() : openLobby());
+  const afterAuth = () => { achSync(); return S.afterAuth === "season" ? openSeason() : S.afterAuth === "account" ? openAccount() : openLobby(); };
   async function goOnline(after) {
-    S.afterAuth = after === "season" ? "season" : "online";
-    $("auTitle").textContent = S.afterAuth === "season" ? "Sign in to play a season" : "Play online";
+    S.afterAuth = after === "season" || after === "account" ? after : "online";
+    $("auTitle").textContent = S.afterAuth === "season" ? "Sign in to play a season" : S.afterAuth === "account" ? "Sign in" : "Play online";
     $("auWhy").innerHTML = S.afterAuth === "season" ? "IPL seasons are saved to your account, so you need to sign in (or create a free account) to play one." : "";
     screen("scrAuth");
     formMsg("auMsg", bridge() ? "" : NO_BRIDGE);
@@ -4865,7 +4967,7 @@
       seasonProgress(sn);
       const next = sn.fixtures.find((f) => !f.res);
       if (!next || next.home === sn.team || next.away === sn.team) return next || null;
-      next.res = simMatch(next.home, next.away);
+      next.res = simMatch(next.home, next.away); addSimStats(sn, next.res);
     }
   }
   async function seasonSave() {
@@ -4925,11 +5027,12 @@
         `<b>${me} vs ${opp}</b><div class="muted small">${esc(v[0])}, ${esc(v[1])} · ${next.home === me ? "home" : "away"} · ${sn.overs} overs</div></div>` +
         `<button class="ghost" id="snSim" title="Let the computer play this one">Simulate</button><button class="primary" id="snPlay">▶ Play</button></div>`;
       $("snPlay").onclick = () => { ac(); playSeasonMatch(next); };
-      $("snSim").onclick = async () => { next.res = simMatch(next.home, next.away); seasonAdvance(sn); await seasonSave(); renderSeason(); };
+      $("snSim").onclick = async () => { next.res = simMatch(next.home, next.away); addSimStats(sn, next.res); seasonAdvance(sn); await seasonSave(); renderSeason(); };
     }
     $("snTable").innerHTML = `<table class="ptable"><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>L</th><th>NRR</th><th>Pts</th></tr>` +
       table.map((r, i) => `<tr class="${r.key === me ? "mine" : ""}${i === 3 ? " cut" : ""}"><td>${i + 1}</td><td><span class="tm">${badgeHTML(r.key, "sm")}${esc(IPL[r.key].name)}</span></td>` +
         `<td>${r.p}</td><td>${r.w}</td><td>${r.l}</td><td>${r.nrr >= 0 ? "+" : ""}${r.nrr.toFixed(3)}</td><td class="pts">${r.pts}</td></tr>`).join("") + `</table>`;
+    $("snStats").innerHTML = seasonStatsHTML(sn);
     const done = sn.fixtures.filter((f) => f.res).sort((x, y) => y.n - x.n).slice(0, 6);
     $("snResults").innerHTML = done.length ? done.map((f) => `<div class="res">${badgeHTML(f.res.winner, "sm")}<div class="grow"><small>${f.stage === "league" ? `Match ${f.n}` : STAGE_NAME[f.stage]}</small> ` +
       `${f.home} v ${f.away}: <b>${esc(f.res.text)}</b></div><small>${f.res.inns.map((x) => `${x.team} ${x.runs}/${x.wkts}`).join(" · ")}</small></div>`).join("")
@@ -4948,10 +5051,183 @@
     if (!fx) return;
     const inn = (x) => ({ team: S.teams[x.bat].key, runs: x.runs, wkts: x.wkts, balls: x.balls, quota: S.cfg.overs * 6, allOut: x.wkts >= S.cfg.wkts });
     fx.res = { winner: S.teams[winnerIdx].key, inns: S.innings.map(inn), text, played: true };
+    addPlayedStats(SEASON);
     seasonAdvance(SEASON);
+    if (SEASON.champion && SEASON.champion === SEASON.team) achUnlock("champion");
     seasonSave();
   }
   function backToSeason() { S.seasonMatch = null; toMenu(); renderSeason(); }
+
+  // ================================================================ achievements + account
+  // Unlocked achievements are kept on this computer ({id: when}); for a signed-in player they're also merged into
+  // their account, so they follow them to any computer.
+  const ACH = [
+    ["four", "🏏", "Boundary!", "Hit a four"], ["six", "💥", "Maximum!", "Hit a six"], ["sixes3", "🎆", "Six machine", "Hit three sixes in one over"],
+    ["perfect", "🎯", "Sweet spot", "Time a shot perfectly"], ["fifty", "⭐", "Half-century", "Score 50 with one batter"], ["hundred", "💯", "Century", "Score 100 with one batter"],
+    ["wicket", "🎳", "Breakthrough", "Take a wicket"], ["hattrick", "🎩", "Hat-trick", "Three wickets in three balls by one bowler"], ["maiden", "🧱", "Maiden over", "Bowl an over without conceding a run"],
+    ["runout", "⚡", "Direct action", "Run out a batter while you're fielding"], ["review", "📺", "Third umpire", "Win a DRS review"],
+    ["winCpu", "🏆", "First win", "Beat the CPU"], ["winHard", "🦁", "Giant killer", "Beat the CPU on Hard"], ["lastBall", "🔥", "Last-ball hero", "Win a chase off the final ball"],
+    ["winOnline", "🌐", "Online winner", "Win an online match"], ["champion", "👑", "IPL champions", "Win an IPL season"], ["tutorial", "🎓", "Graduate", "Finish the tutorial"],
+  ];
+  const ACH_KEY = "cl3d_achievements";
+  const achGet = () => { try { return JSON.parse(store.get(ACH_KEY) || "{}") || {}; } catch (e) { return {}; } };
+  function achUnlock(id) {
+    const a = achGet(); if (a[id]) return;
+    const def = ACH.find((x) => x[0] === id); if (!def) return;
+    a[id] = Date.now(); store.set(ACH_KEY, JSON.stringify(a));
+    showToast(`🏅 Achievement unlocked: ${def[2]}`); sfx.bounce();
+    achSync();
+  }
+  let achSyncing = null;
+  function achSync() { // merge this computer's achievements with the account's (both ways)
+    if (!S.me || achSyncing) return achSyncing;
+    achSyncing = call("ach_sync", { ach: achGet() }).then((r) => {
+      const a = Object.assign({}, r.ach || {}, achGet()); store.set(ACH_KEY, JSON.stringify(a));
+      if (!$("scrAccount").classList.contains("hidden")) renderAccount();
+    }).catch(() => {}).finally(() => { achSyncing = null; });
+    return achSyncing;
+  }
+  async function openAccount() {
+    renderAccount(); screen("scrAccount");
+    if (!S.me && API.token && bridge()) { try { S.me = (await call("me")).profile; renderHome(); } catch (e) { /* signed out */ } }
+    if (S.me) await achSync();
+    renderAccount();
+  }
+  function renderAccount() {
+    const me = S.me, a = achGet(), got = ACH.filter((x) => a[x[0]]).length;
+    if (me) {
+      const rk = rankOf(me.wins), next = RANKS[rk.i + 1];
+      $("acProfile").innerHTML = `<div class="acprof">${badgeHTML(me.team, "lg")}<div class="grow"><div class="nm">${esc(me.username)} ${rankHTML(me.wins)}</div>` +
+        `<div class="rec">Online: ${me.wins} win${me.wins === 1 ? "" : "s"} · ${me.losses} loss${me.losses === 1 ? "" : "es"}` +
+        (next ? ` · ${next.min - me.wins} more to ${next.icon} ${next.name}</div><div class="rank-bar"><i style="width:${Math.round((100 * (me.wins - rk.min)) / (next.min - rk.min))}%"></i></div>` : " · top rank!</div>") +
+        `</div><button class="ghost" id="acOut" style="width:auto;flex:none;margin:0;padding:0 16px">Sign out</button></div>`;
+      $("acOut").onclick = () => { $("signOut").click(); };
+    } else {
+      $("acProfile").innerHTML = `<div class="acprof"><div style="font-size:34px">👤</div><div class="grow acguest"><b>Playing as a guest</b><br>` +
+        `Your achievements are saved on this computer. Sign in to keep them on your account and get an online rank.</div><button class="primary" id="acIn" style="width:auto;margin:0;padding:0 18px">Sign in</button></div>`;
+      $("acIn").onclick = () => goOnline("account");
+    }
+    $("acCount").textContent = `${got} of ${ACH.length}`;
+    $("acBar").style.width = `${Math.round((100 * got) / ACH.length)}%`;
+    $("acList").innerHTML = ACH.map(([id, icon, name, desc]) => {
+      const when = a[id];
+      return `<div class="ach ${when ? "on" : "off"}"><div class="ai">${when ? icon : "🔒"}</div><b>${name}</b><small>${desc}</small>` +
+        (when ? `<small class="when">${new Date(when).toLocaleDateString()}</small>` : "") + `</div>`;
+    }).join("");
+  }
+
+  // ================================================================ timing bar
+  // After each swing: where it was against the timing windows for that ball (they're wider for a defensive shot or the
+  // right footwork), so the player can see how early or late they were.
+  function showTimeBar(err, m, scoop, q, tooEarly) {
+    const RANGE = 0.24, pct = (x) => clamp(50 + (x / RANGE) * 50, 0, 100);
+    const E = (scoop ? [0.02, 0.035, 0.055] : [0.06, 0.12, 0.2]).map((w) => w * m), L = (scoop ? [0.02, 0.035, 0.055] : [0.035, 0.065, 0.1]).map((w) => w * m);
+    const zone = (from, to, color) => `<i style="left:${pct(from)}%;width:${pct(to) - pct(from)}%;background:${color}"></i>`;
+    const ms = Math.round(Math.abs(err) * 1000);
+    const label = tooEarly ? "Way too early" : q === "perfect" ? `Perfect · ${ms} ms ${err < 0 ? "early" : "late"}` : q === "good" ? `Good · ${ms} ms ${err < 0 ? "early" : "late"}`
+      : q === "edge" ? `Edged · ${ms} ms ${err < 0 ? "early" : "late"}` : `Missed · ${ms} ms ${err < 0 ? "early" : "late"}`;
+    const t = $("timebar");
+    t.innerHTML = `<div class="tbt">${zone(-E[2], -E[1], "#f59e0b")}${zone(-E[1], -E[0], "#a3e635")}${zone(-E[0], L[0], "#22c55e")}${zone(L[0], L[1], "#a3e635")}${zone(L[1], L[2], "#f59e0b")}` +
+      `<b class="tbm" style="left:${tooEarly ? 0 : pct(err)}%"></b></div><div class="tbe"><span>EARLY</span><span>PERFECT</span><span>LATE</span></div><div class="tbl">${label}</div>`;
+    restartAnim(t, "show");
+  }
+
+  // ================================================================ per-ball tracking: scorecard, wagon wheel, achievements
+  function trackBall(r, nb) {
+    const inn = S.inn, st = inn.batters[inn.striker], runs = r.runs || 0;
+    if (!r.wide && !r.out) { if (runs === 4) st.fours = (st.fours || 0) + 1; if (runs === 6) st.sixes = (st.sixes || 0) + 1; }
+    if (S.hit && S.hit.o && !r.wide) { // where it went, for the wagon wheel
+      const p = S.hit.P1 || S.hit.P0, d = p ? clamp(Math.hypot(p.x, p.z - ZH) / BOUNDARY, 0.12, 1) : 0.5;
+      (inn.wheel || (inn.wheel = [])).push({ a: +S.hit.o.a.toFixed(3), d: +d.toFixed(2), runs: r.out ? 0 : runs });
+    }
+    if (batKind() === "human" && !r.out && !r.wide) {
+      if (runs === 4) achUnlock("four");
+      if (runs === 6) { achUnlock("six"); if (S.thisOver.filter((x) => x === 6 || x === "Nb+6").length >= 2) achUnlock("sixes3"); }
+      if (st.runs < 50 && st.runs + runs >= 50) achUnlock("fifty");
+      if (st.runs < 100 && st.runs + runs >= 100) achUnlock("hundred");
+    }
+    if (bowlKind() === "human") {
+      const bi = bowlerIdx(inn), hb = S.hatBy || (S.hatBy = {});
+      if (r.out === "run out") achUnlock("runout");
+      else if (r.out) { achUnlock("wicket"); hb[bi] = (hb[bi] || 0) + 1; if (hb[bi] >= 3) achUnlock("hattrick"); }
+      else if (!r.wide && !nb) hb[bi] = 0;
+    }
+  }
+  // A wagon wheel: every scoring shot drawn from the batter, the bowler at the top and the leg side on the right
+  // (as the game's camera shows it).
+  function wheelSVG(inn) {
+    const R = 76, c = 86, col = { 1: "#cbd5e1", 2: "#60a5fa", 3: "#a78bfa", 4: "#fbbf24", 6: "#f43f5e" };
+    const shots = (inn.wheel || []).filter((s) => s.runs > 0), tot = {};
+    shots.forEach((s) => { tot[s.runs] = (tot[s.runs] || 0) + 1; });
+    const lines = shots.map((s) => {
+      const d = (s.runs >= 4 ? 1 : Math.max(0.25, s.d)) * R, x = c + Math.sin(s.a) * d, y = c - Math.cos(s.a) * d;
+      return `<line x1="${c}" y1="${c}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${col[s.runs] || col[1]}" stroke-width="${s.runs >= 4 ? 2.2 : 1.5}" stroke-linecap="round" opacity=".95"/>`;
+    }).join("");
+    const leg = [1, 2, 3, 4, 6].filter((k) => tot[k]).map((k) => `<span><i style="background:${col[k]}"></i>${k}s × ${tot[k]}</span>`).join("") || "<span>No runs yet</span>";
+    return `<div class="wheel"><svg viewBox="0 0 172 172"><circle cx="${c}" cy="${c}" r="${R + 6}" fill="#166534"/><circle cx="${c}" cy="${c}" r="${R + 6}" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.5"/>` +
+      `<circle cx="${c}" cy="${c}" r="${R * 0.45}" fill="none" stroke="#fff" stroke-opacity=".3" stroke-dasharray="3 3"/><rect x="${c - 4}" y="${c - 24}" width="8" height="28" rx="1.5" fill="#d6c08a"/>` +
+      `${lines}<circle cx="${c}" cy="${c}" r="3" fill="#fff"/><text x="7" y="${c + 4}" font-size="9" font-weight="800" fill="#fff" fill-opacity=".75">OFF</text>` +
+      `<text x="${2 * c - 7}" y="${c + 4}" font-size="9" font-weight="800" fill="#fff" fill-opacity=".75" text-anchor="end">LEG</text></svg><div class="wleg">${leg}</div></div>`;
+  }
+  function inningsCardHTML(inn) {
+    const bt = S.teams[inn.bat], bw = S.teams[inn.bowl];
+    const sr = (r, b) => (b ? ((100 * r) / b).toFixed(0) : "-");
+    const bat = inn.batters.map((x, i) => ({ x, i })).filter(({ x, i }) => x.balls > 0 || x.out || i === inn.striker || i === inn.non)
+      .map(({ x }) => `<tr><td><b>${esc(x.name)}</b><small>${x.out ? esc(x.out) : "not out"}</small></td><td><b>${x.runs}</b></td><td>${x.balls}</td><td>${x.fours || 0}</td><td>${x.sixes || 0}</td><td>${sr(x.runs, x.balls)}</td></tr>`).join("");
+    const bowl = Object.entries(inn.bowling).map(([idx, f]) => `<tr><td><b>${esc(bowlerName(inn, +idx))}</b></td><td>${oversStr(f.balls)}</td><td>${f.runs}</td><td><b>${f.wkts}</b></td><td>${f.balls ? ((6 * f.runs) / f.balls).toFixed(1) : "-"}</td></tr>`).join("");
+    return `<div class="sc-inn"><div class="sc-head">${badgeHTML(bt.key, "sm")}<b>${esc(bt.name)}</b><span>${inn.runs}/${inn.wkts} <small>(${oversStr(inn.balls)} ov)</small></span></div>` +
+      `<div class="sc-grid">${wheelSVG(inn)}<div><table class="sct"><tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr>${bat}</table>` +
+      `<div class="sc-extra">Extras: ${inn.extras}</div><table class="sct"><tr><th>Bowling · ${esc(bw.key)}</th><th>O</th><th>R</th><th>W</th><th>Econ</th></tr>` +
+      `${bowl || `<tr><td colspan="5">No overs bowled</td></tr>`}</table></div></div></div>`;
+  }
+  const scorecardDetails = (list) => `<details class="sc"><summary>📊 Scorecard &amp; wagon wheel</summary>${list.filter(Boolean).map(inningsCardHTML).join("")}</details>`;
+
+  // ================================================================ IPL season stats (Orange Cap, Purple Cap)
+  // Your matches add the real scorecards; simulated matches get believable individual scores to go with their totals.
+  const seasonStats = (sn) => sn.stats || (sn.stats = { bat: {}, bowl: {} });
+  function addBat(sn, team, name, runs, balls, fours, sixes, out) {
+    const s = seasonStats(sn).bat, k = `${team}|${name}`, e = s[k] || (s[k] = { t: team, n: name, r: 0, b: 0, i: 0, no: 0, hs: 0, f: 0, x: 0 });
+    e.r += runs; e.b += balls; e.i++; if (!out) e.no++; if (runs > e.hs) e.hs = runs; e.f += fours; e.x += sixes;
+  }
+  function addBowl(sn, team, name, balls, runs, wkts) {
+    const s = seasonStats(sn).bowl, k = `${team}|${name}`, e = s[k] || (s[k] = { t: team, n: name, w: 0, r: 0, b: 0, m: 0, bw: 0, br: 0 });
+    e.w += wkts; e.r += runs; e.b += balls; e.m++;
+    if (wkts > e.bw || (wkts === e.bw && runs < e.br)) { e.bw = wkts; e.br = runs; }
+  }
+  function addPlayedStats(sn) {
+    S.innings.forEach((inn) => {
+      if (!inn) return;
+      const bat = S.teams[inn.bat].key, bowl = S.teams[inn.bowl].key;
+      inn.batters.forEach((x) => { if (x.balls > 0 || x.out) addBat(sn, bat, x.name, x.runs, x.balls, x.fours || 0, x.sixes || 0, !!x.out); });
+      Object.entries(inn.bowling).forEach(([idx, f]) => addBowl(sn, bowl, bowlerName(inn, +idx), f.balls, f.runs, f.wkts));
+    });
+  }
+  function addSimStats(sn, res) {
+    res.inns.forEach((x, k) => {
+      const opp = res.inns[1 - k].team, squad = SQUADS[x.team] || [], osq = SQUADS[opp] || [];
+      const n = Math.min(11, x.wkts + 2), W = [0.22, 0.2, 0.16, 0.12, 0.09, 0.07, 0.05, 0.04, 0.025, 0.015, 0.01].slice(0, n).map((w) => w * rand(0.45, 1.6));
+      const sum = W.reduce((s, w) => s + w, 0), batRuns = Math.round(x.runs * 0.94);
+      W.forEach((w, i) => {
+        const r = Math.round((batRuns * w) / sum), balls = Math.max(1, Math.round(r / rand(1.05, 1.75)));
+        addBat(sn, x.team, squad[i] || `Batter ${i + 1}`, r, balls, Math.round((r * rand(0.25, 0.42)) / 4), Math.round((r * rand(0.12, 0.3)) / 6), i < x.wkts);
+      });
+      const bw = BOWL_ROTATION.map((i) => ({ i, w: 0, r: 0, wt: rand(0.6, 1.4) })), per = Math.floor(x.balls / bw.length);
+      for (let w = 0; w < Math.min(x.wkts, 10); w++) { const tot = bw.reduce((s, b) => s + b.wt, 0); let u = Math.random() * tot; const b = bw.find((q) => (u -= q.wt) <= 0) || bw[0]; b.w++; }
+      const rw = bw.map(() => rand(0.7, 1.3)), rs = rw.reduce((s, v) => s + v, 0);
+      bw.forEach((b, j) => addBowl(sn, opp, osq[b.i] || `Bowler ${b.i + 1}`, j === 0 ? x.balls - per * (bw.length - 1) : per, Math.round((x.runs * rw[j]) / rs), b.w));
+    });
+  }
+  function seasonStatsHTML(sn) {
+    const st = seasonStats(sn), me = sn.team;
+    const bat = Object.values(st.bat).sort((p, q) => q.r - p.r || p.b - q.b).slice(0, 5);
+    const bowl = Object.values(st.bowl).sort((p, q) => q.w - p.w || p.r / Math.max(1, p.b) - q.r / Math.max(1, q.b)).slice(0, 5);
+    if (!bat.length) return `<div class="muted small">Stats appear once matches have been played.</div>`;
+    const who = (e) => `<td><span class="tm">${badgeHTML(e.t, "sm")}<b>${esc(e.n)}</b></span></td>`;
+    return `<div class="caps"><div class="cap o"><h4>🟠 Orange Cap · most runs</h4><table class="sct"><tr><th>Batter</th><th>Runs</th><th>HS</th><th>SR</th></tr>` +
+      bat.map((e) => `<tr class="${e.t === me ? "mine" : ""}">${who(e)}<td><b>${e.r}</b></td><td>${e.hs}</td><td>${e.b ? ((100 * e.r) / e.b).toFixed(0) : "-"}</td></tr>`).join("") + `</table></div>` +
+      `<div class="cap p"><h4>🟣 Purple Cap · most wickets</h4><table class="sct"><tr><th>Bowler</th><th>Wkts</th><th>Best</th><th>Econ</th></tr>` +
+      bowl.map((e) => `<tr class="${e.t === me ? "mine" : ""}">${who(e)}<td><b>${e.w}</b></td><td>${e.bw}/${e.br}</td><td>${e.b ? ((6 * e.r) / e.b).toFixed(1) : "-"}</td></tr>`).join("") + `</table></div></div>`;
+  }
 
   // ================================================================ tutorial
   // A practice match with a coach panel. Each step asks the player to do one thing and moves on when they've done it
@@ -4985,7 +5261,7 @@
     { title: "Umpire and DRS", next: "Got it",
       html: `<p>If you're given out <b>LBW</b> or <b>caught behind</b> and you think the umpire got it wrong, press ${kb("D")} or the <b>DRS</b> button within 5 seconds to review it.</p><p>You get 2 reviews per innings. A successful review keeps your review.</p>` },
     { title: "Now you bowl! 🎯", enter: () => tutBowling(),
-      html: `<p>At the start of each over, pick the kind of bowler (<b>fast</b>, <b>medium pace</b> or <b>spin</b>), then the swing or spin. Click one, or press its number.</p>`,
+      html: `<p>At the start of each over, pick the kind of bowler (<b>fast</b>, <b>medium pace</b> or <b>spin</b>), then the swing or spin, and then your field. Click one, or press its number.</p>`,
       poll: () => S.phase === "aim" && !S.choosing && !!S.aim.kind, good: "Bowler picked: you keep that bowler for the whole over." },
     { title: "Aim the delivery", enter: (t) => { t.x0 = S.aim.x; t.L0 = S.aim.L; },
       html: `<p>The marker on the pitch is where the ball will land. Move it with ${kb("A")} ${kb("D")} (line) and ${kb("W")} ${kb("S")} (length: fuller or shorter).</p>`,
@@ -5033,6 +5309,7 @@
     t.fb = praise ? `✅ ${praise}` : ""; t.fbKind = praise ? "good" : "";
     const st = TUT_STEPS[t.i];
     if (st.enter) st.enter(t);
+    if (st.final) achUnlock("tutorial");
     tutShow();
   }
   function tutFeedback(text, kind) { const t = S.tutorial; if (!t) return; t.fb = text; t.fbKind = kind; tutShow(); }
@@ -5065,7 +5342,8 @@
   }
 
   // ================================================================ menus wiring
-  function renderHome() { $("homeUser").innerHTML = S.me ? `Signed in as <b>${esc(S.me.username)}</b>` : ""; renderTutHint(); }
+  function renderHome() { $("homeUser").innerHTML = S.me ? `Signed in as <b>${esc(S.me.username)}</b>` : ""; $("acctName").textContent = S.me ? S.me.username : "Account"; renderTutHint(); }
+  $("acctBtn").onclick = () => { ac(); openAccount(); };
   $("tutHintX").onclick = () => { store.set(TUT_KEY, "1"); renderTutHint(); };
   function renderSetup() {
     const s = S.setup;

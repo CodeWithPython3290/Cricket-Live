@@ -49,11 +49,19 @@ A cartoon cricket game. It runs without an internet connection: its 3D engine (t
 | | Upper cut | a short ball aimed to the off side: in the air over point |
 | | Big scoop | `B` and swing slightly late: six over the keeper, or a mishit that's caught |
 
-**Tutorial.** The first time someone opens the game, it offers an interactive tutorial, which they can skip. It's a practice match with a coach panel that teaches one thing at a time, and each step only moves on once you've done it in the game: swinging, timing, aiming, lofting, defending, running, front-foot, back-foot and step-down footwork, then picking a bowler, aiming and bowling. The shot combinations and DRS are explained along the way. You can skip it at any point, and replay it from **🎓 Tutorial** on the home screen. The computer waits while an explanation is on screen, and getting out never ends the practice.
+**Tutorial.** New players see a quiet "New here? Take the quick tutorial" hint on the home screen, which they can hide with ×, and the 🎓 Tutorial button has a green dot until they've tried it. It's a practice match with a coach panel that teaches one thing at a time, and each step only moves on once you've done it in the game: swinging, timing, aiming, lofting, defending, running, front-foot, back-foot and step-down footwork, then picking a bowler, aiming and bowling. The shot combinations and DRS are explained along the way. You can skip it at any point, and replay it from **🎓 Tutorial** on the home screen. The computer waits while an explanation is on screen, and getting out never ends the practice.
 
 **How the strokes look.** Each stroke is animated from the feet up. The feet stay planted on the crease: the front foot strides out while the batter stays tall, and a sweep goes down on the back knee. The hips and shoulders turn through the shot, the back foot pivots up onto its toe on the follow-through, and the big hits clear the front leg out of the way. Every stroke is one smooth swing with the bat travelling in a single direction, so it never flicks from one side to the other. The cut and pull are flat horizontal arcs, drives and big hits finish with the bat up in front and leaning away from the helmet, and after the finish the bat retraces its path back to the stance. The strokes are keyed so that the bat stays clear of the body, helmet and pads. A gentle safety check nudges it by a few degrees if a footwork combination would bring it close. The strokes are the same against the CPU, in season mode and online.
 
-**Bowling.** At the start of each of your overs you pick the kind of bowling, then the variation. Both stay the same for the whole over, as for a real bowler.
+**Bowling.** At the start of each of your overs you pick the kind of bowling, then the variation, then your field. All three stay the same for the whole over, as for a real bowler.
+
+| Field | Set-up | Good for |
+|---|---|---|
+| 🔥 Attacking | Two slips and a gully, 8 fielders in the ring, only fine leg deep | Edges and catches, but gaps for boundaries |
+| ⚖️ Balanced | One slip, four in the ring, four on the boundary | The usual field (the computer always bowls to this) |
+| 🛡️ Defensive | No slips, seven on the boundary | Saving boundaries; easy singles |
+
+In online matches the field you pick is sent with each ball, so both players see the same fielders.
 
 | Kind | Speed | Variations |
 |---|---|---|
@@ -65,6 +73,12 @@ A cartoon cricket game. It runs without an internet connection: its 3D engine (t
 - **Spin:** spinners drift the ball a little in the air, then it turns off the pitch.
 - **Sixes:** how far a hit in the air goes is proportional to the timing (dead on = furthest), and the faster the ball the further it flies off the bat, so a slightly mistimed hit that would be caught on the rope off a spinner can clear it off a fast bowler. The bowling also caps it: only fast bowling can be hit right out of the ground; off medium pace a six reaches the top tier at most, and off spin only the lower tier.
 - **The computer's bowlers:** each over the computer picks fast, medium pace or spin at random (never the same kind three overs running) and sticks to one variation for the over. The quicks go for reverse swing with an old ball. On **Hard** they bowl their toughest deliveries: near top speed, tight lines just outside off stump, mostly a nagging good length (bouncers from the quicks, yorkers from the others), reverse swing whenever the ball is old, and the spinners bowling their mystery ball (googly or doosra).
+
+**Timing bar.** After every swing a bar under the timing word shows exactly when you hit it: the perfect zone in the middle, good on either side, and edges at the ends, with a marker for your swing and how many milliseconds early or late it was. The zones are that ball's real windows, so they're wider when you defend or pick the right footwork.
+
+**Scorecard and wagon wheel.** At the innings break and at the end of the match, open **📊 Scorecard & wagon wheel** for each innings: the batting (how out, runs, balls, 4s, 6s, strike rate), extras, the bowling (overs, runs, wickets, economy) and a wagon wheel of every scoring shot, coloured by runs, with the bowler at the top and the leg side on the right.
+
+**👤 Account.** The button at the top right of the home screen opens your account: your online rank and record, with progress to the next rank, and 17 achievements (first four, first six, three sixes in an over, a perfect shot, fifty, hundred, wicket, hat-trick, maiden, run out, winning a DRS review, beating the CPU and beating it on Hard, a last-ball win, an online win, winning an IPL season and finishing the tutorial). Achievements are saved on the computer; when you're signed in they're also saved to your account (merged both ways, and never taken away), so they follow you to any computer.
 
 The game's **📖 How to play** screen on the main menu lists every control and rule.
 
@@ -98,6 +112,7 @@ The game's **📖 How to play** screen on the main menu lists every control and 
 - **The table:** a win is worth 2 points. A tied match goes to a Super Over. Teams level on points are separated by net run rate.
 - **Your matches:** you play every match your team is in, or can let the computer simulate one.
 - **Everyone else's matches:** these are simulated, using each team's approximate all-time IPL win rate plus a home advantage.
+- **Season stats:** the 🟠 **Orange Cap** (most runs, with highest score and strike rate) and 🟣 **Purple Cap** (most wickets, with best figures and economy) tables show the top five. Your own matches add the real scorecards; simulated matches give the players believable scores that add up to the match totals. Your team's players are highlighted.
 - **Saving:** the season is saved after every match. If you leave mid-match, that match doesn't count, and you carry on from your last finished one.
 
 ### Online play
@@ -109,7 +124,8 @@ Online multiplayer is built into the app. Everything is stored in **`cricket_mul
 | `users`, `sessions` | Player accounts (username, plus a salted and hashed password) and sign-in tokens |
 | `rooms`, `room_players` | Match rooms with 5-letter codes, and who's in each one |
 | `events` | The messages the two games send each other: every delivery and result |
-| `seasons` | Each player's IPL season in progress (fixtures, results and playoffs) |
+| `seasons` | Each player's IPL season in progress (fixtures, results, playoffs and the Orange / Purple Cap stats) |
+| `achievements` | Each player's unlocked achievements and when they were unlocked |
 
 How it fits together:
 
