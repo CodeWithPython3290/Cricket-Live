@@ -2,7 +2,7 @@
   "name": "Cricket Scorer",
   "short_name": "Scorer",
   "description": "Score real cricket matches ball by ball, with a scorecard, wagon wheel and video highlights. Works offline.",
-  "start_url": "./",
+  "start_url": "app.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",

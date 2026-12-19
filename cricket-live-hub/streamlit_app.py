@@ -10,6 +10,7 @@ Tab 2: HTML file viewer - upload an .html file, preview it, or open it in a
 Run with:  streamlit run streamlit_app.py
 """
 
+import base64
 import html
 import json
 import re
@@ -36,6 +37,15 @@ TEMPLATES = {
                 "a friend on another computer.",
         "tags": ["Game", "3D", "Online multiplayer"],
         "online": True,
+    },
+    "Cricket Scorer": {
+        "file": "../scorer/app.html",
+        "icon": "📋",
+        "desc": "Score a real match ball by ball on your phone: scorecard, wagon wheel, and video highlights "
+                "of wickets, 4s and 6s. Matches are saved on the device you score on.",
+        "tags": ["Scoring", "Mobile", "Video highlights"],
+        "launcher": True,
+        "tip": "📱 On a phone, open this app and tap Open scorer. Allow the camera if you want video highlights.",
     },
 }
 
@@ -593,9 +603,20 @@ def page_head(eyebrow, title, subtitle, meta):
     )
 
 
+LOCAL_IMAGE = re.compile(r'(src|href)="([\w-]+\.png)"')
+
+
 @st.cache_data(show_spinner=False)
 def _read_template(file_name, modified):
-    return (TEMPLATE_DIR / file_name).read_text(encoding="utf-8")
+    path = TEMPLATE_DIR / file_name
+    page = path.read_text(encoding="utf-8")
+
+    def inline(m):  # a page opened in a new tab can't load the images next to it, so they go into the page itself
+        img = path.parent / m.group(2)
+        if not img.exists():
+            return m.group(0)
+        return f'{m.group(1)}="data:image/png;base64,{base64.b64encode(img.read_bytes()).decode()}"'
+    return LOCAL_IMAGE.sub(inline, page)
 
 
 def load_template(file_name):
@@ -636,6 +657,9 @@ def bundle_engine(page):
 # game, it relays the game's online requests (sign-in, rooms, each ball) to multiplayer.py, which keeps
 # everything in cricket_multiplayer.db - so players anywhere can meet in the same room.
 cricket_bridge = components.declare_component("cricket_bridge", path=str(TEMPLATE_DIR))
+# The Cricket Scorer's Open button (scorer/index.html). It opens scorer/app.html from this app's own address, so the
+# scorer can keep matches and video on the phone and use its camera (a page written into about:blank can't).
+cricket_scorer = components.declare_component("cricket_scorer", path=str(Path(__file__).parent / "scorer"))
 
 
 @st.fragment
@@ -667,7 +691,8 @@ def templates_gallery():
             info, actions = st.columns([5, 1.5], vertical_alignment="center", gap="large")
             tags = "".join(f'<span class="tpl-tag">{html.escape(tag)}</span>' for tag in t["tags"])
             note = ('<div class="tpl-note">🌐 Create a room and share its code. Friends anywhere can join by opening this app. '
-                    'Keep this tab open while you play online.</div>') if t.get("online") else ""
+                    'Keep this tab open while you play online.</div>') if t.get("online") else (
+                    f'<div class="tpl-note">{html.escape(t["tip"])}</div>' if t.get("tip") else "")
             info.markdown(
                 f'<div class="tpl"><div class="tpl-icon">{t["icon"]}</div><div class="tpl-body">'
                 f'<div class="tpl-name">{html.escape(name)}</div><div class="tpl-desc">{html.escape(t["desc"])}</div>'
@@ -677,6 +702,8 @@ def templates_gallery():
             with actions:
                 if t.get("online"):
                     cricket_launcher()
+                elif t.get("launcher"):
+                    cricket_scorer(key=f"scorer_launcher_{i}", default=None)
                 else:
                     open_blank_button(bundle_engine(load_template(t["file"])), "▶  Play in new tab")
                 st.button("View code", key=f"inspect_tpl_{i}", on_click=inspect_template, args=(name,), width="stretch")
@@ -763,7 +790,7 @@ tab_live, tab_viewer = st.tabs(["Live Center", "HTML Viewer"])
 
 with tab_live:
     page_head(
-        "LIVE CENTRE", "Cricket Scores",
+        "LIVE CENTER", "Cricket Scores",
         "Ball-by-ball updates from around the world — international and IPL action first.",
         f'<span class="dot"></span>{datetime.now():%a %d %b %Y}',
     )
