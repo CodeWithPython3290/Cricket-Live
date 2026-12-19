@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b1220">
+<meta name="theme-color" content="#0b2340">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -236,20 +236,98 @@
   /* scorecard */
   .tabs button { border-radius: 14px; background: linear-gradient(180deg, #1c2846, #151f38); } .tabs button.on { background: linear-gradient(180deg, #14503f, #10352d); color: #fff; }
   #toast { background: rgba(15,23,42,.94); color: #fff; border: 1px solid rgba(52,211,153,.45); box-shadow: 0 12px 30px rgba(0,0,0,.5); }
+  /* ================= look v2: floodlit stadium behind everything, glass panels on top ================= */
+  html { background: #0b2340; }
+  html body { background: transparent; }
+  #bgArt { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: #0b2340; overflow: hidden; }
+  #bgArt svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #bgArt::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(4,10,24,.05), rgba(4,10,24,.22) 55%, rgba(4,10,24,.5)); }
+  .card, .mrow, .how > div { background: rgba(8,22,44,.5); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); border: 1px solid rgba(255,255,255,.13); box-shadow: 0 14px 34px rgba(0,0,0,.28); }
+  .btn { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.17); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .btn.pri { background: linear-gradient(180deg, #34e3a8, #0ea371); border-color: rgba(255,255,255,.25); }
+  .btn.danger { background: rgba(127,29,29,.35); border-color: rgba(248,113,113,.3); }
+  .icon { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.18); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  input, textarea, select { background: rgba(4,14,30,.62); border-color: rgba(255,255,255,.18); }
+  .lb { color: #a7f3d0; text-shadow: 0 1px 6px rgba(0,0,0,.5); }
+  .muted { color: #b6c3d6; }
+  /* home */
+  #scrHome { min-height: calc(100vh - 42px); display: flex; flex-direction: column; }
+  .hero { text-align: center; padding: 26px 18px 18px; background: linear-gradient(150deg, rgba(22,170,118,.5), rgba(12,74,96,.42) 55%, rgba(46,40,130,.42)); border: 1px solid rgba(255,255,255,.2);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  .hero::before { background: repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0 30px, transparent 30px 60px); }
+  .hero::after { right: auto; left: 50%; top: -150px; width: 380px; height: 380px; margin-left: -190px; border: 2px dashed rgba(255,255,255,.14); }
+  .hero .brand { flex-direction: column; gap: 10px; } .hero .brand img { width: 104px; height: 104px; border-radius: 26px; box-shadow: 0 18px 44px rgba(0,0,0,.5), 0 0 0 5px rgba(255,255,255,.12); }
+  .hero h1 { font-size: 31px; text-shadow: 0 3px 14px rgba(0,0,0,.35); } .hero .tag { color: #d1fae5; font-size: 14px; }
+  .hstats div { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.14); } .hstats b { font-size: 24px; } .hstats small { color: #d1fae5; }
+  #newMatch { min-height: 78px; justify-content: flex-start; gap: 14px; padding: 0 18px; font-size: 19px; text-align: left; border-radius: 22px; margin-top: 16px; }
+  #newMatch .nmI { width: 50px; height: 50px; flex: none; border-radius: 15px; background: rgba(2,44,30,.18); display: grid; place-items: center; font-size: 27px; }
+  #newMatch small { display: block; font-size: 13px; font-weight: 650; opacity: .78; }
+  #newMatch::after { content: "›"; margin-left: auto; font-size: 34px; font-weight: 500; }
+  .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .how > div { border-radius: 18px; padding: 13px 8px 12px; text-align: center; }
+  .how .hi { width: 48px; height: 48px; margin: 0 auto 7px; border-radius: 50%; display: grid; place-items: center; font-size: 23px; }
+  .how > div:nth-child(1) .hi { background: radial-gradient(circle at 35% 30%, #fde68a, #f59e0b 70%); box-shadow: 0 0 22px rgba(245,158,11,.5); }
+  .how > div:nth-child(2) .hi { background: radial-gradient(circle at 35% 30%, #fecaca, #ef4444 70%); box-shadow: 0 0 22px rgba(239,68,68,.5); }
+  .how > div:nth-child(3) .hi { background: radial-gradient(circle at 35% 30%, #ddd6fe, #8b5cf6 70%); box-shadow: 0 0 22px rgba(139,92,246,.5); }
+  .how b { display: block; font-size: 13.5px; } .how small { display: block; color: #cbd5e1; font-size: 11.5px; line-height: 1.3; margin-top: 3px; }
+  .homefoot { margin-top: auto; padding-top: 18px; }
+  .mrow { border-radius: 18px; }
+  /* setup */
+  .wzart { width: 128px; height: 128px; margin: 0 auto 18px; border-radius: 50%; display: grid; place-items: center; font-size: 62px; animation: pop .35s ease; border: 1px solid rgba(255,255,255,.25); }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } }
+  .wzq, .wzsub { text-align: center; }
+  .wzsub { color: #e2e8f0; background: rgba(4,14,30,.55); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 8px 12px; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); } .wzq { text-shadow: 0 2px 12px rgba(0,0,0,.4); }
+  .wzbar { background: rgba(255,255,255,.15); }
+  .wznext { background: linear-gradient(rgba(4,12,28,0), rgba(4,12,28,.55) 40%); }
+  .wzchips { justify-content: center; }
+  .wzchips button, .wzchoice button { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.17); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  .wzchips button.on { background: rgba(16,185,129,.3); border-color: #34d399; }
+  .coinstage { height: 230px; }
+  /* scoring */
+  .board { background: linear-gradient(155deg, rgba(18,140,100,.72), rgba(14,70,120,.66) 58%, rgba(60,40,140,.6)); border: 1px solid rgba(255,255,255,.18);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .bats, .bowl { border-top-color: rgba(255,255,255,.16); } .big small, .fig small { color: #d6e2f0; }
+  .pad button { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.17); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .pad .px { color: #fde68a; }
+  .feed div { border-bottom-color: rgba(255,255,255,.12); }
+  .cam { border: 1px solid rgba(255,255,255,.18); box-shadow: 0 14px 34px rgba(0,0,0,.35); }
+  /* one clip per ball: start / stop recording */
+  .recbar { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
+  .rbtn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; border-radius: 999px; font-size: 17.5px; font-weight: 850; color: #fff; }
+  .rbtn.go { background: linear-gradient(180deg, #ff5f5f, #d61f2c); box-shadow: 0 10px 28px rgba(239,68,68,.45), inset 0 1px 0 rgba(255,255,255,.35); }
+  .rbtn.go i { width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(255,255,255,.3); }
+  .rbtn.stop { background: #fff; color: #b91c1c; box-shadow: 0 10px 28px rgba(0,0,0,.35); }
+  .rbtn.stop i { width: 16px; height: 16px; border-radius: 4px; background: #dc2626; animation: blink 1.2s infinite; }
+  .rbtn.stop b { font-variant-numeric: tabular-nums; color: #0f172a; min-width: 44px; text-align: left; }
+  .rbtn:disabled { opacity: .45; }
+  .rbtn.mini { flex: none; min-height: 48px; padding: 0 16px; font-size: 14.5px; background: rgba(15,23,42,.6); border: 1px solid rgba(255,255,255,.28); }
+  .rmsg { flex: 1; min-height: 48px; display: flex; align-items: center; justify-content: center; text-align: center; border-radius: 999px; padding: 0 14px; font-weight: 800; font-size: 14.5px;
+    background: rgba(16,185,129,.92); color: #022c1e; box-shadow: 0 10px 26px rgba(16,185,129,.35); }
+  .rmsg.wait { background: rgba(15,23,42,.75); color: #fff; box-shadow: none; }
+  body.camfull .recbar { position: fixed; left: 0; right: 0; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 6; margin: 0; padding: 0 calc(14px + env(safe-area-inset-right)) 0 calc(14px + env(safe-area-inset-left)); }
+  body.camfull .cbot { padding-top: 22px; background: linear-gradient(rgba(0,0,0,0), rgba(0,0,0,.7)); }
+  body.camfull.recording #cam::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 4px rgba(239,68,68,.9); pointer-events: none; animation: blink 1.6s infinite; }
+  /* sheets */
+  .sheet-box { background: linear-gradient(180deg, rgba(24,48,82,.94), rgba(10,24,46,.97)); border-color: rgba(255,255,255,.16); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+  .pick { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.16); }
+  .tabs button { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.15); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .tbl th, .tbl td, .over, .hl { border-color: rgba(255,255,255,.12); }
 </style>
 </head>
 <body>
+<div id="bgArt" aria-hidden="true"><svg viewBox="0 0 400 860" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#081a38"/><stop offset=".28" stop-color="#11345e"/><stop offset=".36" stop-color="#1d5878"/></linearGradient><linearGradient id="gGrass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2aa35c"/><stop offset=".45" stop-color="#1a7d45"/><stop offset="1" stop-color="#0c4a2b"/></linearGradient><radialGradient id="gLamp"><stop offset="0" stop-color="#fffbe6" stop-opacity=".9"/><stop offset=".18" stop-color="#fff1b8" stop-opacity=".4"/><stop offset="1" stop-color="#fff1b8" stop-opacity="0"/></radialGradient><linearGradient id="gBeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8d6" stop-opacity=".16"/><stop offset="1" stop-color="#fff8d6" stop-opacity="0"/></linearGradient><radialGradient id="gField" cx=".5" cy=".3" r=".7"><stop offset="0" stop-color="#7cf0b0" stop-opacity=".22"/><stop offset="1" stop-color="#7cf0b0" stop-opacity="0"/></radialGradient><pattern id="crowd" width="7" height="5" patternUnits="userSpaceOnUse"><circle cx="2" cy="2.5" r="1.4" fill="#cbd5e1" fill-opacity=".22"/><circle cx="5.5" cy="2.5" r="1.4" fill="#fbbf24" fill-opacity=".18"/></pattern><clipPath id="cGrass"><path d="M-50 860 L-50 296 Q200 270 450 296 L450 860 Z"/></clipPath></defs><rect x="-50" y="0" width="500" height="860" fill="url(#gSky)"/><circle cx="70" cy="40" r="1" fill="#fff" opacity="0.5"/><circle cx="150" cy="22" r="0.8" fill="#fff" opacity="0.4"/><circle cx="230" cy="55" r="1.1" fill="#fff" opacity="0.5"/><circle cx="310" cy="30" r="0.9" fill="#fff" opacity="0.45"/><circle cx="355" cy="80" r="0.8" fill="#fff" opacity="0.35"/><circle cx="120" cy="90" r="0.7" fill="#fff" opacity="0.35"/><circle cx="260" cy="110" r="0.8" fill="#fff" opacity="0.3"/><circle cx="30" cy="120" r="0.8" fill="#fff" opacity="0.3"/><path d="M-50 300 L-50 214 Q200 186 450 214 L450 300 Z" fill="#0a1a33"/><rect x="0" y="216" width="400" height="5" fill="url(#crowd)" opacity="0.9"/><rect x="0" y="226" width="400" height="5" fill="url(#crowd)" opacity="0.8"/><rect x="0" y="236" width="400" height="5" fill="url(#crowd)" opacity="0.7"/><rect x="0" y="246" width="400" height="5" fill="url(#crowd)" opacity="0.6"/><rect x="0" y="256" width="400" height="5" fill="url(#crowd)" opacity="0.5"/><path d="M-50 216 Q200 188 450 216" stroke="#38bdf8" stroke-opacity=".35" stroke-width="1.5" fill="none"/><path d="M-50 860 L-50 296 Q200 270 450 296 L450 860 Z" fill="url(#gGrass)"/><g clip-path="url(#cGrass)"><rect x="-50" y="300" width="500" height="14" fill="#fff" opacity=".055"/><rect x="-50" y="330" width="500" height="22" fill="#fff" opacity=".055"/><rect x="-50" y="378" width="500" height="32" fill="#fff" opacity=".055"/><rect x="-50" y="448" width="500" height="46" fill="#fff" opacity=".055"/><rect x="-50" y="548" width="500" height="64" fill="#fff" opacity=".055"/><rect x="-50" y="690" width="500" height="90" fill="#fff" opacity=".055"/><ellipse cx="200" cy="300" rx="320" ry="200" fill="url(#gField)"/><ellipse cx="200" cy="640" rx="290" ry="345" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="2"/><ellipse cx="200" cy="600" rx="160" ry="205" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="1.5" stroke-dasharray="6 6"/><polygon points="191,430 209,430 226,860 174,860" fill="#e7d39b" opacity=".28"/><rect x="186" y="470" width="28" height="2" fill="#fff" opacity=".45"/></g><g><line x1="30" y1="262" x2="36" y2="120" stroke="#06101f" stroke-width="3"/><rect x="18" y="100" width="36" height="20" rx="2" fill="#06101f"/><circle cx="24" cy="106" r="2.6" fill="#fffbe6"/><circle cx="24" cy="114" r="2.6" fill="#fffbe6"/><circle cx="32" cy="106" r="2.6" fill="#fffbe6"/><circle cx="32" cy="114" r="2.6" fill="#fffbe6"/><circle cx="40" cy="106" r="2.6" fill="#fffbe6"/><circle cx="40" cy="114" r="2.6" fill="#fffbe6"/><circle cx="48" cy="106" r="2.6" fill="#fffbe6"/><circle cx="48" cy="114" r="2.6" fill="#fffbe6"/><circle cx="36" cy="110" r="95" fill="url(#gLamp)"/><polygon points="22,118 62,118 320,860 160,860" fill="url(#gBeam)"/></g><g><line x1="370" y1="262" x2="364" y2="120" stroke="#06101f" stroke-width="3"/><rect x="346" y="100" width="36" height="20" rx="2" fill="#06101f"/><circle cx="352" cy="106" r="2.6" fill="#fffbe6"/><circle cx="352" cy="114" r="2.6" fill="#fffbe6"/><circle cx="360" cy="106" r="2.6" fill="#fffbe6"/><circle cx="360" cy="114" r="2.6" fill="#fffbe6"/><circle cx="368" cy="106" r="2.6" fill="#fffbe6"/><circle cx="368" cy="114" r="2.6" fill="#fffbe6"/><circle cx="376" cy="106" r="2.6" fill="#fffbe6"/><circle cx="376" cy="114" r="2.6" fill="#fffbe6"/><circle cx="364" cy="110" r="95" fill="url(#gLamp)"/><polygon points="350,118 390,118 80,860 240,860" fill="url(#gBeam)"/></g></svg></div>
 <div id="app">
   <!-- ======================= home ======================= -->
   <section id="scrHome" class="scr">
     <div class="hero"><div class="brand"><img src="icon-192.png" alt=""><div><h1>Cricket Scorer</h1><div class="tag">Score real matches ball by ball, with video highlights</div></div></div>
       <div class="hstats" id="heroStats"></div></div>
     <div id="installBox" class="install hidden"><div class="grow" id="installText">Install the app on this phone for full-screen scoring and offline use.</div><button id="installBtn">Install</button></div>
-    <button class="btn pri" id="newMatch" style="min-height:56px;font-size:17px;margin-top:14px">＋ New match</button>
+    <button class="btn pri" id="newMatch"><span class="nmI">🏏</span><span>Start a new match<small>Toss, teams and overs in 30 seconds</small></span></button>
+    <div id="homeHow"></div>
     <div id="homeLive"></div>
     <div id="homeDone"></div>
-    <p class="muted small" id="homeStore" style="margin-top:18px;text-align:center"></p>
-    <p class="muted small" style="text-align:center">Part of Cricket League 3D. Matches and videos are saved only on this phone.</p>
+    <div class="homefoot"><p class="muted small" id="homeStore" style="text-align:center"></p>
+    <p class="muted small" style="text-align:center">Part of Cricket League 3D. Matches and videos are saved only on this phone.</p></div>
   </section>
 
   <!-- ======================= setup ======================= -->
@@ -257,6 +335,7 @@
     <div class="wz">
       <div class="top"><button class="icon" id="wzBack" aria-label="Back">←</button><h2 id="wzStep" class="muted small" style="font-size:14px;font-weight:700"></h2></div>
       <div class="wzbar"><i id="wzBar"></i></div>
+      <div class="wzart" id="wzArt"></div>
       <h1 class="wzq" id="wzQ"></h1>
       <p class="wzsub" id="wzSub"></p>
       <div id="wzBody"></div>
@@ -269,6 +348,7 @@
   <section id="scrScore" class="scr hidden">
     <div class="top"><button class="icon" data-go="home" aria-label="Home">⌂</button><h2 id="scTitle"></h2><button class="icon" id="scCardBtn" aria-label="Scorecard">📊</button><button class="icon" id="scMenu" aria-label="Menu">⋯</button></div>
     <div class="cam hidden" id="cam"><video id="camVid" muted playsinline autoplay></video><div class="rec" id="recTag"><i></i><span id="recText">REC</span></div><button class="camtog" id="camTog">Full screen</button></div>
+    <div class="recbar hidden" id="recBar"></div>
     <div class="board">
       <div class="bhead"><span id="scTeam"></span><span id="scInn"></span></div>
       <div class="big" id="scBig"></div>
@@ -285,7 +365,7 @@
     </div>
     <div class="feed" id="scFeed"></div>
     <div class="ctop"><button class="cbtn" data-go="home" aria-label="Home">⌂</button><div class="cinfo"><b id="cScore"></b><span id="cLine"></span></div>
-      <span class="crec" title="Recording"><i></i><span id="cRec">0:00</span></span><button class="cbtn" id="cUndo" aria-label="Undo">↶</button><button class="cbtn" id="cMenu" aria-label="Menu">⋯</button></div>
+      <span class="crec hidden" id="cRecBox" title="Recording"><i></i><span id="cRec">0:00</span></span><button class="cbtn" id="cUndo" aria-label="Undo">↶</button><button class="cbtn" id="cMenu" aria-label="Menu">⋯</button></div>
     <div class="cbot" id="cbot"><button data-r="0">0</button><button data-r="1">1</button><button data-r="2">2</button><button data-r="3">3</button>
       <button data-r="4" class="p4">4</button><button data-r="6" class="p6">6</button><button data-w="1" class="pw">W</button><button data-plus="1" aria-label="Extras">＋</button></div>
   </section>
@@ -421,7 +501,7 @@ function ball(st, e, k, BT, BW) {
   st.freeHit = e.x === "nb" || (e.x === "wd" && st.freeHit);
   st.cur.push(lab);
   if (e.dir && runs > 0 && e.x !== "wd" && e.x !== "b" && e.x !== "lb") st.wheel.push({ a: e.dir.a, d: e.dir.d, r: runs, hand: hand(BT, striker), p: striker });
-  st.log.push({ k, ii: st.ii, no, ov, lab, t: e.t || 0, star: !!e.star, keep: !!why, why, bowler, striker,
+  st.log.push({ k, ii: st.ii, no, ov, lab, t: e.t || 0, clip: e.clip || 0, star: !!e.star, keep: !!why, why, bowler, striker,
     txt: `${pname(BW, bowler)} to ${pname(BT, striker)}: ${txt}`, cap: `${BT.name} ${st.runs}/${st.wk} (${ovs(st.legal)}) · ${why === "wicket" ? txt : `${txt} — ${pname(BT, striker)}`}` });
   if (legal && st.legal % 6 === 0) {
     if (st.curR === 0) W.m++;
@@ -477,7 +557,10 @@ async function renderHome() {
   $("heroStats").innerHTML = `<div><b>${ms.length}</b><small>Matches</small></div><div><b>${runs}</b><small>Runs scored</small></div><div><b>${wkts}</b><small>Wickets</small></div>`;
   const live = ms.filter((m) => m.status === "live"), done = ms.filter((m) => m.status !== "live");
   $("homeLive").innerHTML = live.length ? `<div class="lb">In progress</div>${live.map(row).join("")}` : "";
-  $("homeDone").innerHTML = done.length ? `<div class="lb">Finished matches</div>${done.map(row).join("")}` : ms.length ? "" : `<p class="muted small" style="margin-top:16px;text-align:center">No matches yet. Tap New match to start scoring.</p>`;
+  $("homeDone").innerHTML = done.length ? `<div class="lb">Finished matches</div>${done.map(row).join("")}` : "";
+  $("homeHow").innerHTML = ms.length >= 3 ? "" : `<div class="lb">How it works</div><div class="how">` +
+    [["🪙", "Toss & teams", "Flip the coin, type the batters as they come in"], ["🎥", "Record each ball", "Start recording, bowl, stop, then tap the score"], ["🎬", "Highlights", "Wickets, 4s and 6s saved as a reel"]]
+      .map(([i, t, d]) => `<div><span class="hi">${i}</span><b>${t}</b><small>${d}</small></div>`).join("") + `</div>`;
   document.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => openMatch(b.dataset.open)));
   if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then((e) => { $("homeStore").textContent = `Using ${mb(e.usage || 0)} of phone storage${e.quota ? ` · ${mb(Math.max(0, e.quota - e.usage))} available` : ""}`; }).catch(() => {});
 }
@@ -494,12 +577,13 @@ function rememberTeam(t) {
 }
 const WZ = { i: 0, d: {} };
 const STEPS = [
-  { key: "t1", q: "First team's name", kind: "text", ph: "e.g. Riverside CC", def: "Team 1", recent: "s1" },
-  { key: "t2", q: "Second team's name", kind: "text", ph: "e.g. Hill Park", def: "Team 2", recent: "s2" },
-  { key: "overs", q: "How many overs each?", kind: "num", chips: [5, 6, 8, 10, 20], def: 10, min: 1, max: 50 },
-  { key: "n", q: "How many players a side?", kind: "num", chips: [6, 8, 11], def: 11, min: 2, max: 15 },
+  { key: "t1", q: "First team's name", kind: "text", ph: "e.g. Riverside CC", def: "Team 1", recent: "s1", art: ["🏏", "#34d399"] },
+  { key: "t2", q: "Second team's name", kind: "text", ph: "e.g. Hill Park", def: "Team 2", recent: "s2", art: ["🛡️", "#60a5fa"] },
+  { key: "overs", q: "How many overs each?", kind: "num", chips: [5, 6, 8, 10, 20], def: 10, min: 1, max: 50, art: ["⏱️", "#fbbf24"] },
+  { key: "n", q: "How many players a side?", kind: "num", chips: [6, 8, 11], def: 11, min: 2, max: 15, art: ["👥", "#f472b6"] },
   { key: "toss", q: "The toss", kind: "toss" },
-  { key: "video", q: "Record video?", kind: "choice", opts: () => [["high", "⭐", "Highlights only", "Keeps wickets, 4s and 6s (recommended)"], ["all", "🎥", "Everything", "The whole match, about 1–2 GB an hour"], ["off", "🚫", "No video", "Just the score"]] },
+  { key: "video", q: "Record video?", kind: "choice", art: ["🎥", "#f87171"], sub: "You tap Start recording before each ball and Stop after it: every ball gets its own clip.",
+    opts: () => [["high", "⭐", "Highlights only", "Keeps the clips of wickets, 4s, 6s and starred balls (recommended)"], ["all", "🎥", "Every ball", "Keeps every ball's clip, about 5 MB each"], ["off", "🚫", "No video", "Just the score"]] },
 ];
 const steps = () => STEPS.filter((s) => s.key !== "video" || Cam.supported());
 function openSetup() { WZ.i = 0; WZ.d = { overs: 10, n: 11 }; show("scrSetup"); wzRender(); }
@@ -507,6 +591,8 @@ function wzRender() {
   const list = steps(), s = list[WZ.i], d = WZ.d, val = (x) => (typeof x === "function" ? x(d) : x);
   $("wzStep").textContent = `Step ${WZ.i + 1} of ${list.length}`;
   $("wzBar").style.width = `${Math.round(((WZ.i + 1) / list.length) * 100)}%`;
+  const art = $("wzArt"); art.classList.toggle("hidden", !s.art);
+  if (s.art) { const [e, c] = s.art; art.textContent = e; art.style.background = `radial-gradient(circle at 35% 28%, #ffffff66, ${c}aa 42%, ${c}33 78%)`; art.style.boxShadow = `0 0 0 12px ${c}1c, 0 0 70px ${c}88`; art.style.animation = "none"; void art.offsetWidth; art.style.animation = ""; }
   $("wzQ").textContent = val(s.q); $("wzSub").textContent = s.sub || ""; $("wzSub").classList.toggle("hidden", !s.sub);
   const last = WZ.i === list.length - 1;
   $("wzNext").textContent = last ? "Start match" : "Next";
@@ -569,7 +655,7 @@ async function startMatch() {
   teams.forEach(rememberTeam);
   const video = Cam.supported() ? d.video || "high" : "off", bat = d.chose === "bowl" ? 1 - (d.toss || 0) : d.toss || 0;
   M = { id: "m" + Date.now(), v: 1, created: Date.now(), updated: Date.now(), teams, overs: d.overs, toss: { won: d.toss || 0, chose: d.chose || "bat" },
-    n: d.n, video, clip: 12, dirs: video === "off", status: "live", result: null, innings: [{ bat, bowl: 1 - bat, ev: [] }] };
+    n: d.n, video, dirs: video === "off", status: "live", result: null, innings: [{ bat, bowl: 1 - bat, ev: [] }] };
   S.camSmall = false; await save(); goScore();
 }
 
@@ -604,7 +690,7 @@ function render() {
   $("scBowl").innerHTML = bwI >= 0 ? `<span>${st.bowler < 0 ? "Last over: " : "🎯 "}<b>${esc(BW.players[bwI])}</b></span><span class="fig">${ovs(st.bw[bwI].balls)}-${st.bw[bwI].m}-${st.bw[bwI].r}-${st.bw[bwI].w}</span>` : `<span class="muted">Bowler: not picked yet</span>`;
   const shown = st.cur.length ? st.cur : st.overs.length ? last(st.overs).balls : [];
   $("scOver").innerHTML = `<span class="lbl">${st.cur.length || !st.overs.length ? "This over" : "Last over"}</span>` + (shown.length ? shown.map((l) => `<span class="ball ${ballClass(l)}">${esc(l)}</span>`).join("") : `<span class="muted small">—</span>`);
-  const can = st.need === "ball";
+  const can = st.need === "ball" && !Cam.recOn && !Cam.saving; // the score goes in once the ball's recording has stopped
   $("pad").querySelectorAll("button").forEach((b) => { if (!b.dataset.undo && !b.dataset.swap && !b.dataset.star) b.disabled = !can; });
   const lastLog = last(allLogs(M));
   $("pad").querySelector("[data-star]").classList.toggle("on", !!(lastLog && lastLog.star));
@@ -617,7 +703,29 @@ function render() {
   $("cbot").querySelectorAll("button").forEach((x) => (x.disabled = !can));
   $("scFeed").innerHTML = st.log.slice(-4).reverse().map((l) => `<div><b>${l.no}</b>${esc(l.txt)}</div>`).join("");
   document.querySelectorAll("[data-hand]").forEach((b) => (b.onclick = async () => { const i = +b.dataset.hand; BT.hand = BT.hand || {}; BT.hand[i] = hand(BT, i) === "L" ? "R" : "L"; await save(); render(); }));
+  renderRec();
   if (!S.sheetOpen) promptNeed(st);
+}
+// the Start / Stop recording button (one clip per ball)
+function renderRec() {
+  const bar = $("recBar"), on = !!(M && M.video !== "off" && M.status === "live" && Cam.stream);
+  document.body.classList.toggle("recording", Cam.recOn);
+  $("cRecBox").classList.toggle("hidden", !Cam.recOn);
+  if (!on) { bar.className = "recbar hidden"; return; }
+  if (!Cam.recOn) { $("recTag").classList.add("off"); $("recText").textContent = "Camera ready"; } else $("recTag").classList.remove("off");
+  const ready = S.st && S.st.need === "ball";
+  bar.className = "recbar";
+  bar.innerHTML = Cam.recOn ? `<button id="recBtn" class="rbtn stop"><i></i><span>Stop recording</span><b id="recTime">0:00</b></button>`
+    : Cam.saving ? `<div class="rmsg wait">Saving the clip…</div>`
+    : M.pend ? `<div class="rmsg">✓ Clip saved · tap the score</div><button id="recBtn" class="rbtn mini" title="Record this ball again">↻ Redo</button>`
+    : `<button id="recBtn" class="rbtn go" ${ready ? "" : "disabled"}><i></i><span>Start recording</span></button>`;
+  if ($("recBtn")) $("recBtn").onclick = () => (Cam.recOn ? Cam.stopRec() : Cam.record());
+  renderRecTime();
+}
+function renderRecTime() {
+  if (!Cam.recOn) return;
+  const s = Math.floor((Date.now() - Cam.t0) / 1000), t = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  if ($("recTime")) $("recTime").textContent = t; $("cRec").textContent = t; $("recText").textContent = "REC " + t;
 }
 function promptNeed(st) {
   if (M.status !== "live") return;
@@ -633,6 +741,7 @@ async function addEvents(list) {
 // a delivery: ask for the shot's direction first if it scored off the bat
 function score(e) {
   e.k = "ball"; e.t = Date.now(); if (S.st.freeHit) e.fh = 1;
+  if (M.pend) { e.clip = M.pend; M.pend = 0; } // this ball's video
   const offBat = (e.runs || 0) > 0 && e.x !== "wd" && e.x !== "b" && e.x !== "lb";
   if (offBat && M.dirs && !e.w) askDir((dir) => { if (dir) e.dir = dir; addEvents([e]); }); else addEvents([e]);
 }
@@ -767,6 +876,7 @@ async function undo() {
     while (inn.ev.length && (last(inn.ev).k === "bowler" || last(inn.ev).k === "batter")) inn.ev.pop();
     const e = inn.ev.pop();
     if (!e) return toast("Nothing to undo");
+    if (e.k === "ball" && e.clip) { if (!M.pend) M.pend = e.clip; else DB.del("segs", e.clip).catch(() => {}); } // its clip waits for the score again
     if (e.k === "ball") { const st = replay(M, curII()); what = `${Math.floor(st.legal / 6)}.${(st.legal % 6) + 1} undone`; } else what = "openers cleared";
   }
   await save(); toast("↶ " + what); render();
@@ -839,13 +949,14 @@ function askDir(cb) {
 // ------------------------------------------------------------------ scorecard
 async function goCard(ii) {
   S.cardInn = clamp(ii, 0, M.innings.length - 1); S.cardBat = -1; closeSheet();
-  S.metas = M.video !== "off" ? (Cam.match === M.id && Cam.stream ? Cam.metas.slice() : await DB.segMetas(M.id)) : [];
+  S.metas = M.video !== "off" ? await DB.segMetas(M.id) : [];
   show("scrCard"); renderCard();
 }
 $("cdBack").onclick = () => (M.status === "live" ? goScore() : renderHome());
 $("cdShare").onclick = () => shareText();
+// each ball has its own clip (l.clip). Matches recorded with the older continuous recording (M.clip set) find theirs by time.
 const winOf = (l) => [l.t - (M.clip || 12) * 1000, l.t + 1500];
-const hasClip = (l, metas) => !!l.t && metas.some((s) => { const w = winOf(l); return s.end > w[0] && s.start < w[1]; });
+const hasClip = (l, metas) => (l.clip ? metas.some((s) => s.id === l.clip) : !!(M.clip && l.t) && metas.some((s) => { const w = winOf(l); return s.end > w[0] && s.start < w[1]; }));
 function wheelSVG(shots) {
   const col = { 1: "#cbd5e1", 2: "#60a5fa", 3: "#a78bfa", 4: "#fbbf24", 5: "#fb923c", 6: "#f43f5e", 7: "#f43f5e" }, R = 90, tot = {};
   shots.forEach((s) => { tot[s.r] = (tot[s.r] || 0) + 1; });
@@ -930,10 +1041,10 @@ function shareText() {
   else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast("Scorecard copied")).catch(() => toast("Couldn't copy"));
 }
 
-// ------------------------------------------------------------------ camera: records in short pieces so unwanted footage can simply be deleted
-const SEG_MS = 5000;
+// ------------------------------------------------------------------ camera: one clip per ball. Start recording before the ball, stop after it, then tap the score.
+const MAX_REC_MS = 3 * 60 * 1000; // a recording left running stops itself
 const Cam = {
-  stream: null, rec: null, timer: null, mime: "", match: null, metas: [], lock: null, t0: 0, tick: null,
+  stream: null, rec: null, mime: "", match: null, lock: null, t0: 0, tick: null, recOn: false, saving: null,
   supported: () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder),
   pickMime() { return ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find((m) => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } }) || ""; },
   async start(m) {
@@ -943,34 +1054,44 @@ const Cam = {
     try { try { this.stream = await navigator.mediaDevices.getUserMedia({ video: v, audio: true }); } catch (e) { this.stream = await navigator.mediaDevices.getUserMedia({ video: v }); } }
     catch (e) { this.stream = null; toast("Camera not available: " + (e.name === "NotAllowedError" ? "permission denied" : e.message || e.name)); return false; }
     if (!M || M.id !== m.id || !$("scrScore").offsetParent) { this.stream.getTracks().forEach((t) => t.stop()); this.stream = null; return false; } // left the screen meanwhile
-    this.match = m.id; this.metas = await DB.segMetas(m.id); this.mime = this.pickMime();
+    this.match = m.id; this.mime = this.pickMime();
     $("camVid").srcObject = this.stream; $("camVid").play().catch(() => {});
-    this.rotate(); this.timer = setInterval(() => this.rotate(), SEG_MS);
-    this.t0 = Date.now(); $("recTag").classList.remove("off");
-    this.tick = setInterval(() => { const s = Math.floor((Date.now() - this.t0) / 1000); const tt = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; $("recText").textContent = `REC ${tt}`; $("cRec").textContent = tt; }, 1000);
     this.wake();
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     return true;
   },
-  rotate() {
-    if (!this.stream || !this.stream.active) return;
-    const old = this.rec, match = this.match;
-    let rec; try { rec = this.mime ? new MediaRecorder(this.stream, { mimeType: this.mime, videoBitsPerSecond: 2500000 }) : new MediaRecorder(this.stream); } catch (e) { return; }
-    const meta = { start: Date.now(), end: 0, chunks: [] }; rec._meta = meta;
-    rec.ondataavailable = (e) => { if (e.data && e.data.size) meta.chunks.push(e.data); };
-    rec.onstop = () => { meta.end = meta.end || Date.now(); const blob = new Blob(meta.chunks, { type: rec.mimeType || this.mime || "video/webm" }); if (blob.size) this.saveSeg(match, meta.start, meta.end, blob); };
-    try { rec.start(); } catch (e) { return; }
-    this.rec = rec;
-    if (old && old.state !== "inactive") { old._meta.end = Date.now(); old.stop(); } // the new piece starts before the old one stops: no gap
+  record() {
+    if (this.recOn || this.saving || !this.stream || !this.stream.active) return;
+    let rec; try { rec = this.mime ? new MediaRecorder(this.stream, { mimeType: this.mime, videoBitsPerSecond: 2500000 }) : new MediaRecorder(this.stream); } catch (e) { return toast("Couldn't start recording"); }
+    const chunks = [];
+    rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    rec._done = new Promise((res) => (rec.onstop = () => res(new Blob(chunks, { type: rec.mimeType || this.mime || "video/webm" }))));
+    rec._meta = { match: this.match, start: Date.now() };
+    try { rec.start(1000); } catch (e) { return toast("Couldn't start recording"); }
+    this.rec = rec; this.recOn = true; this.t0 = rec._meta.start;
+    this.tick = setInterval(() => { if (Date.now() - this.t0 > MAX_REC_MS) { this.stopRec(); toast("Recording stopped after 3 minutes"); } else renderRecTime(); }, 250);
+    if (M) render();
   },
-  async saveSeg(match, start, end, blob) {
-    try { const id = await DB.put("segs", { match, start, end, size: blob.size, type: blob.type, blob }); if (match === this.match) this.metas.push({ id, start, end, size: blob.size }); cleanup(); }
-    catch (e) { toast("Phone storage is full: video stopped"); this.stop(); }
+  // stops the recording and saves it as the clip waiting for the next score (M.pend)
+  async stopRec() {
+    const rec = this.rec; if (!rec || !this.recOn) return;
+    this.recOn = false; this.rec = null; clearInterval(this.tick); this.tick = null;
+    const end = Date.now(), meta = rec._meta;
+    this.saving = (async () => {
+      try { if (rec.state !== "inactive") rec.stop(); } catch (e) { /* already stopped */ }
+      const blob = await Promise.race([rec._done, new Promise((r) => setTimeout(() => r(null), 5000))]);
+      if (!blob || !blob.size) { toast("Nothing was recorded"); return; }
+      try {
+        const id = await DB.put("segs", { match: meta.match, start: meta.start, end, size: blob.size, type: blob.type, blob });
+        if (M && M.id === meta.match) { const old = M.pend; M.pend = id; await save(); if (old && old !== id) await DB.del("segs", old).catch(() => {}); }
+      } catch (e) { toast("Phone storage is full: couldn't save the clip"); }
+    })();
+    if (M) render();
+    await this.saving; this.saving = null;
+    if (M && $("scrScore").offsetParent) { render(); if (M.pend) toast("Clip saved ✓ Now tap what happened"); }
   },
   async stop() {
-    clearInterval(this.timer); clearInterval(this.tick); this.timer = this.tick = null;
-    const r = this.rec; this.rec = null;
-    if (r && r.state !== "inactive") { r._meta.end = Date.now(); await new Promise((res) => { r.addEventListener("stop", () => setTimeout(res, 50), { once: true }); r.stop(); }); }
+    await this.stopRec();
     if (this.stream) this.stream.getTracks().forEach((t) => t.stop());
     this.stream = null; $("camVid").srcObject = null;
     if (this.lock) { this.lock.release().catch(() => {}); this.lock = null; }
@@ -979,29 +1100,32 @@ const Cam = {
 };
 $("camTog").onclick = () => { S.camSmall = false; camMode(true); };
 document.addEventListener("visibilitychange", async () => {
-  if (document.visibilityState !== "visible" || !M || M.status !== "live" || M.video === "off" || !$("scrScore").offsetParent) return;
+  if (document.visibilityState === "hidden") { if (Cam.recOn) Cam.stopRec(); return; } // keep what was recorded before the phone pauses the camera
+  if (!M || M.status !== "live" || M.video === "off" || !$("scrScore").offsetParent) return;
   if (Cam.stream && Cam.stream.active) { if (!Cam.lock) Cam.wake(); return; }
-  await Cam.stop(); Cam.start(M); // the phone stops the camera when the app is in the background
+  await Cam.stop(); if (await Cam.start(M)) render(); // the phone stops the camera when the app is in the background
 });
-// Highlights only: delete pieces nobody needs, keeping every highlight or starred ball, the last 6 balls (so they can
-// still be starred) and the last few seconds (the ball being played now).
-let cleaning = false;
-async function cleanup(final) {
-  if (cleaning || !M || M.video !== "high") return;
-  if (!final && Cam.match !== M.id) return;
-  cleaning = true;
+// Deletes clips nobody needs. Highlights only keeps the clips of highlights and starred balls, plus (until the match ends)
+// the last 6 balls, so they can still be starred, and the clip waiting for its score. Every ball keeps each ball's clip.
+let cleanQ = Promise.resolve();
+function cleanup(final) { cleanQ = cleanQ.then(() => cleanNow(final)); return cleanQ; } // one at a time, so the final clean-up always runs
+async function cleanNow(final) {
+  if (!M || M.video === "off" || M.clip || Cam.saving || Cam.recOn) return; // (M.clip: an older match, recorded continuously)
+  if (M.status !== "live") final = true; // a finished match keeps only its highlights
+  if (M.video === "all" && !final) return;
   try {
-    const now = Date.now(), cm = (M.clip || 12) * 1000, logs = allLogs(M), wins = [];
-    logs.forEach((l, i) => { if (l.keep || l.star || (!final && i >= logs.length - 6)) wins.push(winOf(l)); });
-    const metas = final ? await DB.segMetas(M.id) : Cam.metas;
-    const dead = metas.filter((s) => (final || s.end < now - cm - 4000) && !wins.some((w) => s.end > w[0] && s.start < w[1]));
-    for (const s of dead) await DB.del("segs", s.id);
-    if (!final) Cam.metas = Cam.metas.filter((s) => !dead.includes(s));
-  } catch (e) { /* try again next time */ } finally { cleaning = false; }
+    const metas = await DB.segMetas(M.id), logs = allLogs(M), keep = new Set();
+    logs.forEach((l, i) => { if (l.clip && (M.video === "all" || l.keep || l.star || (!final && i >= logs.length - 6))) keep.add(l.clip); });
+    if (M.pend && !final) keep.add(M.pend);
+    for (const s of metas) if (!keep.has(s.id)) await DB.del("segs", s.id);
+    if (final && M.pend) { M.pend = 0; await save(); }
+  } catch (e) { /* try again next time */ }
 }
 
-// ------------------------------------------------------------------ playback: plays a ball's pieces back to back, two video elements so there's no gap
+// ------------------------------------------------------------------ playback: plays clips back to back, two video elements so there's no gap
 async function partsFor(l, metas) {
+  if (l.clip) { const rec = metas.some((s) => s.id === l.clip) ? await DB.get("segs", l.clip) : null; return rec ? [{ blob: rec.blob, from: 0, to: Infinity }] : []; }
+  if (!M.clip || !l.t) return [];
   const [w0, w1] = winOf(l), out = [];
   for (const s of metas.filter((s) => s.end > w0 && s.start < w1).sort((a, b) => a.start - b.start)) {
     const rec = await DB.get("segs", s.id); if (!rec) continue;
