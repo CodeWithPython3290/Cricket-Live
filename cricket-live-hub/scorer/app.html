@@ -337,6 +337,96 @@
   .ball { box-shadow: inset 0 -2px 0 rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.15); }
   .hero .brand img { animation: float 5s ease-in-out infinite; } @keyframes float { 50% { transform: translateY(-5px) rotate(-1.5deg); } }
   @media (prefers-reduced-motion: reduce) { .scr:not(.hidden), .hero .brand img, .big.bump { animation: none; } }
+
+  /* ================= look v4: formal broadcast style, matching Cricket League 3D ================= */
+  html, body, button, input, select, textarea { font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #bgArt::after { background: linear-gradient(180deg, rgba(4,10,24,.25), rgba(4,10,24,.45) 55%, rgba(4,10,24,.7)); }
+  .card, .mrow, .how > div { background: rgba(10,20,51,.84); border: 1px solid rgba(255,255,255,.1); border-radius: 14px; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: 0 10px 28px rgba(0,0,0,.3); }
+  .card h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .12em; color: #cbd5e1; display: flex; align-items: center; gap: 8px; }
+  .lb { color: #94a3b8; letter-spacing: .12em; text-shadow: none; }
+  .btn, .pad button, .pick, .wzchips button, .wzchoice button, .tabs button { border-radius: 12px; }
+  .btn.pri { background: linear-gradient(180deg, #10b981, #059669); color: #fff; border-color: rgba(255,255,255,.18); box-shadow: 0 8px 22px rgba(16,185,129,.3); }
+  .hero { border-radius: 18px; background: linear-gradient(160deg, rgba(10,20,51,.92), rgba(6,78,59,.82)); border: 1px solid rgba(255,255,255,.12); }
+  .hero::before { background: repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 30px, transparent 30px 60px); } .hero::after { border-style: solid; border-color: rgba(255,255,255,.07); }
+  .hero .brand img { animation: none; } .hero h1 { font-weight: 800; letter-spacing: .01em; }
+  .hstats div { background: rgba(255,255,255,.06); border-radius: 12px; } .hstats small { text-transform: uppercase; letter-spacing: .1em; font-size: 10.5px; color: #a7f3d0; }
+  #newMatch { border-radius: 14px; } #newMatch .nmI { background: rgba(255,255,255,.16); }
+  .how .hi { box-shadow: none !important; }
+  /* scoreboard as a TV graphic */
+  .board { background: linear-gradient(180deg, rgba(10,20,51,.95), rgba(7,15,38,.95)); border: 1px solid rgba(255,255,255,.1); border-radius: 14px; padding: 0 0 12px; overflow: hidden; }
+  .board::before { content: none; }
+  .board > * { padding-left: 16px; padding-right: 16px; }
+  .board > .bhead { background: linear-gradient(90deg, #065f46, #059669 60%, #10b981); padding-top: 8px; padding-bottom: 8px; margin-bottom: 6px; text-transform: uppercase; letter-spacing: .1em; font-size: 11px; color: #ecfdf5; }
+  .board > .bhead span:first-child { color: #fff; }
+  .board > .chase { padding: 0; margin: 8px 16px 0; }
+  .board > .bats, .board > .bowl { margin-left: 16px; margin-right: 16px; padding-left: 0; padding-right: 0; }
+  .big { font-size: 50px; font-weight: 800; letter-spacing: -.01em; text-shadow: none; } .big small { text-transform: uppercase; font-size: 13px; letter-spacing: .08em; }
+  .need { color: #fbbf24; text-transform: uppercase; letter-spacing: .06em; font-size: 12.5px; }
+  .pad button { background: rgba(10,20,51,.78); border: 1px solid rgba(255,255,255,.12); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); font-weight: 800; }
+  .pad .p4 { background: linear-gradient(180deg, #2563eb, #1d4ed8); } .pad .p6 { background: linear-gradient(180deg, #7c3aed, #6d28d9); } .pad .pw { background: linear-gradient(180deg, #dc2626, #b91c1c); }
+  .sheet-box { background: linear-gradient(180deg, rgba(14,26,62,.98), rgba(8,16,40,.99)); border-radius: 18px 18px 0 0; }
+  .sheet-box h3 { font-size: 14px; text-transform: uppercase; letter-spacing: .1em; }
+  select { -webkit-appearance: none; appearance: none; font-size: 17px; padding: 13px 40px 13px 14px; border-radius: 12px; background-color: rgba(4,14,30,.7); color: #fff;
+    background-image: linear-gradient(45deg, transparent 50%, #a7f3d0 50%), linear-gradient(135deg, #a7f3d0 50%, transparent 50%); background-position: calc(100% - 20px) 55%, calc(100% - 14px) 55%; background-size: 6px 6px; background-repeat: no-repeat; }
+  select option { background: #0a1433; color: #fff; } select option:disabled { color: #64748b; }
+  /* bursts: a broadcast band, like the game's DRS sweep */
+  #burst { left: 0; right: 0; top: 42%; transform: none; text-align: center; white-space: nowrap; padding: 16px 0; font: 900 38px/1 Inter, system-ui, sans-serif; letter-spacing: .3em; color: #fff;
+    -webkit-text-stroke: 0; text-shadow: 0 2px 10px rgba(0,0,0,.35) !important; background: linear-gradient(90deg, transparent, var(--b1) 18%, var(--b2) 50%, var(--b1) 82%, transparent); }
+  #burst.go { animation: bandSweep 1.35s ease forwards; }
+  #burst.b4 { --b1: #1e3a8a; --b2: #2563eb; color: #fff; } #burst.b6 { --b1: #4c1d95; --b2: #7c3aed; color: #fff; } #burst.bw, #burst.bw2 { --b1: #7f1d1d; --b2: #dc2626; color: #fff; }
+  #burst.b50 { --b1: #78350f; --b2: #d97706; color: #fff; } #burst.bdrs { --b1: #4c1d95; --b2: #6d28d9; color: #fff; font-size: 28px; } #burst.bok { --b1: #14532d; --b2: #16a34a; color: #fff; }
+  #burst.buc { --b1: #92400e; --b2: #f59e0b; color: #1f2937; font-size: 28px; }
+  @keyframes bandSweep { 0% { opacity: 0; transform: scaleX(.2); } 18% { opacity: 1; transform: scaleX(1); } 78% { opacity: 1; } 100% { opacity: 0; transform: scaleX(1.04); } }
+  /* DRS */
+  .rv-badge { display: inline-block; background: #fbbf24; color: #0a1433; border-radius: 6px; padding: 2px 8px; font-weight: 900; font-size: 11.5px; letter-spacing: .1em; vertical-align: 1px; }
+  .rv-pips { display: inline-flex; gap: 4px; } .rv-pips i { width: 9px; height: 9px; border-radius: 50%; background: #fbbf24; } .rv-pips i.used { background: rgba(255,255,255,.22); }
+  .rv-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,.08); font-weight: 700; font-size: 14px; }
+  .rv-row span { color: #94a3b8; font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; flex: none; } .rv-row b { text-align: right; }
+  .rv-pill { padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 900; letter-spacing: .05em; color: #fff; white-space: nowrap; }
+  .rv-pill.ok { background: #16a34a; } .rv-pill.no { background: #dc2626; } .rv-pill.uc { background: #f59e0b; color: #1f2937; }
+  .drsline { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding-top: 10px !important; border-top: 1px solid rgba(255,255,255,.1); margin-left: 16px; margin-right: 16px; padding-left: 0 !important; padding-right: 0 !important; }
+  .dteam { display: inline-flex; align-items: center; gap: 2px; } .dteam .tb.sm { margin-right: 4px; }
+  .drsline button { margin-left: auto; padding: 7px 14px; border-radius: 10px; background: linear-gradient(90deg, #4c1d95, #6d28d9); font-weight: 800; font-size: 13px; letter-spacing: .04em; }
+  .cbtn.drsb { width: auto; padding: 0 10px; background: #fbbf24; color: #0a1433; font-size: 13px; font-weight: 900; letter-spacing: .08em; border: 0; }
+  .btn.drsbtn { background: linear-gradient(90deg, #4c1d95, #6d28d9); border-color: transparent; }
+  .drs { position: fixed; inset: 0; z-index: 70; overflow: auto; color: #fff; background: linear-gradient(180deg, #0a1433, #050b1f); padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+  .drs-top { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; background: linear-gradient(90deg, #4c1d95, #6d28d9);
+    font-weight: 800; font-size: 14px; letter-spacing: .1em; text-transform: uppercase; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+  .drs-top button { margin-left: auto; width: 38px; height: 38px; border-radius: 10px; background: rgba(255,255,255,.15); font-size: 16px; }
+  .drs-in { max-width: 560px; margin: 0 auto; padding: 2px 14px; }
+  .drs-card { background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.1); border-radius: 14px; padding: 12px 14px; margin-top: 12px; }
+  .drs-card h4 { margin: 0 0 6px; font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; color: #c4b5fd; }
+  .dpips { display: flex; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 13px; } .dpips .dteam b { margin-right: 8px; font-weight: 700; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dtabs { display: flex; gap: 6px; margin-bottom: 8px; } .dtabs button { flex: 1; min-height: 38px; border-radius: 10px; background: rgba(255,255,255,.07); font-weight: 800; font-size: 13px; color: #cbd5e1; }
+  .dtabs button.on { background: #6d28d9; color: #fff; }
+  .dv { position: relative; overflow: hidden; border-radius: 10px; background: #000; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .dvw { position: relative; width: 100%; aspect-ratio: 16 / 9; transform-origin: 0 0; }
+  .dvw video, .dvw canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; } .dvw video { object-fit: fill; }
+  .dvtag { position: absolute; top: 8px; left: 8px; padding: 3px 8px; border-radius: 6px; background: #dc2626; font-weight: 900; font-size: 10.5px; letter-spacing: .16em; pointer-events: none; }
+  .dvzoom { position: absolute; top: 8px; right: 8px; padding: 3px 8px; border-radius: 6px; background: #fbbf24; color: #0a1433; font-weight: 900; font-size: 12px; pointer-events: none; }
+  .dvhint { position: absolute; left: 8px; right: 8px; bottom: 8px; padding: 6px 10px; border-radius: 8px; background: rgba(2,6,23,.78); font-size: 12px; font-weight: 700; pointer-events: none; }
+  #dvSeek { width: 100%; margin: 10px 0 0; padding: 0; border: 0; background: none; accent-color: #fbbf24; box-shadow: none; }
+  .dvbar { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 8px; }
+  .dvbar button, .dchips button { min-height: 42px; border-radius: 10px; background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.13); font-weight: 800; font-size: 13px; }
+  .dchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .dchips button { padding: 0 12px; } .dchips button.on { background: #6d28d9; border-color: #a78bfa; }
+  .dsteps div { display: flex; gap: 10px; align-items: center; padding: 7px 0; font-size: 13.5px; border-bottom: 1px solid rgba(255,255,255,.07); }
+  .dsteps i { width: 22px; height: 22px; border-radius: 50%; flex: none; display: grid; place-items: center; font-style: normal; font-size: 11.5px; font-weight: 900; background: rgba(255,255,255,.12); }
+  .dsteps .done i { background: #16a34a; } .dsteps .cur { color: #fde68a; } .dsteps .cur i { background: #fbbf24; color: #0a1433; }
+  .dsteps button { margin-left: auto; font-size: 12px; font-weight: 800; color: #c4b5fd; }
+  .dres { display: grid; grid-template-columns: 1fr 128px; gap: 12px; align-items: center; margin-top: 10px; } .sview svg, .pmap svg { display: block; width: 100%; }
+  .pmap { max-width: 260px; margin: 0 auto; } .pmap svg { border-radius: 10px; cursor: crosshair; }
+  .camguide { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } .cam.mini .camguide { display: none; }
+  .dprog { height: 8px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; margin: 8px 0 4px; }
+  .dprog i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #6d28d9, #fbbf24); transition: width .2s; }
+  .dprog.ind i { width: 35%; animation: dprog 1.1s ease-in-out infinite alternate; } @keyframes dprog { from { margin-left: 0; } to { margin-left: 65%; } }
+  .dauto { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: rgba(109,40,217,.18); border: 1px solid rgba(167,139,250,.35); font-size: 13.5px; margin-bottom: 4px; }
+  .dauto b { color: #fde68a; } .dauto .grow { flex: 1; }
+  .dlink { font-size: 12.5px; font-weight: 800; color: #c4b5fd; padding: 6px 0; }
+  .dsug { font-size: 13.5px; color: #e2e8f0; margin: 2px 0 6px; }
+  .ddec { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .ddec button { min-height: 56px; border-radius: 12px; font-size: 16px; font-weight: 900; letter-spacing: .1em; color: #fff; }
+  .ddec .o { background: #dc2626; } .ddec .n { background: #16a34a; } .ddec .u { background: #f59e0b; color: #1f2937; grid-column: span 2; font-size: 13.5px; }
+  .ddec button.sug { box-shadow: 0 0 0 3px #fde68a, 0 0 22px rgba(253,230,138,.45); }
 </style>
 </head>
 <body>
@@ -372,7 +462,7 @@
   <!-- ======================= scoring ======================= -->
   <section id="scrScore" class="scr hidden">
     <div class="top"><button class="icon" data-go="home" aria-label="Home">⌂</button><h2 id="scTitle"></h2><button class="icon" id="scCardBtn" aria-label="Scorecard">📊</button><button class="icon" id="scMenu" aria-label="Menu">⋯</button></div>
-    <div class="cam hidden" id="cam"><video id="camVid" muted playsinline autoplay></video><div class="rec" id="recTag"><i></i><span id="recText">REC</span></div><button class="camtog" id="camTog">Full screen</button></div>
+    <div class="cam hidden" id="cam"><video id="camVid" muted playsinline autoplay></video><svg id="camGuide" class="camguide hidden" aria-hidden="true"></svg><div class="rec" id="recTag"><i></i><span id="recText">REC</span></div><button class="camtog" id="camTog">Full screen</button></div>
     <div class="recbar hidden" id="recBar"></div>
     <div class="board">
       <div class="bhead"><span id="scTeam"></span><span id="scInn"></span></div>
@@ -382,6 +472,7 @@
       <div class="bats" id="scBats"></div>
       <div class="bowl" id="scBowl"></div>
       <div class="overline" id="scOver"></div>
+      <div class="drsline hidden" id="scDrs"></div>
     </div>
     <div class="pad" id="pad">
       <button data-r="0">0</button><button data-r="1">1</button><button data-r="2">2</button><button data-r="3">3</button>
@@ -391,7 +482,7 @@
     </div>
     <div class="feed" id="scFeed"></div>
     <div class="ctop"><button class="cbtn" data-go="home" aria-label="Home">⌂</button><div class="cinfo"><b id="cScore"></b><span id="cLine"></span></div>
-      <span class="crec hidden" id="cRecBox" title="Recording"><i></i><span id="cRec">0:00</span></span><button class="cbtn" id="cUndo" aria-label="Undo">↶</button><button class="cbtn" id="cMenu" aria-label="Menu">⋯</button></div>
+      <span class="crec hidden" id="cRecBox" title="Recording"><i></i><span id="cRec">0:00</span></span><button class="cbtn drsb hidden" id="cDrs" aria-label="DRS review">DRS</button><button class="cbtn" id="cUndo" aria-label="Undo">↶</button><button class="cbtn" id="cMenu" aria-label="Menu">⋯</button></div>
     <div class="cbot" id="cbot"><button data-r="0">0</button><button data-r="1">1</button><button data-r="2">2</button><button data-r="3">3</button>
       <button data-r="4" class="p4">4</button><button data-r="6" class="p6">6</button><button data-w="1" class="pw">W</button><button data-plus="1" aria-label="Extras">＋</button></div>
   </section>
@@ -412,6 +503,7 @@
     <div class="pmsg hidden" id="pvMsg"></div><div class="pcap"><span id="pvCap"></span></div></div>
   <div class="pbar"><button id="pvClose">✕</button><button id="pvPrev">⏮</button><div class="grow"><span id="pvCount"></span><div class="prog hidden" id="pvProgBox"><i id="pvProg"></i></div></div><button id="pvNext">⏭</button><button id="pvSave">⬇ Save</button></div>
 </div>
+<div id="drs" class="drs hidden"><div class="drs-top"><span class="rv-badge">DRS</span><span>Decision review</span><button id="drsClose" aria-label="Close">✕</button></div><div class="drs-in" id="drsBody"></div></div>
 <div id="toast"></div>
 <div id="burst" aria-hidden="true"></div>
 
@@ -447,7 +539,7 @@ const DB = (() => {
     del: async (s, k) => P((await os(s, 1)).delete(k)),
     segMetas: async (m) => { const st = await os("segs"), out = []; return new Promise((res, rej) => {
       const r = st.index("match").openCursor(IDBKeyRange.only(m));
-      r.onsuccess = () => { const c = r.result; if (!c) return res(out); out.push({ id: c.value.id, start: c.value.start, end: c.value.end, size: c.value.size || 0 }); c.continue(); };
+      r.onsuccess = () => { const c = r.result; if (!c) return res(out); out.push({ id: c.value.id, start: c.value.start, end: c.value.end, size: c.value.size || 0, zoom: c.value.zoom || 1 }); c.continue(); };
       r.onerror = () => rej(r.error); }); },
   };
 })();
@@ -477,13 +569,16 @@ function replay(m, ii) {
   const inn = m.innings[ii], BT = m.teams[inn.bat], BW = m.teams[inn.bowl];
   const st = { ii, runs: 0, wk: 0, legal: 0, ext: { wd: 0, nb: 0, b: 0, lb: 0 }, s: -1, n: -1, bowler: -1, prevBowler: -1, order: 0,
     bt: BT.players.map(() => ({ r: 0, b: 0, f: 0, x: 0, out: null, order: 0 })), bw: BW.players.map(() => ({ balls: 0, r: 0, w: 0, m: 0, order: 0 })), bwOrder: 0,
-    overs: [], cur: [], curR: 0, curT: 0, fow: [], part: { r: 0, b: 0 }, freeHit: false, log: [], wheel: [], target: ii === 1 ? replay(m, 0).runs + 1 : null };
+    overs: [], cur: [], curR: 0, curT: 0, fow: [], part: { r: 0, b: 0 }, freeHit: false, log: [], wheel: [], reviews: [], lost: {}, target: ii === 1 ? replay(m, 0).runs + 1 : null };
   const comeIn = (p) => { if (p >= 0 && !st.bt[p].order) st.bt[p].order = ++st.order; };
   inn.ev.forEach((e, k) => {
     if (e.k === "open") { st.s = e.s; st.n = e.n; comeIn(e.s); comeIn(e.n); }
     else if (e.k === "bowler") { st.bowler = e.b; if (!st.bw[e.b].order) st.bw[e.b].order = ++st.bwOrder; }
     else if (e.k === "batter") { if (st.s < 0) st.s = e.p; else st.n = e.p; comeIn(e.p); }
     else if (e.k === "swap") { const t = st.s; st.s = st.n; st.n = t; }
+    else if (e.k === "review") { // DRS: an unsuccessful review is lost, umpire's call keeps it
+      st.reviews.push(e); if (e.verdict === e.orig && !e.uc) st.lost[e.by] = (st.lost[e.by] || 0) + 1;
+      const l = st.log.find((x) => x.k === e.at); if (l) { l.keep = true; l.why = l.why || "review"; l.rev = e; } }
     else if (e.k === "ball" && st.s >= 0 && st.bowler >= 0) ball(st, e, k, BT, BW);
   });
   st.allOut = st.wk >= (m.n || BT.players.length) - 1;
@@ -610,12 +705,13 @@ const STEPS = [
   { key: "t2", q: "Second team's name", kind: "text", ph: "e.g. Hill Park", def: "Team 2", recent: "s2", art: ["🛡️", "#60a5fa"] },
   { key: "overs", q: "How many overs each?", kind: "num", chips: [5, 6, 8, 10, 20], def: 10, min: 1, max: 50, art: ["⏱️", "#fbbf24"] },
   { key: "n", q: "How many players a side?", kind: "num", chips: [6, 8, 11], def: 11, min: 2, max: 15, art: ["👥", "#f472b6"] },
+  { key: "drs", q: "DRS reviews per team?", kind: "num", chips: [0, 1, 2, 3], def: 2, min: 0, max: 5, art: ["📺", "#a78bfa"], sub: "Per innings. A failed review is lost; umpire's call keeps it. Choose 0 for no DRS." },
   { key: "toss", q: "The toss", kind: "toss" },
   { key: "video", q: "Record video?", kind: "choice", art: ["🎥", "#f87171"], sub: "You tap Start recording before each ball and Stop after it: every ball gets its own clip.",
     opts: () => [["high", "⭐", "Highlights only", "Keeps the clips of wickets, 4s, 6s and starred balls (recommended)"], ["all", "🎥", "Every ball", "Keeps every ball's clip, about 5 MB each"], ["off", "🚫", "No video", "Just the score"]] },
 ];
 const steps = () => STEPS.filter((s) => s.key !== "video" || Cam.supported());
-function openSetup() { WZ.i = 0; WZ.d = { overs: 10, n: 11 }; show("scrSetup"); wzRender(); }
+function openSetup() { WZ.i = 0; WZ.d = { overs: 10, n: 11, drs: 2 }; show("scrSetup"); wzRender(); }
 function wzRender() {
   const list = steps(), s = list[WZ.i], d = WZ.d, val = (x) => (typeof x === "function" ? x(d) : x);
   $("wzStep").textContent = `Step ${WZ.i + 1} of ${list.length}`;
@@ -671,7 +767,7 @@ function wzNextStep(chosen) {
   const list = steps(), s = list[WZ.i], d = WZ.d, inp = $("wzIn");
   if (!chosen && inp) {
     if (s.kind === "text") d[s.key] = (inp.value.trim() || (d[s.key] || "").trim() || s.def).slice(0, 30);
-    else if (s.kind === "num") d[s.key] = clamp(Math.round(+inp.value || s.def), s.min, s.max);
+    else if (s.kind === "num") d[s.key] = clamp(Math.round(inp.value === "" || isNaN(+inp.value) ? s.def : +inp.value), s.min, s.max);
     else d[s.key] = inp.value;
     if (s.key === "t2" && d.t2.toLowerCase() === (d.t1 || "").toLowerCase()) d.t2 += " (2)";
     if (s.kind === "text" && d[s.key] === s.def) toast(`No name typed: using "${s.def}" (you can rename it later from ⋯)`);
@@ -688,7 +784,7 @@ async function startMatch() {
   teams.forEach(rememberTeam);
   const video = Cam.supported() ? d.video || "high" : "off", bat = d.chose === "bowl" ? 1 - (d.toss || 0) : d.toss || 0;
   M = { id: "m" + Date.now(), v: 1, created: Date.now(), updated: Date.now(), teams, overs: d.overs, toss: { won: d.toss || 0, chose: d.chose || "bat" },
-    n: d.n, video, dirs: video === "off", status: "live", result: null, innings: [{ bat, bowl: 1 - bat, ev: [] }] };
+    n: d.n, drs: d.drs == null ? 2 : d.drs, video, dirs: video === "off", status: "live", result: null, innings: [{ bat, bowl: 1 - bat, ev: [] }] };
   S.camSmall = false; await save(); goScore();
 }
 
@@ -733,6 +829,13 @@ function render() {
   $("pad").querySelector("[data-star]").classList.toggle("on", !!(lastLog && lastLog.star));
   $("pad").querySelector("[data-star]").disabled = !lastLog;
   $("pad").querySelector("[data-swap]").disabled = st.s < 0 || st.n < 0 || st.ended;
+  const R = reviewable();
+  if (M.drs > 0) {
+    const pips = (t) => `<span class="dteam">${tbadge(M.teams[t].name, "sm")}<span class="rv-pips">${Array.from({ length: M.drs }, (_, i) => `<i class="${i < drsLeft(st, t) ? "" : "used"}"></i>`).join("")}</span></span>`;
+    $("scDrs").innerHTML = `<span class="rv-badge">DRS</span>${pips(inn.bat)}${pips(inn.bowl)}` + (R && R.left ? `<button id="drsBtn">Review</button>` : "");
+    $("scDrs").classList.remove("hidden"); if ($("drsBtn")) $("drsBtn").onclick = openDRS;
+  } else $("scDrs").classList.add("hidden");
+  $("cDrs").classList.toggle("hidden", !(R && R.left)); placeGuide();
   const fig = (i) => (i >= 0 ? `${st.bt[i].r}(${st.bt[i].b})` : "");
   $("cScore").innerHTML = `${st.runs}/${st.wk}<small>${ovs(st.legal)} ov${st.freeHit && !st.ended ? " · FREE HIT" : ""} · ${esc(BT.name)}</small>`;
   $("cLine").textContent = [need, st.s >= 0 ? `${BT.players[st.s]}* ${fig(st.s)}` : "", st.n >= 0 ? `${BT.players[st.n]} ${fig(st.n)}` : "",
@@ -771,10 +874,11 @@ function promptNeed(st) {
   else if (st.need === "bowler") askBowler(st);
   else if (st.need === "end") inningsOver(st);
 }
-const BURST = { four: ["FOUR!", "b4"], six: ["SIX!", "b6"], wicket: ["OUT!", "bw"], fifty: ["FIFTY!", "b50"], hundred: ["HUNDRED!", "b50"] };
+const BURST = { four: ["FOUR", "b4"], six: ["SIX", "b6"], wicket: ["WICKET", "bw"], fifty: ["FIFTY", "b50"], hundred: ["HUNDRED", "b50"] };
+function band(text, cls) { const el = $("burst"); el.className = ""; el.textContent = text; void el.offsetWidth; el.className = "go " + cls; }
 function burst(why) {
   const b = BURST[why]; if (!b) return;
-  const el = $("burst"); el.className = ""; el.textContent = b[0]; void el.offsetWidth; el.className = "go " + b[1];
+  band(b[0], b[1]);
   if (navigator.vibrate) try { navigator.vibrate(why === "wicket" ? [60, 40, 60] : 40); } catch (e) { /* not allowed */ }
 }
 async function addEvents(list) {
@@ -823,9 +927,11 @@ function wicketFlow() {
       dlist(BW, "dlF") + nameIn("fF", "dlF", "Fielder (optional)"), "Done", () => { const name = $("fF").value.trim(); closeSheet(); cb(name ? playerIdx(BW, name, name) : -1); }, cancelBtn(), { noFocus: known.length > 0 });
     $("shBody").querySelectorAll("[data-f]").forEach((x) => (x.onclick = () => { closeSheet(); cb(+x.dataset.f); }));
   };
-  sheet(`How was ${pname(BT, st.s)} out?`, (fh ? `<p class="muted small">Free hit: only a run out counts.</p>` : "") +
-    `<div class="grid2">${Object.entries(HOW).map(([k, v]) => `<button class="pick" data-v="${k}" ${fh && k !== "runout" && k !== "retired" ? "disabled" : ""}>${v}</button>`).join("")}</div>${cancelBtn()}`,
-  (how) => {
+  formSheet(`How was ${pname(BT, st.s)} out?`, (fh ? `<p class="muted small">Free hit: only a run out counts.</p>` : "") +
+    `<label class="lb">Mode of dismissal</label><select id="fHow">${Object.entries(HOW).map(([k, v]) => `<option value="${k}" ${fh && k !== "runout" && k !== "retired" ? "disabled" : ""}>${v}</option>`).join("")}</select>`,
+  "Next", () => { const how = $("fHow").value; closeSheet(); gotHow(how); }, cancelBtn(), { noFocus: true });
+  if (fh) $("fHow").value = "runout";
+  function gotHow(how) {
     const done = (w, extra) => score(Object.assign({ runs: 0, w: Object.assign({ how, p: st.s }, w) }, extra || {}));
     if (how === "caught") fielders("Caught by?", (f) => done({ f }));
     else if (how === "stumped") fielders("Stumped by? (the keeper)", (f) => sheet("Off a wide?", `<div class="grid2"><button class="pick c" data-v="0">No</button><button class="pick c" data-v="1">Yes, a wide</button></div>`, (v) => done({ f }, +v ? { x: "wd", xr: 0 } : null)));
@@ -835,7 +941,7 @@ function wicketFlow() {
           fielders("Run out by? (fielder)", (f) => score(Object.assign({ w: { how, p: +p, f } }, x === "wd" ? { runs: 0, x, xr: +r } : x === "nb" ? { runs: +r, x } : { runs: +r }))))));
     else if (how === "retired") done({});
     else done({});
-  });
+  }
 }
 // Players are typed in as they come in (with suggestions from names used before).
 function playerIdx(T, name, fallback) {
@@ -874,7 +980,7 @@ function askBatter(st) {
     if (ex >= 0 && st.bt[ex] && st.bt[ex].out) return toast(`${BT.players[ex]} is already out`);
     if (ex >= 0 && (ex === st.s || ex === st.n)) return toast(`${BT.players[ex]} is already batting`);
     const p = playerIdx(BT, name, nextName(BT, "Batter")); closeSheet(); addEvents([{ k: "batter", p }]);
-  }, undoBtn());
+  }, drsBtnHtml() + undoBtn());
 }
 function bowlerPick(st, cb) {
   const BW = M.teams[M.innings[curII()].bowl], q = quota(M);
@@ -887,7 +993,7 @@ function bowlerPick(st, cb) {
     if (ex >= 0 && why(ex)) return toast(`${BW.players[ex]} ${why(ex)}`);
     if (!name && used.length) return toast("Tap a bowler above, or type a new name");
     const b = playerIdx(BW, name, nextName(BW, "Bowler")); closeSheet(); cb(b);
-  }, undoBtn(), { noFocus: used.length > 0 });
+  }, drsBtnHtml() + undoBtn(), { noFocus: used.length > 0 });
   $("shBody").querySelectorAll("[data-bw]").forEach((x) => (x.onclick = () => { closeSheet(); cb(+x.dataset.bw); }));
 }
 function askBowler(st) { bowlerPick(st, (b) => addEvents([{ k: "bowler", b }])); }
@@ -896,7 +1002,7 @@ function inningsOver(st) {
   if (ii === 0) {
     const why = st.allOut ? "All out" : st.oversDone ? "Overs complete" : "Innings closed";
     sheet("Innings over", `<p>${why}: <b>${esc(BT.name)} ${st.runs}/${st.wk}</b> (${ovs(st.legal)} ov).</p><p><b>${esc(BW.name)}</b> need <b>${st.runs + 1}</b> to win from ${M.overs * 6} balls.</p>` +
-      `<button class="btn pri" data-v="go">Start the chase</button><button class="btn" data-v="card">📊 Scorecard</button>${undoBtn()}`,
+      `<button class="btn pri" data-v="go">Start the chase</button><button class="btn" data-v="card">📊 Scorecard</button>${drsBtnHtml()}${undoBtn()}`,
     async (v) => { if (v === "card") return goCard(0); M.innings.push({ bat: M.innings[0].bowl, bowl: M.innings[0].bat, ev: [] }); await save(); render(); }, { keep: true });
   } else finishMatch();
 }
@@ -915,13 +1021,15 @@ async function undo() {
   if (M.status !== "live") { M.status = "live"; M.result = null; M.abandoned = false; }
   if (inn.closed) { inn.closed = false; what = "innings reopened"; }
   else if (!inn.ev.length && M.innings.length > 1) { M.innings.pop(); what = "back to the 1st innings"; }
+  else if (inn.ev.length && last(inn.ev).k === "review") { const r = inn.ev.pop(); inn.ev[r.at] = r.before; what = "DRS review undone"; }
   else if (inn.ev.length && last(inn.ev).k === "swap") { inn.ev.pop(); what = "swap"; }
   else {
     while (inn.ev.length && (last(inn.ev).k === "bowler" || last(inn.ev).k === "batter")) inn.ev.pop();
     const e = inn.ev.pop();
     if (!e) return toast("Nothing to undo");
     if (e.k === "ball" && e.clip) { if (!M.pend) M.pend = e.clip; else DB.del("segs", e.clip).catch(() => {}); } // its clip waits for the score again
-    if (e.k === "ball") { const st = replay(M, curII()); what = `${Math.floor(st.legal / 6)}.${(st.legal % 6) + 1} undone`; } else what = "openers cleared";
+    if (e.k === "review") { inn.ev[e.at] = e.before; what = "DRS review undone"; }
+    else if (e.k === "ball") { const st = replay(M, curII()); what = `${Math.floor(st.legal / 6)}.${(st.legal % 6) + 1} undone`; } else what = "openers cleared";
   }
   await save(); toast("↶ " + what); render();
   if (M.video !== "off" && !Cam.stream && $("scrScore").offsetParent) goScore();
@@ -979,6 +1087,7 @@ function sheet(title, html, cb, opts = {}) {
     const v = b.dataset.v;
     if (v === "__cancel") return closeSheet();
     if (v === "__undo") return undo();
+    if (v === "__drs") { closeSheet(); return openDRS(); }
     closeSheet(); if (cb) cb(v);
   }));
 }
@@ -1053,6 +1162,7 @@ function renderCard() {
     (st.fow.length ? `<div class="ext">Fall of wickets: ${st.fow.map((f) => `${f.runs}-${f.wk} (${esc(pname(BT, f.p))}, ${f.ov})`).join(", ")}</div>` : "") + `</div>` +
     `<div class="card"><table class="tbl"><tr><th>Bowler</th><th>O</th><th>M</th><th>R</th><th>W</th><th>Econ</th></tr>${bwl || `<tr><td colspan="6" class="muted">No overs yet</td></tr>`}</table></div>` +
     `<div class="card"><h3>Wagon wheel${S.cardBat >= 0 ? ` · ${esc(BT.players[S.cardBat])}` : ""}</h3>${wheelSVG(shots)}<p class="muted small" style="text-align:center">${S.cardBat >= 0 ? "Tap the batter again to show everyone." : "Tap a batter above to see only their shots."}</p></div>` +
+    drsCard(st) +
     (M.video !== "off" ? `<div class="card" id="hlCard"><h3>🎬 Highlights</h3><div id="hlList" class="muted small">Loading…</div></div>` : "") +
     `<div class="card"><h3>Ball by ball</h3>${overs || `<p class="muted small">No balls yet.</p>`}</div>` +
     `<button class="btn" id="cdShare2">⤴ Share scorecard</button><button class="btn" id="cdRename">✏️ Rename teams</button>` + (M.video !== "off" ? `<button class="btn danger" id="cdDelVid">🗑 Delete this match's video</button>` : "") +
@@ -1071,7 +1181,7 @@ function renderCard() {
 async function clipsFor(m, metas) { metas = metas || (await DB.segMetas(m.id)); return allLogs(m).filter((l) => (l.keep || l.star) && hasClip(l, metas)); }
 async function renderHighlights(metas) {
   const list = await clipsFor(M, metas), el = $("hlList"); if (!el) return;
-  const icon = { wicket: "☝️", four: "4️⃣", six: "6️⃣", fifty: "⭐", hundred: "💯", star: "⭐", last: "🏁" };
+  const icon = { review: "📺", wicket: "☝️", four: "4️⃣", six: "6️⃣", fifty: "⭐", hundred: "💯", star: "⭐", last: "🏁" };
   el.classList.remove("muted", "small");
   el.innerHTML = list.length ? `<div class="grid2" style="margin-bottom:8px"><button class="btn slim" id="hlPlay" style="margin:0">▶ Play all (${list.length})</button><button class="btn slim" id="hlSave" style="margin:0">⬇ Save reel</button></div>` +
     list.map((l, i) => `<div class="hl"><span>${icon[l.why] || "🎬"}</span><div class="grow"><b>${esc(l.no)} · ${esc(M.teams[M.innings[l.ii].bat].name)}</b><small>${esc(l.txt)}</small></div><button data-hl="${i}">▶</button></div>`).join("")
@@ -1112,7 +1222,7 @@ const Cam = {
     catch (e) { this.stream = null; toast("Camera not available: " + (e.name === "NotAllowedError" ? "permission denied" : e.message || e.name)); return false; }
     if (!M || M.id !== m.id || !$("scrScore").offsetParent) { this.stream.getTracks().forEach((t) => t.stop()); this.stream = null; return false; } // left the screen meanwhile
     this.match = m.id; this.mime = this.pickMime();
-    $("camVid").srcObject = this.stream; $("camVid").play().catch(() => {});
+    $("camVid").srcObject = this.stream; $("camVid").play().catch(() => {}); $("camVid").onloadedmetadata = $("camVid").onresize = placeGuide;
     this.wake();
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     return true;
@@ -1123,7 +1233,7 @@ const Cam = {
     const chunks = [];
     rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
     rec._done = new Promise((res) => (rec.onstop = () => res(new Blob(chunks, { type: rec.mimeType || this.mime || "video/webm" }))));
-    rec._meta = { match: this.match, start: Date.now() };
+    rec._meta = { match: this.match, start: Date.now(), zoom: this.zoom() };
     try { rec.start(1000); } catch (e) { return toast("Couldn't start recording"); }
     this.rec = rec; this.recOn = true; this.t0 = rec._meta.start;
     this.tick = setInterval(() => { if (Date.now() - this.t0 > MAX_REC_MS) { this.stopRec(); toast("Recording stopped after 3 minutes"); } else renderRecTime(); }, 250);
@@ -1139,7 +1249,7 @@ const Cam = {
       const blob = await Promise.race([rec._done, new Promise((r) => setTimeout(() => r(null), 5000))]);
       if (!blob || !blob.size) { toast("Nothing was recorded"); return; }
       try {
-        const id = await DB.put("segs", { match: meta.match, start: meta.start, end, size: blob.size, type: blob.type, blob });
+        const id = await DB.put("segs", { match: meta.match, start: meta.start, end, size: blob.size, type: blob.type, zoom: meta.zoom, blob });
         if (M && M.id === meta.match) { const old = M.pend; M.pend = id; await save(); if (old && old !== id) await DB.del("segs", old).catch(() => {}); }
       } catch (e) { toast("Phone storage is full: couldn't save the clip"); }
     })();
@@ -1153,6 +1263,7 @@ const Cam = {
     this.stream = null; $("camVid").srcObject = null;
     if (this.lock) { this.lock.release().catch(() => {}); this.lock = null; }
   },
+  zoom() { try { const z = this.stream.getVideoTracks()[0].getSettings().zoom; return z > 0 ? z : 1; } catch (e) { return 1; } },
   async wake() { try { if ("wakeLock" in navigator) this.lock = await navigator.wakeLock.request("screen"); } catch (e) { /* not supported */ } },
 };
 $("camTog").onclick = () => { S.camSmall = false; camMode(true); };
@@ -1285,6 +1396,499 @@ async function exportReel(items, metas, name) {
   if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e.name === "AbortError") return; } }
   const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000); toast("Video saved to your downloads");
+}
+
+// ------------------------------------------------------------------ DRS: reviews per team, ball tracking and an UltraEdge-style zoom
+// A review is an event after the ball it reviews; it keeps the ball as it was ("before") so undo can restore it.
+const REVIEWABLE = new Set(["lbw", "caught", "stumped"]);
+const drsLeft = (st, t) => Math.max(0, (M.drs || 0) - ((st.lost && st.lost[t]) || 0));
+function reviewable() { // only the last ball, before the next one is bowled
+  if (!M || M.status !== "live" || !(M.drs > 0)) return null;
+  const ii = curII(), inn = M.innings[ii]; let idx = -1;
+  for (let i = inn.ev.length - 1; i >= 0; i--) { const k = inn.ev[i].k; if (k === "ball") { idx = i; break; } if (k !== "batter" && k !== "bowler" && k !== "swap") return null; }
+  if (idx < 0) return null;
+  const e = inn.ev[idx]; if (e.x === "wd" || e.x === "nb") return null;
+  const orig = e.w ? "out" : "notout"; if (orig === "out" && !REVIEWABLE.has(e.w.how)) return null;
+  const st = replay(M, ii), by = orig === "out" ? inn.bat : inn.bowl, l = st.log.find((x) => x.k === idx);
+  return l ? { ii, idx, e, l, orig, by, left: drsLeft(st, by), how: e.w ? e.w.how : "lbw", st } : null;
+}
+const drsBtnHtml = () => { const R = reviewable(); return R && R.left ? `<button class="btn slim drsbtn" data-v="__drs"><span class="rv-badge">DRS</span> Review this decision</button>` : ""; };
+$("cDrs").onclick = () => openDRS();
+
+// ball tracking geometry (metres). Seen from behind the bowler: +X is to the right, f is the distance in front of the stumps.
+const TK = { h: 1.5, ds: 24, W: 0.1143, rb: 0.036, Ht: 0.711 }; // camera height, camera to far stumps, half the stumps' width, ball radius, stump height
+// The far stumps sit on the guide shown on the camera screen (their base at GUIDE.y of the frame height, in the middle);
+// GUIDE.fov is a phone camera's usual field of view across the long side of the picture. Together they give the scale.
+const GUIDE = { y: 0.6, fov: 66 };
+function guideCam(W, H, zoom) {
+  const k = (Math.max(W, H) / 2 / Math.tan((GUIDE.fov * Math.PI) / 360) / TK.ds) * (zoom > 0 ? zoom : 1);
+  return { k, top: { x: W / 2, y: H * GUIDE.y - TK.Ht * k }, base: { x: W / 2, y: H * GUIDE.y } };
+}
+function placeGuide() {
+  const el = $("camGuide"), v = $("camVid"), box = $("cam"); if (!el) return;
+  const on = !!(M && M.drs > 0 && M.video !== "off" && Cam.stream && v.videoWidth && !box.classList.contains("mini") && !box.classList.contains("hidden") && box.clientWidth);
+  el.classList.toggle("hidden", !on); if (!on) return;
+  const ew = box.clientWidth, eh = box.clientHeight, vw = v.videoWidth, vh = v.videoHeight, sc = Math.max(ew / vw, eh / vh), ox = (ew - vw * sc) / 2, oy = (eh - vh * sc) / 2;
+  const g = guideCam(vw, vh, Cam.zoom()), w = Math.max(3, TK.W * g.k * sc), hh = Math.max(8, TK.Ht * g.k * sc), bx = ox + g.base.x * sc, by = oy + g.base.y * sc;
+  el.setAttribute("viewBox", `0 0 ${ew} ${eh}`);
+  el.innerHTML = `<line x1="${bx - w * 5}" y1="${by}" x2="${bx + w * 5}" y2="${by}" stroke="#fbbf24" stroke-width="1.2" opacity=".55"/>` +
+    [-1, 0, 1].map((i) => `<line x1="${bx + i * w * 0.85}" y1="${by - hh}" x2="${bx + i * w * 0.85}" y2="${by}" stroke="#fbbf24" stroke-width="1.2" opacity=".6"/>`).join("") +
+    `<rect x="${bx - w - 4}" y="${by - hh - 4}" width="${2 * w + 8}" height="${hh + 8}" rx="3" fill="none" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="4 3"/>` +
+    `<text x="${bx}" y="${by - hh - 10}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#fde68a" style="paint-order:stroke;stroke:rgba(0,0,0,.65);stroke-width:3px;letter-spacing:.06em">FAR STUMPS HERE</text>`;
+}
+addEventListener("resize", () => placeGuide());
+
+// Finds the ball in each frame: a small blob that moved, compared with the frames before and after it.
+function ballDetector(W, H) {
+  // each frame is compared with the frames two before and two after it: by then the ball has moved clear of where it is now,
+  // so all of it shows (and its middle is right even when the phone skipped a frame)
+  const n = W * H, NB = 5, buf = Array.from({ length: NB }, () => new Uint8ClampedArray(n * 4)), ts = new Array(NB).fill(0), mask = new Uint8Array(n), stack = new Int32Array(n);
+  const frames = [], amax = Math.max(60, n * 0.0006); let have = 0;
+  const L1 = (P, Q, p) => Math.abs(P[p] - Q[p]) + Math.abs(P[p + 1] - Q[p + 1]) + Math.abs(P[p + 2] - Q[p + 2]);
+  return { frames, push(data, t) {
+    const a = buf.shift(); a.set(data); buf.push(a); ts.shift(); ts.push(t);
+    if (++have < NB) return;
+    const A = buf[0], A1 = buf[1], B = buf[2], C1 = buf[3], C = buf[4], smp = [];
+    for (let j = 0; j < 801; j++) smp.push(L1(A, B, ((j * 7919) % n) * 4));
+    smp.sort((x, y) => x - y); const T = Math.max(48, smp[400] * 4 + 30); // above the picture's own noise
+    let cnt = 0;
+    // (and from the frames either side, so where the ball was before and after the bounce - the same spot - doesn't show as a ball)
+    for (let i = 0, p = 0; i < n; i++, p += 4) { const on = L1(A, B, p) > T && L1(C, B, p) > T && L1(A1, B, p) > T && L1(C1, B, p) > T; mask[i] = on ? 1 : 0; if (on) cnt++; }
+    const f = { t: ts[2], c: [] }; frames.push(f);
+    if (cnt > n * 0.04) return; // the phone moved
+    for (let i = 0; i < n; i++) {
+      if (!mask[i]) continue;
+      let sp = 0, area = 0, sx = 0, sy = 0, x0 = W, x1 = 0, y0 = H, y1 = 0, r = 0, g = 0, b = 0; stack[sp++] = i; mask[i] = 0;
+      while (sp) {
+        const q = stack[--sp], x = q % W, y = (q - x) / W, p = q * 4; area++; sx += x; sy += y; r += B[p]; g += B[p + 1]; b += B[p + 2];
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+          const qq = yy * W + xx; if (mask[qq]) { mask[qq] = 0; stack[sp++] = qq; }
+        }
+      }
+      if (area > amax) continue;
+      const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+      if (Math.max(bw, bh) > 6 * Math.min(bw, bh) + 2 || area < 0.25 * bw * bh) continue; // not round enough (even blurred)
+      r /= area; g /= area; b /= area;
+      f.c.push({ x: sx / area, y: sy / area, s: Math.max(r - (g + b) / 2, (r + g + b) / 3 - 140) + (30 * area) / (bw * bh) }); // red or white ball
+    }
+    if (f.c.length > 15) { f.c.sort((p, q) => q.s - p.s); f.c.length = 15; }
+  } };
+}
+// Joins the blobs into the ball's path: it moves smoothly, comes down to the pitch, bounces once and goes on to the pad.
+function linkBall(frames, W) {
+  const nodes = [], by = frames.map(() => []);
+  frames.forEach((f, i) => f.c.forEach((c) => { by[i].push(nodes.length); nodes.push({ t: f.t, x: c.x, y: c.y }); }));
+  const dts = []; for (let i = 1; i < frames.length; i++) dts.push(frames[i].t - frames[i - 1].t);
+  dts.sort((a, b) => a - b); const dt = dts.length && dts[dts.length >> 1] > 0 ? dts[dts.length >> 1] : 1 / 30;
+  const tol = 3 / dt, vmax = (0.12 * W) / dt, edges = [], into = nodes.map(() => []), score = (e) => e.s - Math.max(0, (e.n || 0) - 4) + (e.bo >= 0 ? 3 : 0);
+  const ends = {};
+  for (let i = 0; i < frames.length; i++) for (let gap = 1; gap <= 3 && i + gap < frames.length; gap++) for (const a of by[i]) for (const b of by[i + gap]) {
+    const A = nodes[a], B = nodes[b], d = Math.hypot(B.x - A.x, B.y - A.y), T = B.t - A.t;
+    if (T <= 0 || d < 1.5 || d / T > vmax) continue;
+    // seen from behind the bowler the ball comes down the picture to the bounce, then goes up it to the batter
+    const e = { a, b, vx: (B.x - A.x) / T, vy: (B.y - A.y) / T, s: 2, bo: -1, prev: -1 }; e.v = Math.hypot(e.vx, e.vy);
+    const down = e.vy > 0.25 * e.v, up = e.vy < -0.05 * e.v; if (!down) e.s = -1;
+    for (const pi of into[a]) {
+      const p = edges[pi], dv = Math.hypot(e.vx - p.vx, e.vy - p.vy); let s = -1, bo = p.bo, n = p.n || 0;
+      if (dv <= 0.45 * p.v + tol && (p.bo < 0 ? down : up && B.t - nodes[p.bo].t <= 0.5)) { s = p.s + 1; if (p.bo >= 0) n++; } // carries on smoothly (it reaches the batter within half a second of the bounce)
+      else if (p.bo < 0 && p.vy > 0.2 * p.v && e.vy < p.vy - 0.3 * p.v && Math.abs(e.vx - p.vx) <= 0.5 * p.v + tol && e.v <= 2.5 * p.v + 2 * tol && e.v >= 0.1 * p.v) { s = p.s + 1; bo = a; n = 1; } // the bounce
+      if (s >= 0 && s - Math.max(0, n - 4) + (bo >= 0 ? 3 : 0) > score(e)) { e.s = s; e.bo = bo; e.prev = pi; e.n = n; }
+    }
+    if (e.s < 0) continue;
+    const id = edges.push(e) - 1; into[b].push(id);
+    if (e.bo >= 0 && e.s >= 5 && (!ends[e.bo] || score(e) > ends[e.bo].sc)) ends[e.bo] = { id, sc: score(e) };
+  }
+  // the few best paths, each with a different bounce; the fit picks between them
+  return Object.values(ends).sort((p, q) => q.sc - p.sc).slice(0, 6).map((x) => pathOf(edges, nodes, x.id, dt)).filter(Boolean);
+}
+function pathOf(edges, nodes, id, dt) {
+  const ids = []; for (let e = edges[id]; e; e = e.prev >= 0 ? edges[e.prev] : null) { if (!ids.length) ids.push(e.b); ids.push(e.a); }
+  ids.reverse(); let pts = ids.map((j) => nodes[j]), bi = ids.indexOf(edges[id].bo);
+  if (bi > 0 && pts[bi - 1].y > pts[bi].y) bi--; // (the bounce is the lowest point, seen from behind the bowler)
+  let s0 = bi; while (s0 > 0 && pts[s0 - 1].y < pts[s0].y) s0--; // before the bounce it only comes down
+  pts = pts.slice(s0); bi -= s0;
+  for (let j = bi + 1; j < pts.length; j++) if (pts[j].y > pts[j - 1].y + 1 || pts[j].t - pts[bi].t > 0.6) { pts = pts.slice(0, j); break; } // turned down again: off the pad
+  return bi >= 2 && bi < pts.length - 1 ? { pts, bi, dt } : null;
+}
+// From the path in the picture to the pitch. One fit of the whole delivery: falling under gravity to the bounce, then a
+// straight line to the pad, in a straight line sideways through the bounce. It searches the bounce time, where it bounced and
+// the speed, and keeps what lines up best with the picture (in pixels). Points after the bounce that don't fit come off the end:
+// the ball had hit the pad.
+function fitBall(pts, bi, n, cam, G) {
+  const h = TK.h, ds = TK.ds, KD = cam.k * ds, xs = cam.base.x, Hz = cam.base.y - h * cam.k, N = bi + 1 + n;
+  const CAP = (4 * cam.k / 41) ** 2; // one bad blob (the ball against the batter's pads) can't pull the fit by more than this
+  const F = new Float64Array(N), Q = new Float64Array(N), Z = new Float64Array(N), X = new Float64Array(N), U = new Float64Array(N);
+  let best = null;
+  for (let tP = G.t0; tP <= G.t1 + 1e-9; tP += G.dt) for (let v = G.v0; v <= G.v1 + 1e-9; v += G.dv) {
+    const v2 = 0.92 * v;
+    for (let fP = G.f0; fP <= G.f1 + 1e-9; fP += G.df) {
+      let ok = true, Sw = 0, Sww = 0, Sb = 0, Sbb = 0, n1 = 0, n2 = 0, St = 0, Stt = 0, SX1 = 0, SXt = 0, Ss = 0, Sss = 0, SX2 = 0, SXs = 0;
+      for (let j = 0; j < N; j++) {
+        const p = pts[j], pre = p.t <= tP, tau = pre ? tP - p.t : p.t - tP, f = pre ? fP + v * tau : fP - v2 * tau;
+        if (f > ds - 1 || f < -1.5) { ok = false; break; }
+        const q = (ds - f) / KD, z = h - (p.y - Hz) * q, x = (p.x - xs) * q; F[j] = f; Q[j] = q; Z[j] = z; X[j] = x; U[j] = pre ? tau : v2 * tau;
+        if (pre) { Sw += (z + 4.905 * tau * tau) * tau; Sww += tau * tau; n1++; St += tau; Stt += tau * tau; SX1 += x; SXt += x * tau; }
+        else { const s = v2 * tau; Sb += z * s; Sbb += s * s; n2++; Ss += s; Sss += s * s; SX2 += x; SXs += x * s; }
+      }
+      if (!ok || n1 < 2 || n2 < 1 || Sww <= 0 || Sbb <= 0) continue;
+      const w = Sw / Sww, b = Sb / Sbb, nn = n1 + n2, den = nn - (St * St) / Stt - (Ss * Ss) / Sss;
+      const XP = Math.abs(den) > 1e-9 ? (SX1 + SX2 - (St * SXt) / Stt - (Ss * SXs) / Sss) / den : (SX1 + SX2) / nn;
+      const u = (SXt - XP * St) / Stt, a = (SXs - XP * Ss) / Sss;
+      let E = 0.02 * (v - 32) ** 2 + (w < 0 ? 400 * w * w : 0) + (b < -0.05 ? 4e4 * (b + 0.05) ** 2 : 0) + (b > 0.7 ? 4e4 * (b - 0.7) ** 2 : 0) + (Math.abs(a) > 0.12 ? 4e4 * (Math.abs(a) - 0.12) ** 2 : 0); // (off the pitch it moves sideways 12 cm a metre at most)
+      for (let j = 0; j < N; j++) {
+        const pre = pts[j].t <= tP, zh = pre ? w * U[j] - 4.905 * U[j] * U[j] : b * U[j], xh = XP + (pre ? u : a) * U[j], iq = 1 / Q[j];
+        E += Math.min(CAP, ((Z[j] - zh) * iq) ** 2 + ((X[j] - xh) * iq) ** 2);
+        if (pre && zh > 2.8) E += 400 * (zh - 2.8) ** 2;
+      }
+      if (!best || E < best.E) best = { E, tP, v, fP, XP, a, b, w, u };
+    }
+  }
+  if (!best) return null;
+  best.cam = { k: cam.k, xs, Hz, ds }; best.r = pts.slice(0, N).map((p) => missBy(best, p));
+  return best;
+}
+// how far (pixels) a point is from where the fit puts the ball at that moment
+function missBy(F, p) {
+  const pre = p.t <= F.tP, tau = pre ? F.tP - p.t : p.t - F.tP, f = pre ? F.fP + F.v * tau : F.fP - 0.92 * F.v * tau, s = 0.92 * F.v * tau;
+  const pr = proj(F.cam, f, pre ? F.XP + F.u * tau : F.XP + F.a * s, pre ? F.w * tau - 4.905 * tau * tau : F.b * s); return Math.hypot(pr.x - p.x, pr.y - p.y);
+}
+// coarse search, then a fine one around the best
+function fitBest(pts, bi, n, cam) {
+  const tA = pts[Math.max(0, bi - 1)].t, tB = pts[bi + 1].t;
+  const c = fitBall(pts, bi, n, cam, { t0: tA, t1: tB, dt: 0.008, v0: 14, v1: 45, dv: 1, f0: 0.4, f1: 15, df: 0.2 }); if (!c) return null;
+  return fitBall(pts, bi, n, cam, { t0: Math.max(tA, c.tP - 0.008), t1: Math.min(tB, c.tP + 0.008), dt: 0.002, v0: Math.max(14, c.v - 1), v1: Math.min(45, c.v + 1), dv: 0.25, f0: Math.max(0.4, c.fP - 0.2), f1: Math.min(15, c.fP + 0.2), df: 0.04 }) || c;
+}
+function solveBall(pts, bi, cam) {
+  const px = cam.k / 41, nmax = pts.length - 1 - bi; // (px: a pixel at a 1280-wide picture's scale)
+  // after the bounce, take the next point only while the fit so far says where it is: once off the pad it goes somewhere else
+  let n = 1, fit = fitBest(pts, bi, 1, cam);
+  for (let k = 0; k < 3 && fit && bi > 3; k++) { // the path can start on something else (the bowler's arm): drop it
+    const m = fit.r.slice().sort((x, y) => x - y)[fit.r.length >> 1];
+    if (fit.r[0] <= Math.max(3 * px, 3 * m)) break;
+    pts = pts.slice(1); bi--; fit = fitBest(pts, bi, 1, cam);
+  }
+  while (fit && n < nmax) {
+    const rs = fit.r.slice().sort((x, y) => x - y).slice(0, Math.max(3, Math.ceil(fit.r.length * 0.85))), rms = Math.sqrt(rs.reduce((s, x) => s + x * x, 0) / rs.length);
+    if (n >= 2 && missBy(fit, pts[bi + n + 1]) > Math.max(3 * px, 3 * rms)) break; // where the fit so far said it would be (one point after the bounce can't say yet)
+    const nx = fitBest(pts, bi, n + 1, cam); if (!nx || last(nx.r) > Math.max(2.5 * px, 3 * rms)) break;
+    n++; fit = nx;
+  }
+  if (!fit) return null;
+  const I = pts[bi + n], fI = clamp(fit.fP - 0.92 * fit.v * (I.t - fit.tP), 0.15, Math.max(0.15, fit.fP - 0.3));
+  const p = { fP: fit.fP, XP: fit.XP, fI, XI: fit.XP + fit.a * (fit.fP - fI), zI: clamp(fit.b * (fit.fP - fI), 0, 1.5) };
+  const P = proj(fit.cam, fit.fP, fit.XP, 0), Ii = proj(fit.cam, fI, p.XI, p.zI), rs = fit.r.slice().sort((x, y) => x - y).slice(0, Math.max(3, Math.ceil(fit.r.length * 0.85)));
+  const rms = Math.sqrt(rs.reduce((s, x) => s + x * x, 0) / rs.length); // (leaving out the worst few)
+  return { p, cam: fit.cam, v: fit.v, n, front: fI, pitch: { x: P.x, y: P.y, t: fit.tP }, impact: { x: Ii.x, y: Ii.y, t: I.t }, rms, ok: rms <= 3 * px, pts: pts.slice(0, bi + 1 + n), bi };
+}
+// tries each path the linker found and keeps the one the physics fits best
+function bestBall(chains, cam) {
+  let best = null;
+  for (const ch of chains) { const s = solveBall(ch.pts, ch.bi, cam); if (!s || !s.ok) continue;
+    const sc = s.rms - 0.12 * s.pts.length; if (!best || sc < best.sc) best = Object.assign(s, { sc }); }
+  return best;
+}const seekTo = (v, t) => new Promise((r) => { const to = setTimeout(r, 2000); v.addEventListener("seeked", () => { clearTimeout(to); r(); }, { once: true }); v.currentTime = t; });
+// Plays the clip through once, frame by frame, looking for the ball.
+async function scanVideo(v, from, to, onProg, ctl) {
+  const W0 = v.videoWidth, H0 = v.videoHeight; if (!W0) return null;
+  const sc = Math.min(1, 1280 / Math.max(W0, H0)), W = Math.round(W0 * sc), H = Math.round(H0 * sc);
+  const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d", { willReadFrequently: true });
+  const det = ballDetector(W, H), end = Math.min(to || dvDur() || 180, from + 180);
+  let ms = 0, lastT = -1; // the replay slows down when the phone can't look at every frame in time
+  const grab = (t) => { const t0 = performance.now(); let vf = null; // (a VideoFrame keeps the picture and its time together, even when we run late)
+    try { if (window.VideoFrame) { vf = new VideoFrame(v); t = vf.timestamp / 1e6; } } catch (e) { vf = null; }
+    if (vf) { if (t === lastT) { vf.close(); return; } g.drawImage(vf, 0, 0, W, H); vf.close(); } else g.drawImage(v, 0, 0, W, H); lastT = t; det.push(g.getImageData(0, 0, W, H).data, t); onProg(dvDur() || to ? clamp((t - from) / Math.max(0.1, end - from), 0, 1) : -1);
+    const d = performance.now() - t0; ms = ms ? ms * 0.7 + d * 0.3 : d; const r = clamp(Math.floor((14 / ms) * 8) / 8, 0.125, 1); if (r !== v.playbackRate) v.playbackRate = r; };
+  v.pause(); v.playbackRate = 0.25; await seekTo(v, from);
+  if (v.requestVideoFrameCallback) {
+    await new Promise((res) => {
+      let last = -1, fin = false;
+      const done = () => { if (fin) return; fin = true; v.pause(); res(); };
+      const cb = (now, md) => { if (fin) return; if (ctl.stop) return done(); if (md.mediaTime !== last) { last = md.mediaTime; grab(md.mediaTime); } if (md.mediaTime >= end - 0.02) return done(); v.requestVideoFrameCallback(cb); };
+      v.requestVideoFrameCallback(cb); v.addEventListener("ended", () => setTimeout(done, 150), { once: true });
+      v.play().catch(done);
+    });
+  } else for (let t = from; t < end && !ctl.stop && !v.ended; t += 1 / 30) { await seekTo(v, t); grab(v.currentTime); }
+  v.playbackRate = DR ? DR.rate : 1;
+  return { frames: det.frames, W, H, sc, W0, H0 };
+}
+async function autoTrack() {
+  if (!DR || !DR.part || DR.how !== "lbw" || (DR.auto && DR.auto.state === "run")) return;
+  const me = DR, ctl = { stop: false };
+  Object.assign(DR, { auto: { state: "run", prog: 0, ctl }, manual: false, mode: "track", track: null, marks: {}, redo: null });
+  if (DR.zoom > 1) dvZoomAt(1, 0, 0);
+  dvMode(); drsTrack(); drsDecideUI();
+  let res = null, info = "";
+  try {
+    await me.loaded;
+    const v = $("dvV"), fr = await scanVideo(v, me.part.from || 0, me.part.to || 0, (p) => { me.auto.prog = p; const b = $("dProg"); if (b) { b.classList.toggle("ind", p < 0); b.firstChild.style.width = p < 0 ? "" : `${Math.round(p * 100)}%`; } }, ctl);
+    if (DR !== me || ctl.stop) return;
+    const chains = fr ? linkBall(fr.frames, fr.W) : [];
+    info = fr ? `${fr.frames.length} frames, ${fr.frames.reduce((n, f) => n + f.c.length, 0)} blobs, ${chains.length} paths` : "no picture";
+    if (chains.length) { const gd = guideCam(fr.W0, fr.H0, me.seg && me.seg.zoom), sol = bestBall(chains.map((ch) => ({ bi: ch.bi, pts: ch.pts.map((p) => ({ x: p.x / fr.sc, y: p.y / fr.sc, t: p.t })) })), gd);
+      if (sol) res = Object.assign({ gd, frames: fr.frames.length }, sol); }
+  } catch (e) { res = null; info = String(e && e.message); }
+  if (DR !== me) return;
+  if (!res) DR.auto = { state: "fail", info };
+  else {
+    DR.auto = Object.assign({ state: "done", kmh: Math.round(res.v * 3.6) }, res);
+    DR.marks = { top: res.gd.top, base: res.gd.base, pitch: res.pitch, impact: res.impact }; DR.front = res.front;
+    DR.track = Object.assign(classify(res.p, DR.L), { cam: res.cam });
+    const v = $("dvV"); if (v) { v.pause(); v.currentTime = res.impact.t; }
+  }
+  dvMode(); drsTrack(); drsDecideUI();
+}
+const dvBusy = () => !!(DR && DR.auto && DR.auto.state === "run");
+const TRACK_STEPS = [{ key: "top", t: "Tap the top of the far stumps" }, { key: "base", t: "Tap the bottom of the far stumps" },
+  { key: "pitch", t: "Find the frame where the ball pitches, tap the ball" }, { key: "impact", t: "Find the frame where it hits the pad, tap the ball" }];
+function classify(p, L) {
+  const t = p.fP / Math.max(0.05, p.fP - p.fI), XS = p.XP + (p.XI - p.XP) * t, zS = Math.max(0, p.zI * t);
+  const side = (X) => (L ? -X : X), edge = TK.W + TK.rb; // off side is on the right for a right-hander
+  const pitch = side(p.XP) < -edge ? "leg" : side(p.XP) > edge ? "off" : "inline";
+  const ai = Math.abs(p.XI), impact = ai <= TK.W ? "inline" : ai <= edge ? "uc" : "outside";
+  const as = Math.abs(XS), wickets = as <= TK.W && zS <= TK.Ht ? "hit" : as <= edge && zS <= TK.Ht + TK.rb ? "uc" : "miss";
+  const verdict = pitch === "leg" || impact === "outside" || wickets === "miss" ? "notout" : impact === "uc" || wickets === "uc" ? "uc" : "out";
+  return Object.assign({}, p, { XS, zS, pitch, impact, wickets, verdict });
+}
+// From the video: the stumps give the scale, the camera is assumed to be behind the bowler's arm at about head height.
+function trackFromVideo() {
+  const m = DR.marks; if (!(m.top && m.base && m.pitch && m.impact)) return null;
+  const k = (m.base.y - m.top.y) / TK.Ht; if (k < 3) return null;
+  const cam = { k, xs: m.base.x, Hz: m.base.y - TK.h * k, ds: TK.ds };
+  const r = (y) => Math.min(1.1, (TK.h * k) / Math.max(1, y - cam.Hz)), rP = r(m.pitch.y), fI = DR.front, rI = (TK.ds - fI) / TK.ds;
+  const p = { fP: Math.max(TK.ds * (1 - rP), fI + 0.3), XP: ((m.pitch.x - cam.xs) / k) * rP, fI, XI: ((m.impact.x - cam.xs) / k) * rI, zI: clamp(TK.h - ((m.impact.y - cam.Hz) * rI) / k, 0, 1.5) };
+  return Object.assign(classify(p, DR.L), { cam });
+}
+function trackFromMap() {
+  const m = DR.pm; if (!(m.pitch && m.impact)) return null;
+  const fI = Math.max(0.2, m.impact.f);
+  return classify({ fP: Math.max(m.pitch.f, fI + 0.3), XP: m.pitch.X, fI, XI: m.impact.X, zI: DR.hgt }, DR.L);
+}
+const along = (t, f) => { const u = (t.fP - f) / (t.fP - t.fI); return { X: t.XP + (t.XI - t.XP) * u, z: Math.max(0, t.zI * u) }; };
+const proj = (cam, f, X, z) => { const r = (cam.ds - f) / cam.ds; return { x: cam.xs + (X * cam.k) / r, y: cam.Hz + (cam.k * (TK.h - z)) / r }; };
+const tcol = (t, a) => (t.wickets === "hit" ? `rgba(239,68,68,${a})` : t.wickets === "uc" ? `rgba(245,158,11,${a})` : `rgba(59,130,246,${a})`);
+
+let DR = null;
+async function openDRS() {
+  if (Cam.recOn) return toast("Stop recording first");
+  const R = reviewable(); if (!R) return toast("Only the last ball can be reviewed, before the next one");
+  if (!R.left) return toast(`${M.teams[R.by].name} have no reviews left`);
+  closeSheet();
+  const BT = M.teams[M.innings[R.ii].bat];
+  DR = { R, how: R.how, edge: null, check: null, marks: {}, redo: null, pm: {}, pmNext: "pitch", front: 2, hgt: 0.45, track: null, mode: "zoom", auto: null, manual: false, seg: null, loaded: null, zoom: 1, tx: 0, ty: 0, rate: 0.25, fielder: "", L: hand(BT, R.l.striker) === "L", part: null, url: null };
+  const metas = M.video !== "off" ? await DB.segMetas(M.id) : [];
+  DR.part = hasClip(R.l, metas) ? (await partsFor(R.l, metas))[0] || null : null;
+  DR.seg = metas.find((x) => x.id === R.l.clip) || null;
+  $("drsBody").innerHTML = `<div class="drs-card" id="drsInfo"></div>` +
+    (DR.part ? `<div class="drs-card"><div class="dtabs" id="dvTabs"><button data-mode="zoom">UltraEdge zoom</button><button data-mode="track">🎯 Ball tracking</button></div>` +
+      `<div class="dv" id="dv"><div class="dvw" id="dvW"><video id="dvV" playsinline muted preload="auto"></video><canvas id="dvC" width="16" height="9"></canvas></div><span class="dvtag">REPLAY</span><span class="dvzoom" id="dvZoom">1×</span><div class="dvhint" id="dvHint"></div></div>` +
+      `<input type="range" id="dvSeek" min="0" max="1000" value="0" aria-label="Scrub">` +
+      `<div class="dvbar"><button id="dvPrev" aria-label="Back one frame">◀︎ 1</button><button id="dvPlay">▶︎</button><button id="dvNext" aria-label="Forward one frame">1 ▶︎</button><button id="dvRate">0.25×</button><button id="dvZo" aria-label="Zoom out">−</button><button id="dvZi" aria-label="Zoom in">＋</button></div></div>`
+      : `<div class="drs-card"><h4>Replay</h4><p class="dsug">There's no video of this ball${M.video === "off" ? " (video is off for this match)" : ""}. Ball tracking uses the pitch map below.</p></div>`) +
+    `<div class="drs-card" id="drsTrack"></div><div class="drs-card" id="drsCheck"></div><div class="drs-card" id="drsDecide"></div>`;
+  $("drs").classList.remove("hidden"); $("drs").scrollTop = 0;
+  if (DR.part) dvLoad();
+  drsAll(); band("DECISION REVIEW", "bdrs");
+  if (DR.part && DR.how === "lbw") autoTrack();
+}
+function drsClose(applied) {
+  if (DR && DR.auto && DR.auto.ctl) DR.auto.ctl.stop = true;
+  const v = $("dvV"); if (v) { v.pause(); v.removeAttribute("src"); v.load(); }
+  if (DR && DR.url) URL.revokeObjectURL(DR.url);
+  DR = null; $("drs").classList.add("hidden"); $("drsBody").innerHTML = "";
+  if (!applied && M) render();
+}
+$("drsClose").onclick = () => drsClose();
+function drsAll() { drsInfo(); dvMode(); drsTrack(); drsCheck(); drsDecideUI(); }
+function drsInfo() {
+  const R = DR.R, inn = M.innings[R.ii], BT = M.teams[inn.bat], BW = M.teams[inn.bowl];
+  const pips = (t) => `<span class="dteam">${tbadge(M.teams[t].name, "sm")}<b>${esc(M.teams[t].name)}</b><span class="rv-pips">${Array.from({ length: M.drs }, (_, i) => `<i class="${i < drsLeft(R.st, t) ? "" : "used"}"></i>`).join("")}</span></span>`;
+  $("drsInfo").innerHTML = `<h4>${esc(M.teams[R.by].name)} review · ${R.orig === "out" ? "batting side" : "fielding side"}</h4>` +
+    `<div class="rv-row"><span>Ball</span><b>${R.l.no} · ${esc(pname(BW, R.l.bowler))} to ${esc(pname(BT, R.l.striker))}</b></div>` +
+    `<div class="rv-row"><span>On-field decision</span><b class="rv-pill ${R.orig === "out" ? "no" : "ok"}">${R.orig === "out" ? "OUT" : "NOT OUT"}</b></div>` +
+    (R.orig === "out" ? `<div class="rv-row"><span>Dismissal</span><b>${HOW[R.how]}</b></div>`
+      : `<label class="lb">Appeal for</label><select id="drsHow">${[...REVIEWABLE].map((k) => `<option value="${k}" ${DR.how === k ? "selected" : ""}>${HOW[k]}</option>`).join("")}</select>` +
+        (DR.how !== "lbw" ? `<label class="lb">${DR.how === "caught" ? "Caught by" : "Stumped by"} (if given out)</label>${dlist(BW, "dlDrsF")}<input id="drsF" list="dlDrsF" maxlength="30" autocomplete="off" placeholder="Name (optional)" value="${esc(DR.fielder)}">` : "")) +
+    `<div class="dpips">${pips(inn.bat)}${pips(inn.bowl)}</div>`;
+  if ($("drsHow")) $("drsHow").onchange = () => { DR.how = $("drsHow").value; DR.edge = DR.check = null;
+    if (DR.how !== "lbw") { DR.mode = "zoom"; if (DR.auto && DR.auto.ctl) DR.auto.ctl.stop = true; if (dvBusy()) DR.auto = null; }
+    drsAll(); if (DR.how === "lbw" && DR.part && !DR.auto) autoTrack(); };
+  if ($("drsF")) $("drsF").oninput = () => (DR.fielder = $("drsF").value);
+}
+// ---- the replay viewer: frame by frame, slow motion, tap to zoom (2×, 4×, 8×), drag to move
+function dvLoad() {
+  const v = $("dvV"), c = $("dvC"); DR.url = URL.createObjectURL(DR.part.blob);
+  let ready; DR.loaded = new Promise((r) => (ready = r)); const from = DR.part.from || 0;
+  v.onloadedmetadata = () => {
+    $("dvW").style.aspectRatio = `${v.videoWidth || 16} / ${v.videoHeight || 9}`; c.width = v.videoWidth || 1280; c.height = v.videoHeight || 720;
+    if (!isFinite(v.duration)) { const t = setTimeout(() => seekTo(v, from).then(ready), 2500); v.currentTime = 1e101; v.ondurationchange = () => { if (isFinite(v.duration)) { v.ondurationchange = null; clearTimeout(t); seekTo(v, from).then(ready); } }; } // (webm from a phone has no length until seeked)
+    else seekTo(v, from).then(ready);
+    dvDraw();
+  };
+  v.onerror = () => ready();
+  v.ontimeupdate = () => { const d = dvDur(); if (d) $("dvSeek").value = Math.round((1000 * v.currentTime) / d); };
+  v.onplay = v.onpause = () => ($("dvPlay").textContent = v.paused ? "▶︎" : "❚❚");
+  v.src = DR.url; v.load();
+  $("dvSeek").oninput = () => { const d = dvDur(); if (d && !dvBusy()) { v.pause(); v.currentTime = (d * $("dvSeek").value) / 1000; } };
+  $("dvPrev").onclick = () => dvBusy() || dvStep(-1); $("dvNext").onclick = () => dvBusy() || dvStep(1);
+  $("dvPlay").onclick = () => { if (dvBusy()) return; if (v.paused) { if (dvDur() && v.currentTime >= dvDur() - 0.05) v.currentTime = 0; v.playbackRate = DR.rate; v.play().catch(() => {}); } else v.pause(); };
+  $("dvRate").onclick = () => { if (dvBusy()) return; DR.rate = DR.rate === 1 ? 0.5 : DR.rate === 0.5 ? 0.25 : 1; v.playbackRate = DR.rate; $("dvRate").textContent = `${DR.rate}×`; };
+  const mid = () => { const b = $("dv"); return [b.clientWidth / 2, b.clientHeight / 2]; };
+  $("dvZi").onclick = () => dvZoomAt(Math.min(8, DR.zoom * 2), ...mid()); $("dvZo").onclick = () => dvZoomAt(Math.max(1, DR.zoom / 2), ...mid());
+  $("dvTabs").querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () => { DR.mode = b.dataset.mode; dvMode(); if (DR.mode === "track" && !DR.auto) autoTrack(); }));
+  const box = $("dv"); let p0 = null;
+  box.onpointerdown = (e) => { p0 = { x: e.clientX, y: e.clientY, tx: DR.tx, ty: DR.ty, moved: false }; try { box.setPointerCapture(e.pointerId); } catch (er) { /* synthetic */ } };
+  box.onpointermove = (e) => { if (!p0) return; const dx = e.clientX - p0.x, dy = e.clientY - p0.y; if (Math.hypot(dx, dy) > 8) p0.moved = true; if (p0.moved && DR.zoom > 1) { DR.tx = p0.tx + dx; DR.ty = p0.ty + dy; dvApply(); } };
+  box.onpointerup = (e) => { const a = p0; p0 = null; if (a && !a.moved) dvTap(e); };
+  box.onpointercancel = () => (p0 = null);
+}
+const dvDur = () => { const v = $("dvV"); return v && isFinite(v.duration) ? v.duration : 0; };
+function dvStep(n) { const v = $("dvV"); v.pause(); v.currentTime = clamp(v.currentTime + n / 30, 0, dvDur() || 1e6); }
+function dvApply() { const b = $("dv"), W = b.clientWidth, H = b.clientHeight, z = DR.zoom; DR.tx = clamp(DR.tx, W - W * z, 0); DR.ty = clamp(DR.ty, H - H * z, 0);
+  $("dvW").style.transform = `translate(${DR.tx}px, ${DR.ty}px) scale(${z})`; $("dvZoom").textContent = `${z}×`; }
+function dvZoomAt(z, cx, cy) { const lx = (cx - DR.tx) / DR.zoom, ly = (cy - DR.ty) / DR.zoom; DR.zoom = z; DR.tx = cx - lx * z; DR.ty = cy - ly * z; dvApply(); }
+function dvMode() {
+  if (!$("dvTabs")) return;
+  const canTrack = DR.how === "lbw"; if (!canTrack) DR.mode = "zoom";
+  $("dvTabs").classList.toggle("hidden", !canTrack);
+  $("dvTabs").querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("on", b.dataset.mode === DR.mode));
+  const step = DR.redo || (TRACK_STEPS.find((x) => !DR.marks[x.key]) || {}).key, A = DR.auto;
+  $("dvHint").textContent = dvBusy() ? "Tracking the ball…" : DR.mode === "zoom" ? "UltraEdge: tap to zoom in on the bat · drag to move · step frame by frame"
+    : !DR.manual ? (A && A.state === "done" ? "Yellow: bounce · blue: pad · then where it was going" : "Ball tracking")
+    : step ? TRACK_STEPS.find((x) => x.key === step).t + (DR.zoom > 1 ? "" : " (zoom in for accuracy)") : "Points marked · tap Redo to move one";
+  dvDraw();
+}
+function dvTap(e) {
+  const b = $("dv").getBoundingClientRect();
+  if (DR.mode === "zoom" || !DR.manual) return dvBusy() || dvZoomAt(DR.zoom >= 8 ? 1 : DR.zoom * 2, e.clientX - b.left, e.clientY - b.top);
+  const key = DR.redo || (TRACK_STEPS.find((x) => !DR.marks[x.key]) || {}).key; if (!key) return;
+  const c = $("dvC"), r = c.getBoundingClientRect();
+  DR.marks[key] = { x: ((e.clientX - r.left) / r.width) * c.width, y: ((e.clientY - r.top) / r.height) * c.height, t: $("dvV").currentTime };
+  DR.redo = null; DR.track = trackFromVideo(); dvMode(); drsTrack(); drsDecideUI();
+}
+function dvDraw() {
+  const c = $("dvC"); if (!c || !DR) return;
+  const g = c.getContext("2d"), m = DR.marks, s = c.width / 360, t = DR.track; g.clearRect(0, 0, c.width, c.height);
+  if (DR.how !== "lbw") return;
+  if (m.top && m.base) { const k = (m.base.y - m.top.y) / TK.Ht, w = TK.W * k; g.fillStyle = "rgba(255,255,255,.16)"; g.fillRect(m.base.x - w, m.top.y, 2 * w, m.base.y - m.top.y);
+    g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 1.2 * s; g.strokeRect(m.base.x - w, m.top.y, 2 * w, m.base.y - m.top.y); }
+  if (t && t.cam) {
+    const pts = (f0, f1) => Array.from({ length: 25 }, (_, i) => { const f = f0 + ((f1 - f0) * i) / 24, q = along(t, f); return proj(t.cam, f, q.X, q.z); });
+    const line = (a, col, w) => { g.beginPath(); a.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y))); g.strokeStyle = col; g.lineWidth = w; g.lineCap = "round"; g.stroke(); };
+    const bw = 2 * TK.rb * t.cam.k;
+    line(pts(t.fP, t.fI), "rgba(250,204,21,.85)", bw * 0.9);
+    line(pts(t.fI, 0), tcol(t, 0.7), bw);
+    const e = proj(t.cam, 0, t.XS, t.zS); g.beginPath(); g.arc(e.x, e.y, TK.rb * t.cam.k, 0, 7); g.fillStyle = tcol(t, 1); g.fill(); g.lineWidth = s; g.strokeStyle = "#fff"; g.stroke();
+  }
+  const dot = (p, col, lab) => { if (!p) return; g.beginPath(); g.arc(p.x, p.y, 6 * s, 0, 7); g.fillStyle = col; g.fill(); g.lineWidth = 1.6 * s; g.strokeStyle = "#fff"; g.stroke();
+    g.font = `800 ${10 * s}px Inter, system-ui, sans-serif`; g.lineWidth = 3 * s; g.strokeStyle = "rgba(0,0,0,.6)"; g.strokeText(lab, p.x + 9 * s, p.y - 7 * s); g.fillStyle = "#fff"; g.fillText(lab, p.x + 9 * s, p.y - 7 * s); };
+  const A = DR.auto; if (!DR.manual && A && A.state === "done") A.pts.forEach((p, i) => { g.beginPath(); g.arc(p.x, p.y, 3.2 * s, 0, 7); g.fillStyle = i <= A.bi ? "rgba(250,204,21,.55)" : "rgba(96,165,250,.6)"; g.fill(); });
+  if (DR.manual) { dot(m.top, "#e2e8f0", "Stumps top"); dot(m.base, "#e2e8f0", "Stumps base"); dot(m.pitch, "#facc15", "Pitched"); dot(m.impact, "#60a5fa", "Impact"); }
+  else { const mk = (p, col) => { if (!p) return; g.beginPath(); g.arc(p.x, p.y, 4.5 * s, 0, 7); g.fillStyle = col; g.fill(); g.lineWidth = 1.2 * s; g.strokeStyle = "#fff"; g.stroke(); };
+    mk(m.pitch, "#facc15"); mk(m.impact, "#60a5fa"); } // (the bounce and the pad are close in the picture: no labels)
+}
+// ---- pitch map (when there's no video): seen from above, the far stumps at the top
+const PX = (x) => 100 + x * 40, PY = (f) => 30 + f * 20;
+function pmapSVG() {
+  const m = DR.pm, t = DR.track, offR = !DR.L, edge = TK.W + TK.rb;
+  let h = `<rect width="200" height="290" fill="#166534"/><rect x="${PX(-1.525)}" y="${PY(-0.8)}" width="${3.05 * 40}" height="${PY(13) - PY(-0.8)}" fill="#c9b27c"/>` +
+    `<rect x="${PX(-edge)}" y="${PY(0)}" width="${2 * edge * 40}" height="${PY(13) - PY(0)}" fill="#fff" opacity=".22"/>` +
+    `<line x1="${PX(-1.9)}" y1="${PY(1.22)}" x2="${PX(1.9)}" y2="${PY(1.22)}" stroke="#fff" stroke-width="1.2"/><line x1="${PX(-1.32)}" y1="${PY(-0.8)}" x2="${PX(-1.32)}" y2="${PY(2.4)}" stroke="#fff" stroke-width="1"/><line x1="${PX(1.32)}" y1="${PY(-0.8)}" x2="${PX(1.32)}" y2="${PY(2.4)}" stroke="#fff" stroke-width="1"/>` +
+    [-0.0968, 0, 0.0968].map((x) => `<circle cx="${PX(x)}" cy="${PY(0)}" r="1.8" fill="#fff"/>`).join("") +
+    `<text x="${offR ? 188 : 12}" y="${PY(6)}" fill="#fff" fill-opacity=".7" font-size="9" font-weight="800" text-anchor="middle">OFF</text><text x="${offR ? 12 : 188}" y="${PY(6)}" fill="#fff" fill-opacity=".7" font-size="9" font-weight="800" text-anchor="middle">LEG</text>`;
+  if (t) h += `<line x1="${PX(t.XP)}" y1="${PY(t.fP)}" x2="${PX(t.XI)}" y2="${PY(t.fI)}" stroke="rgba(250,204,21,.9)" stroke-width="3" stroke-linecap="round"/>` +
+    `<line x1="${PX(t.XI)}" y1="${PY(t.fI)}" x2="${PX(t.XS)}" y2="${PY(0)}" stroke="${tcol(t, 0.85)}" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 3"/>`;
+  if (m.pitch) h += `<circle cx="${PX(m.pitch.X)}" cy="${PY(m.pitch.f)}" r="4.5" fill="#facc15" stroke="#fff" stroke-width="1.2"/>`;
+  if (m.impact) h += `<circle cx="${PX(m.impact.X)}" cy="${PY(m.impact.f)}" r="4.5" fill="#60a5fa" stroke="#fff" stroke-width="1.2"/>`;
+  return `<svg id="pmSvg" viewBox="0 0 200 290">${h}</svg>`;
+}
+function stumpSVG(t) {
+  const X = (x) => 120 + x * 200, Y = (z) => 176 - z * 200, col = tcol(t, 1);
+  const bx = clamp(X(t.XS), 8, 232), by = clamp(Y(t.zS), 8, 182);
+  return `<svg viewBox="0 0 240 190"><rect width="240" height="190" rx="10" fill="#0b1a3a"/><line x1="0" y1="176" x2="240" y2="176" stroke="#2f6b3f" stroke-width="3"/>` +
+    `<rect x="${X(-TK.W)}" y="${Y(TK.Ht)}" width="${TK.W * 400}" height="${TK.Ht * 200}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-dasharray="4 3"/>` +
+    [-0.0968, 0, 0.0968].map((x) => `<rect x="${X(x) - 3.5}" y="${Y(TK.Ht)}" width="7" height="${TK.Ht * 200}" rx="2" fill="#f1e4c3"/>`).join("") +
+    `<rect x="${X(-0.1143)}" y="${Y(TK.Ht) - 4}" width="${0.1143 * 400}" height="4" rx="2" fill="#fbbf24"/>` +
+    `<circle cx="${bx}" cy="${by}" r="${TK.rb * 200}" fill="${col}" stroke="#fff" stroke-width="1.5"/></svg>`;
+}
+function drsTrack() {
+  const el = $("drsTrack"); if (DR.how !== "lbw") return el.classList.add("hidden"); el.classList.remove("hidden");
+  const t = DR.track, pill = (label, val, cls) => `<div class="rv-row"><span>${label}</span><b class="rv-pill ${cls}">${val}</b></div>`;
+  let h = `<h4>Ball tracking</h4>`;
+  const A = DR.auto;
+  if (DR.part && !DR.manual) {
+    if (!A || A.state === "run") h += `<div class="dauto"><span>🎯</span><div class="grow"><b>Tracking the ball…</b><br><span class="small muted">The replay plays through once while it finds the ball.</span></div></div><div class="dprog${A && A.prog < 0 ? " ind" : ""}" id="dProg"><i style="width:${A && A.prog > 0 ? Math.round(A.prog * 100) : 0}%"></i></div>`;
+    else if (A.state === "fail") h += `<p class="dsug">Couldn't find the ball in this clip. Tracking works best filmed from behind the bowler's arm, with the far stumps on the guide and the phone kept still.</p><div class="dchips"><button data-auto="1">Track again</button><button data-manual="1">Mark it by hand</button></div>`;
+    else h += `<div class="dauto"><span>🎯</span><div class="grow"><b>Ball tracked</b> · ${A.pts.length} frames<br><span class="small muted">Pitched ${(DR.track ? DR.track.fP : 0).toFixed(1)} m from the stumps · hit the pad ${DR.front.toFixed(1)} m in front</span></div><b>≈ ${A.kmh} km/h</b></div>` +
+      `<div style="display:flex;gap:14px"><button class="dlink" data-auto="1">↻ Track again</button><button class="dlink" data-manual="1">Wrong? Adjust by hand</button></div>`;
+  } else if (DR.part) {
+    const cur = DR.redo || (TRACK_STEPS.find((x) => !DR.marks[x.key]) || {}).key;
+    h += `<div class="dsteps">${TRACK_STEPS.map((x, i) => `<div class="${DR.marks[x.key] ? "done" : ""} ${cur === x.key ? "cur" : ""}"><i>${DR.marks[x.key] ? "✓" : i + 1}</i><span>${x.t}</span>${DR.marks[x.key] ? `<button data-redo="${x.key}">Redo</button>` : ""}</div>`).join("")}</div>` +
+      `<label class="lb">Where was the batter hit?</label><div class="dchips">${[[0.8, "Back foot"], [1.3, "On the crease"], [2, "Front foot"], [2.8, "Big stride"]].map(([v, x]) => `<button data-front="${v}" class="${DR.front === v ? "on" : ""}">${x}</button>`).join("")}</div>` +
+      `<button class="dlink" data-auto="1">↻ Track it automatically instead</button>`;
+  } else {
+    h += `<p class="dsug">Tap where the ball pitched, then where it hit the pad.</p><div class="dchips" style="margin-bottom:8px">${[["pitch", "Pitched"], ["impact", "Impact"]].map(([v, x]) => `<button data-pm="${v}" class="${DR.pmNext === v ? "on" : ""}">${DR.pm[v] ? "✓ " : ""}${x}</button>`).join("")}</div>` +
+      `<div class="pmap">${pmapSVG()}</div><label class="lb">Height it hit the pad</label><div class="dchips">${[[0.2, "Low (knee roll)"], [0.45, "Middle"], [0.65, "High (thigh)"]].map(([v, x]) => `<button data-hgt="${v}" class="${DR.hgt === v ? "on" : ""}">${x}</button>`).join("")}</div>`;
+  }
+  if (t) h += `<div class="dres"><div>${pill("Pitching", { inline: "IN LINE", off: "OUTSIDE OFF", leg: "OUTSIDE LEG" }[t.pitch], t.pitch === "leg" ? "no" : "ok")}` +
+    pill("Impact", { inline: "IN LINE", uc: "UMPIRE'S CALL", outside: "OUTSIDE" }[t.impact], { inline: "ok", uc: "uc", outside: "no" }[t.impact]) +
+    pill("Wickets", { hit: "HITTING", uc: "UMPIRE'S CALL", miss: "MISSING" }[t.wickets], { hit: "ok", uc: "uc", miss: "no" }[t.wickets]) + `</div><div class="sview">${stumpSVG(t)}</div></div>`;
+  el.innerHTML = h;
+  el.querySelectorAll("[data-auto]").forEach((b) => (b.onclick = () => { DR.auto = null; autoTrack(); }));
+  el.querySelectorAll("[data-manual]").forEach((b) => (b.onclick = () => { DR.manual = true; DR.mode = "track"; if (!DR.marks.top) DR.marks = {}; DR.track = trackFromVideo(); dvMode(); drsTrack(); drsDecideUI(); }));
+  el.querySelectorAll("[data-redo]").forEach((b) => (b.onclick = () => { DR.redo = b.dataset.redo; DR.mode = "track"; dvMode(); drsTrack(); }));
+  el.querySelectorAll("[data-front]").forEach((b) => (b.onclick = () => { DR.front = +b.dataset.front; DR.track = trackFromVideo(); dvDraw(); drsTrack(); drsDecideUI(); }));
+  el.querySelectorAll("[data-hgt]").forEach((b) => (b.onclick = () => { DR.hgt = +b.dataset.hgt; DR.track = trackFromMap(); drsTrack(); drsDecideUI(); }));
+  el.querySelectorAll("[data-pm]").forEach((b) => (b.onclick = () => { DR.pmNext = b.dataset.pm; drsTrack(); }));
+  const svg = $("pmSvg");
+  if (svg) svg.onclick = (e) => {
+    const r = svg.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * 200, y = ((e.clientY - r.top) / r.height) * 290;
+    DR.pm[DR.pmNext] = { X: (x - 100) / 40, f: (y - 30) / 20 }; DR.pmNext = DR.pmNext === "pitch" ? "impact" : DR.pm.pitch ? "impact" : "pitch";
+    DR.track = trackFromMap(); drsTrack(); drsDecideUI();
+  };
+}
+function drsCheck() {
+  const h = DR.how, el = $("drsCheck");
+  const q = h === "caught" ? ["UltraEdge", "Did the ball touch the bat or glove?", [["edge", "Edge"], ["none", "No edge"]], "edge"]
+    : h === "lbw" ? ["UltraEdge", "Did it hit the bat before the pad?", [["edge", "Bat first"], ["none", "Pad first"]], "edge"]
+    : ["Stumping", "Was the back foot behind the line when the bails came off?", [["in", "Behind the line"], ["out", "Out of the crease"]], "check"];
+  el.innerHTML = `<h4>${q[0]}</h4><p class="dsug">${DR.part ? "Use the replay above: tap to zoom in, drag to move, step frame by frame. " : ""}${q[1]}</p>` +
+    `<div class="dchips">${q[2].map(([v, x]) => `<button data-c="${v}" class="${DR[q[3]] === v ? "on" : ""}">${x}</button>`).join("")}</div>`;
+  el.querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => { DR[q[3]] = b.dataset.c; drsCheck(); drsDecideUI(); }));
+}
+function drsSuggest() {
+  const h = DR.how;
+  if (h === "lbw") return DR.edge === "edge" ? ["notout", "UltraEdge: bat first"] : DR.track ? [DR.track.verdict, "ball tracking"] : null;
+  if (h === "caught") return DR.edge ? [DR.edge === "edge" ? "out" : "notout", DR.edge === "edge" ? "UltraEdge: edge" : "UltraEdge: no edge"] : null;
+  return DR.check ? [DR.check === "out" ? "out" : "notout", DR.check === "out" ? "out of the crease" : "behind the line"] : null;
+}
+function drsDecideUI() {
+  const sg = drsSuggest(), R = DR.R, word = (v) => (v === "out" ? "OUT" : v === "notout" ? "NOT OUT" : "UMPIRE'S CALL"), on = (v) => (sg && sg[0] === v ? "sug" : "");
+  $("drsDecide").innerHTML = `<h4>Third umpire's decision</h4><p class="dsug">${sg ? `Suggested: <b>${word(sg[0])}</b>${sg[0] === "uc" ? ` (the on-field ${word(R.orig)} stands)` : ""} · ${esc(sg[1])}` : "Check the replay, then give the decision."}</p>` +
+    `<div class="ddec"><button class="o ${on("out")}" data-d="out">OUT</button><button class="n ${on("notout")}" data-d="notout">NOT OUT</button>${DR.how === "lbw" ? `<button class="u ${on("uc")}" data-d="uc">UMPIRE'S CALL · ${word(R.orig)} STANDS</button>` : ""}</div>`;
+  $("drsDecide").querySelectorAll("[data-d]").forEach((b) => (b.onclick = () => drsDecide(b.dataset.d)));
+}
+async function drsDecide(d) {
+  const R = DR.R, inn = M.innings[R.ii], e = inn.ev[R.idx], BW = M.teams[inn.bowl], uc = d === "uc", verdict = uc ? R.orig : d;
+  const before = JSON.parse(JSON.stringify(e)), how = DR.how, fielder = DR.fielder.trim(), t = DR.track;
+  if (verdict !== R.orig) {
+    if (R.orig === "out") { delete e.w; for (let i = inn.ev.length - 1; i > R.idx; i--) if (inn.ev[i].k === "batter") inn.ev.splice(i, 1); } // not out after all: the new batter isn't needed
+    else { e.w = { how, p: R.l.striker, f: how !== "lbw" && fielder ? playerIdx(BW, fielder, fielder) : -1 }; e.runs = 0; delete e.dir; if (e.x === "b" || e.x === "lb") { delete e.x; delete e.xr; } }
+  }
+  inn.ev.push({ k: "review", at: R.idx, by: R.by, orig: R.orig, how, verdict, uc, before, edge: DR.edge || DR.check || null, track: t ? { pitch: t.pitch, impact: t.impact, wickets: t.wickets } : null });
+  drsClose(true); await save();
+  band(uc ? "UMPIRE'S CALL" : verdict === "out" ? "OUT" : "NOT OUT", uc ? "buc" : verdict === "out" ? "bw" : "bok");
+  const left = drsLeft(replay(M, R.ii), R.by);
+  setTimeout(() => toast(`${verdict !== R.orig ? "Decision overturned" : uc ? "Umpire's call: review kept" : "Decision stands: review lost"} · ${M.teams[R.by].name} ${left} left`), 1300);
+  render();
+}
+function drsCard(st) {
+  if (!(M.drs > 0) && !st.reviews.length) return "";
+  const inn = M.innings[st.ii], word = (v) => (v === "out" ? "OUT" : "NOT OUT");
+  const rows = st.reviews.map((r) => { const l = st.log.find((x) => x.k === r.at), res = r.uc ? ["UMPIRE'S CALL", "uc"] : r.verdict !== r.orig ? ["OVERTURNED", "ok"] : ["STANDS", "no"];
+    return `<div class="hl"><div class="grow"><b>${l ? l.no + " · " : ""}${esc(M.teams[r.by].name)} · ${HOW[r.how] || ""}</b><small>On-field ${word(r.orig)} → ${word(r.verdict)}${r.track ? ` · pitching ${r.track.pitch}, impact ${r.track.impact}, wickets ${r.track.wickets}` : ""}</small></div><b class="rv-pill ${res[1]}">${res[0]}</b></div>`; }).join("");
+  return `<div class="card"><h3><span class="rv-badge">DRS</span> Reviews</h3><p class="muted small">Left: ${esc(M.teams[inn.bat].name)} ${drsLeft(st, inn.bat)} · ${esc(M.teams[inn.bowl].name)} ${drsLeft(st, inn.bowl)} (of ${M.drs || 0})</p>${rows || `<p class="muted small">No reviews this innings.</p>`}</div>`;
 }
 
 // ------------------------------------------------------------------ start
