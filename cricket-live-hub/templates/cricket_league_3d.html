@@ -396,7 +396,9 @@
   #scrHome .big[data-go="online"] { --c1: #2563eb; --c3: #1e3a8a; }
   #scrHome .big[data-go="scenario"] { --c1: #7c3aed; --c3: #4c1d95; }
   /* the match scenario card: one big line, everything else small */
-  .scen { text-align: center; display: flex; flex-direction: column; align-items: center; }
+  .scen { text-align: center; display: flex; flex-direction: column; align-items: center; width: 100%; }
+  #msg.centered .msg-title, #msg.centered .msg-body, #msg.ctitle .msg-title { text-align: center; }
+  #msg.centered #msgBtns button { display: flex; align-items: center; justify-content: center; text-align: center; }
   .scen .tag { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 4px 12px; border-radius: 999px; background: rgba(255,255,255,.08); color: var(--muted); }
   .scen .need { font-size: 40px; font-weight: 900; line-height: 1.1; margin: 14px 0 4px; color: var(--ink); }
   .scen .need.bat { color: #34d399; } .scen .need.bowl { color: #fbbf24; }
@@ -2320,6 +2322,8 @@
     });
     $("msg").classList.toggle("ingame", !$("hud").classList.contains("hidden"));
     $("msg").classList.toggle("tiles", !!opts.tiles);
+    $("msg").classList.toggle("centered", !!opts.center);
+    $("msg").classList.toggle("ctitle", !!opts.centerTitle); // (title only: the body may hold a scorecard)
     $("msg").classList.remove("hidden");
   }
   function hideMsg() { $("msg").classList.add("hidden"); S.msgKeys = null; }
@@ -2505,7 +2509,7 @@
       `<div class="need ${sc.chase ? "bat" : "bowl"}">${sc.need} ${sc.chase ? "to win" : "to defend"}</div>` +
       `<div class="sub">${ballsLeftStr(sc.ballsLeft)} left · ${sc.chase ? `${sc.wktsLeft} wickets in hand` : `they have ${sc.wktsLeft} wickets`}</div>` +
       `<div class="scvs">${S.setup.team} vs ${sc.cpu} · ${diff}</div></div>`,
-      [{ label: "▶️ Play", fn: () => startScenario(sc) }, { label: "🎲 Reroll", fn: () => openScenario() }, { label: "Back", fn: () => { renderHome(); screen("scrHome"); } }]);
+      [{ label: "▶️ Play", fn: () => startScenario(sc) }, { label: "🎲 Reroll", fn: () => openScenario() }, { label: "Back", fn: () => { renderHome(); screen("scrHome"); } }], { center: true });
   }
   // a believable scorecard for the part of the match already played
   function fillInnings(inn, runs, balls, wkts) {
@@ -2599,16 +2603,16 @@
       showMsg(title, card + (host ? "" : `<p class="muted small center">The host can start a rematch.</p>`),
         host ? [{ label: "🔁 Rematch", fn: () => { if (S.net && S.net.peer) hostStart(); else showMsg("Opponent left", "", [{ label: "Back to lobby", fn: leaveRoom }]); } },
           { label: "Leave room", fn: leaveRoom }]
-          : [{ label: "Leave room", fn: leaveRoom }]);
+          : [{ label: "Leave room", fn: leaveRoom }], { centerTitle: true });
     } else if (S.seasonMatch) {
       recordSeasonResult(winner, plain);
-      showMsg(title, card + `<p class="muted small center">Saved to your season.</p>`, [{ label: "🏆 Back to the season", fn: backToSeason }]);
+      showMsg(title, card + `<p class="muted small center">Saved to your season.</p>`, [{ label: "🏆 Back to the season", fn: backToSeason }], { centerTitle: true });
     } else if (S.scenario) {
       const sc = S.scenario, won = winner !== null && winner === meIdx;
       showMsg(won ? `🎉 Scenario won! ${esc(plain)}` : title, `<p class="muted small center">🎲 ${scenarioText(sc)}</p>` + card,
-        [{ label: "🔁 Try it again", fn: () => startScenario(sc) }, { label: "🎲 New scenario", fn: () => openScenario() }, { label: "Main menu", fn: toMenu }]);
+        [{ label: "🔁 Try it again", fn: () => startScenario(sc) }, { label: "🎲 New scenario", fn: () => openScenario() }, { label: "Main menu", fn: toMenu }], { centerTitle: true });
     } else {
-      showMsg(title, card, [{ label: "🔁 Rematch", fn: startOffline }, { label: "Main menu", fn: toMenu }]);
+      showMsg(title, card, [{ label: "🔁 Rematch", fn: startOffline }, { label: "Main menu", fn: toMenu }], { centerTitle: true });
     }
   }
   function toMenu() {
