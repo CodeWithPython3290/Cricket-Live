@@ -792,8 +792,35 @@
   grassTex.wrapS = grassTex.wrapT = THREE.RepeatWrapping; grassTex.repeat.set(5, 5);
   const ground = new THREE.Mesh(new THREE.CircleGeometry(92, 96), new THREE.MeshLambertMaterial({ map: grassTex }));
   ground.rotation.x = -Math.PI / 2; ground.position.copy(CENTER); ground.receiveShadow = true; scene.add(ground);
-  const rope = new THREE.Mesh(new THREE.TorusGeometry(BOUNDARY, 0.18, 8, 160), M(0xffffff));
-  rope.rotation.x = Math.PI / 2; rope.position.set(CENTER.x, 0.15, CENTER.z); scene.add(rope);
+  // The boundary: a padded, branded cushion like the ones at big T20 grounds (navy, red and white sponsor panels with a
+  // stitched seam and a shine along the top), sitting on a worn, shadowed strip of grass.
+  const ropeTex = canvasTex(1024, 128, (g, w, h) => {
+    const segs = [["#0b1739", "#fbbf24", "CL3D"], ["#e11d48", "#ffffff", "SIX!"], ["#f8fafc", "#0b1739", "CL3D"], ["#0b1739", "#ffffff", "FOUR"]];
+    const sw = w / segs.length;
+    segs.forEach(([bg, fg, text], i) => {
+      g.fillStyle = bg; g.fillRect(i * sw, 0, sw, h);
+      g.save(); g.translate(i * sw + sw / 2, h * 0.37); // (this band of the canvas wraps the inner, upper side of the cushion: the side the field sees)
+      g.fillStyle = fg; g.font = "900 34px Arial Black, Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, 0, 0); g.restore();
+      g.fillStyle = "rgba(0,0,0,0.25)"; g.fillRect(i * sw, 0, 3, h); // join between panels
+    });
+    const shade = g.createLinearGradient(0, 0, 0, h); // light on top, darker underneath
+    shade.addColorStop(0, "rgba(255,255,255,0.28)"); shade.addColorStop(0.2, "rgba(255,255,255,0.1)"); shade.addColorStop(0.55, "rgba(0,0,0,0)"); shade.addColorStop(1, "rgba(0,0,0,0.35)");
+    g.fillStyle = shade; g.fillRect(0, 0, w, h);
+    g.strokeStyle = "rgba(255,255,255,0.55)"; g.lineWidth = 2; g.setLineDash([7, 6]); // stitched seams
+    for (const y of [h * 0.13, h * 0.62]) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+  });
+  ropeTex.wrapS = THREE.RepeatWrapping; ropeTex.repeat.set(36, 1);
+  const rope = new THREE.Mesh(new THREE.TorusGeometry(BOUNDARY, 0.34, 14, 360), new THREE.MeshLambertMaterial({ map: ropeTex }));
+  rope.rotation.x = Math.PI / 2; rope.scale.z = 0.62; rope.position.set(CENTER.x, 0.34 * 0.62, CENTER.z); scene.add(rope);
+  const ropeShade = canvasTex(8, 64, (g, w, h) => { // soft shadow and worn grass either side of the cushion
+    const s = g.createLinearGradient(0, 0, 0, h);
+    s.addColorStop(0, "rgba(40,60,20,0)"); s.addColorStop(0.38, "rgba(30,45,15,0.45)"); s.addColorStop(0.5, "rgba(20,30,10,0.6)"); s.addColorStop(0.62, "rgba(30,45,15,0.45)"); s.addColorStop(1, "rgba(40,60,20,0)");
+    g.fillStyle = s; g.fillRect(0, 0, w, h);
+  });
+  { const rg = new THREE.RingGeometry(BOUNDARY - 1.1, BOUNDARY + 1.1, 360, 1), uv = rg.attributes.uv, pos = rg.attributes.position;
+    for (let i = 0; i < pos.count; i++) uv.setXY(i, 0.5, (Math.hypot(pos.getX(i), pos.getY(i)) - (BOUNDARY - 1.1)) / 2.2); // across the strip
+    const shadeRing = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ map: ropeShade, transparent: true, depthWrite: false }));
+    shadeRing.rotation.x = -Math.PI / 2; shadeRing.position.set(CENTER.x, 0.02, CENTER.z); scene.add(shadeRing); }
   const dashGeo = new THREE.PlaneGeometry(0.9, 0.12), dashMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 });
   for (let i = 0; i < 80; i++) { // dashed 30-yard circle around the pitch
     const a = (i / 80) * Math.PI * 2, d = new THREE.Mesh(dashGeo, dashMat);
@@ -2936,7 +2963,7 @@
 
   // How the ball comes off the bat. The actual result (runs, catch, boundary) is then worked out by the ball physics
   // and the fielders in computeHit().
-  const CATCH_RATE = 0.83, STOP_RATE = 0.9;
+  const CATCH_RATE = 0.83, STOP_RATE = 0.9, BODY_R = 1.6; // BODY_R: a ground ball this close to a fielder is always kept in
   const BLOCKS = new Set(["defend", "backDefend", "dig", "flickDefend"]);
   const LOFTED = new Set(["loft", "helicopter", "slog", "slogSweep", "cutBig", "scoopBig"]);
   const sixOf = (w) => { const k = Math.random(); let acc = 0; for (const [kind, p] of w) { acc += p; if (k < acc) return kind; } return w[w.length - 1][0]; };
@@ -3211,6 +3238,16 @@
         if (!f) break;
         const deep = f.idx >= 0 && FIELD_SPEC[f.idx][2] === "deep";
         if (Math.random() < (o.fast ? (deep ? 0.75 : 0.6) : STOP_RATE)) { who = f.idx; eventI = f.i; o.stopped = true; pts = pts.slice(0, f.i + 1); break; }
+        // a fumble while running to it: but if the ball then comes straight at the fielder (into the body, no need to
+        // move) they get behind it and keep it in. A ball never runs through a fielder to the rope.
+        if (f.idx >= 0) {
+          const hm = fielders[f.idx].userData.home;
+          for (let i = f.i + 1; i < pts.length; i++) {
+            const [x, y, z] = pts[i]; if (radial(x, z) > BOUNDARY - 0.3) break;
+            if (y <= 1.4 && Math.hypot(hm.x - x, hm.z - z) <= BODY_R) { who = f.idx; eventI = i; o.stopped = true; pts = pts.slice(0, i + 1); break; }
+          }
+          if (o.stopped) break;
+        }
         tried.add(f.idx); from = f.i + 1;
       }
       // still heading for the rope: a fielder close enough throws in a full-length dive to keep it in
