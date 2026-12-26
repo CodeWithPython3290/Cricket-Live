@@ -826,17 +826,10 @@
     const a = (i / 80) * Math.PI * 2, d = new THREE.Mesh(dashGeo, dashMat);
     d.rotation.set(-Math.PI / 2, 0, a); d.position.set(Math.sin(a) * 27, 0.02, -10.06 + Math.cos(a) * 27); scene.add(d);
   }
-  const adTex = canvasTex(2048, 64, (g, w, h) => {
-    const ads = [["#111827", "#3fae8a", "CRICKET LEAGUE 3D"], ["#26408a", "#e2e4ea", "HIT IT FOR SIX"], // toned down: the boards are unlit and used to glare
-      ["#b8622a", "#15181f", "LIVE HUB"], ["#5b3787", "#e2e4ea", "PLAY FAIR"]];
-    ads.forEach(([bg, fg, text], i) => {
-      g.fillStyle = bg; g.fillRect(i * w / 4, 0, w / 4, h);
-      g.fillStyle = fg; g.font = "900 34px Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, i * w / 4 + w / 8, h / 2);
-    });
-  });
-  adTex.wrapS = THREE.RepeatWrapping; adTex.repeat.set(-4, 1); // negative = flipped, so the text reads correctly from inside the ground
+  // the boundary boards: plain light grey, no advertising
+  const adTex = canvasTex(4, 4, (g, w, h) => { g.fillStyle = "#cfd2d6"; g.fillRect(0, 0, w, h); });
   const boards = new THREE.Mesh(new THREE.CylinderGeometry(BOUNDARY + 3, BOUNDARY + 3, 1.1, 120, 1, true),
-    new THREE.MeshBasicMaterial({ map: adTex, side: THREE.DoubleSide, color: 0xbdbdbd }));
+    new THREE.MeshBasicMaterial({ map: adTex, side: THREE.DoubleSide }));
   boards.position.set(CENTER.x, 0.55, CENTER.z); scene.add(boards);
   // ---------------- stands, roof, floodlights and spectators
   // Two stepped tiers of seating (a lower bowl and an upper tier) under a roof canopy, with four floodlight pylons.
