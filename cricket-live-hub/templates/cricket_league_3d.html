@@ -123,7 +123,9 @@
   .ptable tr.mine td { background: #ecfdf5; } .ptable .tm { white-space: nowrap; } .ptable tr.cut td { border-bottom: 2px dashed var(--accent); }
   .ptable .pts { font-weight: 900; }
   /* ---------- accounts (admin) ---------- */
-  .adstats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 16px; }
+  .adstats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 16px; }
+  .adstats div:first-child b { color: #16a34a; } /* online now */
+  .adrefresh { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 8px; }
   .adstats div { padding: 10px 12px; border-radius: 12px; background: #f8fafc; border: 1px solid var(--line); font-size: 12px; color: var(--muted); font-weight: 700; }
   .adstats b { display: block; font-size: 24px; color: var(--ink); font-weight: 900; }
   .adscroll { max-height: 230px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
@@ -479,6 +481,7 @@
     <div class="muted">Pick your IPL side and play.</div>
     <div class="stack">
       <button class="big" data-go="cpu"><span class="ic">🤖</span><span>Play vs CPU<small>Quick match against the computer</small></span></button>
+      <button class="big" data-go="scenario"><span class="ic">🎲</span><span>Match scenarios<small>Jump into a tight finish · reroll for another</small></span></button>
       <button class="big" data-go="season"><span class="ic">🏆</span><span>Play an IPL season<small>Go for the title · saved as you play</small></span></button>
       <button class="big" data-go="online"><span class="ic">🌐</span><span>Play online<small>Sign in and play a friend on another computer</small></span></button>
     </div>
@@ -512,6 +515,7 @@
     </div>
     <div id="adView" class="hidden">
       <div class="adstats" id="adStats"></div>
+      <div class="adrefresh"><span class="muted small" id="adWhen"></span><button class="chip" id="adRefresh">↻ Refresh</button></div>
       <div class="muted small" id="adStore" style="margin-top:8px"></div>
       <div class="label">Accounts</div><div class="adscroll" id="adUsers"></div>
       <div class="label">IPL seasons</div><div class="adscroll" id="adSeasons"></div>
@@ -2442,7 +2446,7 @@
   }
   function resetMatchState() {
     S.token++; S.target = null; S.cur = 0; S.inn = null; S.innings = []; S.pendingBowl = null; S.netResult = null; S.milestone = null; boardMsg = null;
-    S.freeHitNext = false; S.appeal = null; S.review = null; S.delN = 0; S.netQ = []; S.pendingDrs = null;
+    S.freeHitNext = false; S.appeal = null; S.review = null; S.delN = 0; S.netQ = []; S.pendingDrs = null; S.scenario = null;
     S.phase = "paused"; screen(null); hideMsg(); $("hud").classList.add("hidden");
   }
   function startOffline() { // quick match: a random opponent at one of the two teams' home grounds
@@ -2466,6 +2470,70 @@
       showMsg("🪙 Toss", `${where}<p>${badgeHTML(tw.key, "sm")} <b>${esc(tw.name)}</b> won the toss and chose to <b>${batFirst ? "bat" : "bowl"}</b>.</p>`,
         [{ label: "Start match", fn: () => begin(batFirst ? w : 1 - w) }]);
     }
+  }
+  // ---------------- match scenarios: drop straight into the end of a T20 chase, batting or bowling
+  // e.g. "3 overs left · 32 to win · 6 wickets in hand", or "6.2 overs left · 66 to defend". Reroll for another.
+  // (Practice only: a scenario doesn't count towards the win-probability model or the match-win achievements.)
+  const SCEN_OVERS = 20;
+  function makeScenario() {
+    const chase = Math.random() < 0.5;
+    const ballsLeft = pick([1, 2, 2, 3, 3, 4, 5, 6, 8, 10]) * 6 + (Math.random() < 0.4 ? -randInt(1, 5) : 0);
+    const wktsLeft = pick([2, 3, 4, 5, 5, 6, 6, 7, 8]);
+    const rpo = rand(7.5, 12.5) * (ballsLeft <= 12 ? 1.15 : 1); // last-over finishes are a bit tighter
+    const need = Math.max(4, Math.round((ballsLeft / 6) * rpo));
+    return { chase, ballsLeft, wktsLeft, need, cpu: pick(TEAM_KEYS.filter((k) => k !== S.setup.team)) };
+  }
+  const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const ballsLeftStr = (n) => n < 6 ? `${n} ball${n === 1 ? "" : "s"}` : (n % 6 ? `${Math.floor(n / 6)}.${n % 6}` : `${n / 6}`) + ` over${n === 6 ? "" : "s"}`;
+  function scenarioText(sc) {
+    return sc.chase ? `<b>${ballsLeftStr(sc.ballsLeft)}</b> left and <b>${sc.need} runs to win</b> · ${sc.wktsLeft} wickets in hand`
+      : `<b>${ballsLeftStr(sc.ballsLeft)}</b> left and <b>${sc.need} to defend</b> · they need ${sc.need} to win with ${sc.wktsLeft} wickets left`;
+  }
+  function openScenario(sc) {
+    sc = sc || makeScenario();
+    const me = IPL[S.setup.team], them = IPL[sc.cpu];
+    showMsg("🎲 Match scenario",
+      `<p class="muted small">${sc.chase ? "🏏 You're batting: chase it down" : "🎯 You're bowling: hold your nerve"}</p>` +
+      `<p style="font-size:17px;line-height:1.45">${scenarioText(sc)}</p>` +
+      `<p class="muted small">${badgeHTML(S.setup.team, "sm")} <b>${esc(me.name)}</b> vs ${badgeHTML(sc.cpu, "sm")} <b>${esc(them.name)}</b> · ` +
+      `${S.setup.diff[0].toUpperCase() + S.setup.diff.slice(1)} (team and difficulty from Play vs CPU)</p>`,
+      [{ label: "▶️ Play it", fn: () => startScenario(sc) }, { label: "🎲 Reroll", fn: () => openScenario() }, { label: "Back", fn: () => { renderHome(); screen("scrHome"); } }]);
+  }
+  // a believable scorecard for the part of the match already played
+  function fillInnings(inn, runs, balls, wkts) {
+    inn.runs = runs; inn.balls = balls; inn.wkts = wkts; inn.extras = Math.min(runs, randInt(2, 9));
+    const used = Math.min(inn.batters.length, wkts + 2), w = Array.from({ length: used }, (_, i) => rand(0.4, 1.6) * (i < 3 ? 1.6 : 1));
+    const tot = w.reduce((a, b) => a + b, 0); let left = runs - inn.extras, bl = balls;
+    for (let i = 0; i < used; i++) {
+      const b = inn.batters[i], last = i === used - 1;
+      b.runs = last ? Math.max(0, left) : Math.min(left, Math.round(((runs - inn.extras) * w[i]) / tot)); left -= b.runs;
+      b.balls = last ? Math.max(b.runs ? 1 : 0, bl) : Math.min(bl, Math.max(b.runs ? 1 : 0, Math.round(b.runs / rand(1.1, 1.6))));
+      bl -= b.balls; b.fours = Math.floor(b.runs / 12); b.sixes = Math.floor(b.runs / 25);
+      inn.fours += b.fours; inn.sixes += b.sixes;
+      if (i < wkts) b.out = pick(["bowled", "caught", "caught", "lbw", "run out"]);
+    }
+    inn.striker = wkts; inn.non = wkts + 1; inn.next = wkts + 2;
+    const ovs = Math.ceil(balls / 6), perBall = runs / Math.max(1, balls);
+    for (let o = 0; o < ovs; o++) {
+      const idx = BOWL_ROTATION[o % BOWL_ROTATION.length], f = inn.bowling[idx] || (inn.bowling[idx] = { balls: 0, runs: 0, wkts: 0 });
+      const nb = Math.min(6, balls - o * 6); f.balls += nb; f.runs += Math.round(nb * perBall * rand(0.6, 1.4));
+    }
+    const fs = Object.values(inn.bowling); for (let k = 0; k < wkts; k++) pick(fs).wkts++;
+  }
+  function startScenario(sc) {
+    S.seasonMatch = null;
+    const cfg = { overs: SCEN_OVERS, wkts: 10, diff: S.setup.diff };
+    S.mode = "cpu"; S.cfg = cfg;
+    S.teams = [{ key: S.setup.team, name: IPL[S.setup.team].name, kind: "human" }, { key: sc.cpu, name: IPL[sc.cpu].name, kind: "cpu" }];
+    resetMatchState(); S.scenario = sc;
+    applyConditions(pickConditions(pick([S.setup.team, sc.cpu])));
+    const chaser = sc.chase ? 0 : 1, total = SCEN_OVERS * 6, used = total - sc.ballsLeft;
+    const target = Math.round(sc.need + (used / 6) * rand(7.2, 9.4)); // what the side batting first made, plus one
+    const first = newInnings(1 - chaser, chaser); fillInnings(first, target - 1, total, randInt(4, 9));
+    const second = newInnings(chaser, 1 - chaser); fillInnings(second, target - sc.need, used, 10 - sc.wktsLeft);
+    S.innings = [first, second]; S.target = target; S.cur = 1;
+    startInnings();
+    showToast(sc.chase ? `🎲 Need ${sc.need} from ${sc.ballsLeft} balls` : `🎲 Defend ${sc.need} from ${sc.ballsLeft} balls`);
   }
   function startInnings() {
     S.inn = S.innings[S.cur]; S.thisOver = []; S.overDone = false; S.freeHitNext = false;
@@ -2502,9 +2570,9 @@
     if (winner === null && S.seasonMatch) { // a season match needs a winner: Super Over
       winner = Math.random() < 0.5 ? 0 : 1; plain = `${S.teams[winner].name} won the Super Over`; title = `🤝 Tied! ${esc(plain)}`;
     } else if (winner !== null) title = `🏆 ${esc(plain)}`;
-    if (winner !== null) recordMatch(S.teams[winner].key, S.teams[1 - winner].key); // feeds the win-probability model
+    if (winner !== null && !S.scenario) recordMatch(S.teams[winner].key, S.teams[1 - winner].key); // feeds the win-probability model (not from scenarios)
     const meIdx = S.teams.findIndex((t) => t.kind === "human");
-    if (winner !== null && winner === meIdx && !S.tutorial) {
+    if (winner !== null && winner === meIdx && !S.tutorial && !S.scenario) {
       if (S.mode === "online") achUnlock("winOnline"); else { achUnlock("winCpu"); if (S.cfg.diff === "hard") achUnlock("winHard"); }
       if (b.bat === meIdx && b.balls === S.cfg.overs * 6) achUnlock("lastBall");
     }
@@ -2527,13 +2595,17 @@
     } else if (S.seasonMatch) {
       recordSeasonResult(winner, plain);
       showMsg(title, card + `<p class="muted small center">Saved to your season.</p>`, [{ label: "🏆 Back to the season", fn: backToSeason }]);
+    } else if (S.scenario) {
+      const sc = S.scenario, won = winner !== null && winner === meIdx;
+      showMsg(won ? `🎉 Scenario won! ${esc(plain)}` : title, `<p class="muted small center">🎲 ${scenarioText(sc)}</p>` + card,
+        [{ label: "🔁 Try it again", fn: () => startScenario(sc) }, { label: "🎲 New scenario", fn: () => openScenario() }, { label: "Main menu", fn: toMenu }]);
     } else {
       showMsg(title, card, [{ label: "🔁 Rematch", fn: startOffline }, { label: "Main menu", fn: toMenu }]);
     }
   }
   function toMenu() {
     if (S.tutorial) tutClose(); // (leaving the practice match counts as skipping the tutorial)
-    S.token++; S.phase = "menu"; S.inn = null; S.mode = null; S.milestone = null; boardMsg = null; resetField(); drawBoard();
+    S.token++; S.phase = "menu"; S.inn = null; S.mode = null; S.scenario = null; S.milestone = null; boardMsg = null; resetField(); drawBoard();
     $("hud").classList.add("hidden"); hideMsg(); renderHome(); screen("scrHome");
   }
 
@@ -4749,24 +4821,48 @@
     $("adCode").value = ""; formMsg("adMsg", bridge() ? "" : NO_BRIDGE);
     screen("scrAdmin"); $("adCode").focus();
   }
+  const adAgo = (ts) => { const s = Date.now() / 1000 - ts; return s < 3600 ? `${Math.max(1, Math.round(s / 60))} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : adWhen(ts); };
+  // online = the player's game checked in within the last 2 minutes (it does every 45 s while they're signed in)
+  const adStatus = (u) => u.online ? `🟢 Online · ${u.activity || "Online"}` : u.last_seen ? `⚫ Offline · seen ${adAgo(u.last_seen)}` : "⚫ Offline";
   async function adminUnlock() {
     const code = $("adCode").value.trim();
     if (!code) return formMsg("adMsg", "Enter the admin code.");
     $("adGo").disabled = true; formMsg("adMsg", "Checking…", true);
+    if (await adminLoad(code)) $("adCode").value = "";
+    $("adGo").disabled = false;
+  }
+  async function adminLoad(code) {
     try {
       const d = await call("admin", { code }), t = d.totals;
-      ADMIN.code = code; $("adCode").value = ""; formMsg("adMsg", "");
-      $("adStats").innerHTML = [["Accounts", t.accounts], ["Saved seasons", t.seasons], ["Match rooms", `${t.rooms}`], ["Match messages", t.match_messages]]
+      ADMIN.code = code; formMsg("adMsg", "");
+      $("adStats").innerHTML = [["Online now", t.online ?? 0], ["Accounts", t.accounts], ["Saved seasons", t.seasons], ["Match rooms", `${t.rooms}`], ["Match messages", t.match_messages]]
         .map(([k, v]) => `<div><b>${v}</b>${k}</div>`).join("");
-      $("adUsers").innerHTML = adTable([["Username", (u) => u.username], ["Team", (u) => u.team], ["Rank", (u) => { const r = rankOf(u.wins); return `${r.icon} ${r.name}`; }],["Online W", (u) => u.wins], ["Online L", (u) => u.losses],
+      $("adUsers").innerHTML = adTable([["Status", adStatus], ["Username", (u) => u.username], ["Team", (u) => u.team], ["Rank", (u) => { const r = rankOf(u.wins); return `${r.icon} ${r.name}`; }],["Online W", (u) => u.wins], ["Online L", (u) => u.losses],
         ["Sign-ins", (u) => u.sign_ins], ["Joined", (u) => adWhen(u.created)]], d.users);
       $("adSeasons").innerHTML = adTable([["Player", (s) => s.player], ["Team", (s) => s.team], ["Year", (s) => s.year], ["P", (s) => s.played], ["W", (s) => s.won],
         ["L", (s) => s.lost], ["Progress", (s) => s.matches_done], ["Champion", (s) => s.champion], ["Last played", (s) => adWhen(s.updated)]], d.seasons);
       $("adStore").innerHTML = t.storage ? `Accounts are stored in: <b>${esc(t.storage)}</b>` : "";
       $("adLock").classList.add("hidden"); $("adView").classList.remove("hidden");
-    } catch (e) { formMsg("adMsg", e.message); }
-    $("adGo").disabled = false;
+      $("adWhen").textContent = `Updated ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
+      return true;
+    } catch (e) { formMsg("adMsg", e.message); return false; }
   }
+  // While signed in, the game checks in every 45 s (only while its tab is open and showing) so the admin can see who's
+  // online and what they're doing.
+  function presenceActivity() {
+    if (S.tutorial) return "tutorial";
+    if (S.scenario) return "scenario";
+    if (S.seasonMatch) return "season";
+    if (S.mode === "online") return S.inn ? "online" : "lobby";
+    if (S.mode === "cpu" && S.inn) return "cpu";
+    return S.net ? "lobby" : "menu";
+  }
+  function presencePing() {
+    if (!API.token || !S.me || document.visibilityState !== "visible" || !bridge()) return;
+    call("ping", { activity: presenceActivity() }).catch(() => {});
+  }
+  setInterval(presencePing, 45000);
+  document.addEventListener("visibilitychange", presencePing);
   async function adminDownload() {
     if (!ADMIN.code) return openAdmin();
     $("adDb").disabled = true; formMsg("adMsg", "Preparing the download…", true);
@@ -4921,7 +5017,7 @@
     if (!S.me) return;
     call("result", { won: true }).then((r) => setProfile(r.profile)).catch(() => {});
   }
-  function backToLobby() { S.token++; S.phase = "menu"; S.inn = null; S.mode = null; resetField(); $("hud").classList.add("hidden"); hideMsg(); openLobby(); }
+  function backToLobby() { S.token++; S.phase = "menu"; S.inn = null; S.mode = null; S.scenario = null; resetField(); $("hud").classList.add("hidden"); hideMsg(); openLobby(); }
   function leaveRoom() {
     const net = S.net;
     if (net) { S.net = null; call("room_leave", { code: net.code }).catch(() => {}); }
@@ -5489,6 +5585,7 @@
     else if (b.dataset.go === "help") screen("scrHelp");
     else if (b.dataset.go === "tutorial") startTutorial();
     else if (b.dataset.go === "admin") openAdmin();
+    else if (b.dataset.go === "scenario") openScenario();
     else if (b.dataset.go === "options") { renderOptions(); screen("scrOptions"); }
     else { renderSetup(); screen("scrSetup"); }
   }));
@@ -5496,6 +5593,7 @@
   $("adCode").addEventListener("keydown", (e) => { if (e.key === "Enter") adminUnlock(); });
   $("adOff").onclick = () => { ADMIN.code = null; openAdmin(); };
   $("adDb").onclick = adminDownload;
+  $("adRefresh").onclick = async () => { if (!ADMIN.code) return openAdmin(); $("adRefresh").disabled = true; await adminLoad(ADMIN.code); $("adRefresh").disabled = false; };
   $("seasonCreate").onclick = () => { ac(); createSeason(); };
   $("seasonAbandon").onclick = () => showMsg("Abandon this season?", "<p>All its results will be deleted and you'll start a new season.</p>",
     [{ label: "Keep playing it", fn: () => screen("scrSeason") },

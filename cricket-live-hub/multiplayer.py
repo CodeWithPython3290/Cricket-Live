@@ -172,10 +172,24 @@ def _forget(token):
     _auth_cache.pop(token, None)
 
 
+# Who's online: the last time each signed-in player's game was heard from, and what they were doing. Kept in memory
+# only (nothing is written to the database), so it starts empty whenever the app restarts.
+ONLINE_WITHIN = 120  # seconds: heard from in the last 2 minutes = online (the game checks in every 45 s)
+ACTIVITIES = {"menu": "In the menus", "cpu": "Playing vs CPU", "season": "Playing an IPL season match",
+              "scenario": "Playing a match scenario", "tutorial": "Doing the tutorial", "online": "Playing online", "lobby": "In the online lobby"}
+_presence = {}  # user id -> (last seen, activity key)
+
+
+def _seen(user_id, activity=None):
+    prev = _presence.get(user_id)
+    _presence[user_id] = (time.time(), activity if activity in ACTIVITIES else (prev[1] if prev else ""))
+
+
 def _auth(conn, data):
     token = data.get("token")
     hit = _auth_cache.get(token) if token else None
     if hit and hit[1] > time.time():
+        _seen(hit[0]["id"], data.get("activity"))
         return hit[0]
     row = conn.execute("select u.* from sessions s join users u on u.id = s.user_id where s.token = ?",
                        (token,)).fetchone() if token else None
@@ -185,6 +199,7 @@ def _auth(conn, data):
         if len(_auth_cache) > 5000:
             _auth_cache.clear()
         _auth_cache[token] = (row, time.time() + AUTH_CACHE_SECONDS)
+    _seen(row["id"], data.get("activity"))
     return row
 
 
@@ -220,7 +235,17 @@ def op_me(conn, d, rid):
     return {"profile": _profile(_auth(conn, d))}
 
 
+def op_ping(conn, d, rid):
+    """The game checks in every 45 s while a player is signed in, so the admin view can show who's online."""
+    _auth(conn, d)
+    return {"ok": True}
+
+
 def op_logout(conn, d, rid):
+    try:
+        _presence.pop(_auth(conn, d)["id"], None)  # signed out: no longer shown as online
+    except ApiError:
+        pass
     _forget(d.get("token"))
     conn.execute("delete from sessions where token = ?", (d.get("token"),))
     return {"ok": True}
@@ -519,6 +544,14 @@ def admin_overview(conn):
     users = [dict(r) for r in conn.execute(
         "select id, username, team, wins, losses, created, "
         "(select count(*) from sessions s where s.user_id = users.id) as sign_ins from users order by created desc")]
+    now = time.time()
+    in_match = {r[0] for r in conn.execute("select user_id from room_players where last_seen > ?", (now - ONLINE_WITHIN,)).fetchall()}
+    for u in users:  # online status (from memory, see _presence)
+        seen, act = _presence.get(u["id"], (None, ""))
+        u["online"] = bool(seen and now - seen <= ONLINE_WITHIN) or u["id"] in in_match
+        u["activity"] = ("Playing online" if u["id"] in in_match else ACTIVITIES.get(act, "Online")) if u["online"] else ""
+        u["last_seen"] = seen
+    users.sort(key=lambda u: (not u["online"], -(u["last_seen"] or 0), -u["created"]))
     names = {u["id"]: u["username"] for u in users}
     seasons = []
     for row in conn.execute("select user_id, data, updated from seasons order by updated desc"):
@@ -536,6 +569,7 @@ def admin_overview(conn):
     totals = {
         "storage": "Turso (permanent)" if _remote is not None else "Local file (wiped on Streamlit Cloud restarts)",
         "accounts": len(users),
+        "online": sum(1 for u in users if u["online"]),
         "seasons": len(seasons),
         "rooms": conn.execute("select count(*) from rooms").fetchone()[0],
         "open_rooms": conn.execute("select count(*) from rooms where closed = 0").fetchone()[0],
@@ -545,7 +579,7 @@ def admin_overview(conn):
 
 
 OPS = {
-    "signup": op_signup, "login": op_login, "me": op_me, "logout": op_logout, "team": op_team, "result": op_result,
+    "signup": op_signup, "login": op_login, "me": op_me, "logout": op_logout, "ping": op_ping, "team": op_team, "result": op_result,
     "room_create": op_room_create, "room_join": op_room_join, "room_leave": op_room_leave,
     "room_team": op_room_team, "send": op_send, "poll": op_poll,
     "season_load": op_season_load, "ach_sync": op_ach_sync, "season_save": op_season_save, "season_reset": op_season_reset,
