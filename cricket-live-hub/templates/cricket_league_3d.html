@@ -833,9 +833,10 @@
     g.strokeStyle = "rgba(255,255,255,0.16)"; g.lineWidth = 2; g.setLineDash([7, 6]); // stitched seams
     for (const y of [h * 0.13, h * 0.62]) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
   });
-  ropeTex.wrapS = THREE.RepeatWrapping; ropeTex.repeat.set(36, 1);
-  const rope = new THREE.Mesh(new THREE.TorusGeometry(BOUNDARY, 0.34, 14, 360), new THREE.MeshPhongMaterial({ map: ropeTex, color: 0xdedede, specular: 0x2e2e2e, shininess: 22 })); // glossy vinyl, so it catches the light like the grass
-  rope.rotation.x = Math.PI / 2; rope.scale.z = 0.62; rope.position.set(CENTER.x, 0.34 * 0.62, CENTER.z); scene.add(rope);
+  const ROPE_R = 0.22; // the cushion stands about 27 cm high: well below a fielder's knee
+  ropeTex.wrapS = THREE.RepeatWrapping; ropeTex.repeat.set(56, 1); // (more panels on the thinner cushion, so the lettering keeps its shape)
+  const rope = new THREE.Mesh(new THREE.TorusGeometry(BOUNDARY, ROPE_R, 14, 360), new THREE.MeshPhongMaterial({ map: ropeTex, color: 0xdedede, specular: 0x2e2e2e, shininess: 22 })); // glossy vinyl, so it catches the light like the grass
+  rope.rotation.x = Math.PI / 2; rope.scale.z = 0.62; rope.position.set(CENTER.x, ROPE_R * 0.62, CENTER.z); scene.add(rope);
   const ropeShade = canvasTex(8, 64, (g, w, h) => { // soft shadow and worn grass either side of the cushion
     const s = g.createLinearGradient(0, 0, 0, h);
     s.addColorStop(0, "rgba(40,60,20,0)"); s.addColorStop(0.38, "rgba(30,45,15,0.45)"); s.addColorStop(0.5, "rgba(20,30,10,0.6)"); s.addColorStop(0.62, "rgba(30,45,15,0.45)"); s.addColorStop(1, "rgba(40,60,20,0)");
