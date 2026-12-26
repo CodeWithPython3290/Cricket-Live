@@ -802,10 +802,10 @@
   apronTex.wrapS = apronTex.wrapT = THREE.RepeatWrapping; apronTex.repeat.set(40, 40);
   const apron = new THREE.Mesh(new THREE.RingGeometry(GRASS_R - 0.02, 92, 360, 1), new THREE.MeshLambertMaterial({ map: apronTex }));
   apron.rotation.x = -Math.PI / 2; apron.position.copy(CENTER); apron.position.y = 0.005; scene.add(apron);
-  // The boundary: a padded, branded cushion like the ones at big T20 grounds (muted navy, maroon and stone panels with a
+  // The boundary: a padded, branded cushion like the ones at big T20 grounds (glossy navy, maroon and stone panels with a
   // stitched seam), on the edge of the grass with a soft shadow either side.
   const ropeTex = canvasTex(1024, 128, (g, w, h) => {
-    const segs = [["#1a2033", "#a88d4e", "CL3D"], ["#6b2a35", "#c9c4ba", "SIX!"], ["#a9a59d", "#262c3d", "CL3D"], ["#1a2033", "#b9b5ac", "FOUR"]]; // muted, so it doesn't glare
+    const segs = [["#2b3554", "#c4a55c", "CL3D"], ["#93374a", "#e2ded5", "SIX!"], ["#d2cec6", "#2b3554", "CL3D"], ["#2b3554", "#d8d4cb", "FOUR"]]; // muted, so it doesn't glare
     const sw = w / segs.length;
     segs.forEach(([bg, fg, text], i) => {
       g.fillStyle = bg; g.fillRect(i * sw, 0, sw, h);
@@ -814,13 +814,13 @@
       g.fillStyle = "rgba(0,0,0,0.25)"; g.fillRect(i * sw, 0, 3, h); // join between panels
     });
     const shade = g.createLinearGradient(0, 0, 0, h); // light on top, darker underneath
-    shade.addColorStop(0, "rgba(255,255,255,0.08)"); shade.addColorStop(0.25, "rgba(0,0,0,0)"); shade.addColorStop(0.55, "rgba(0,0,0,0.06)"); shade.addColorStop(1, "rgba(0,0,0,0.4)");
+    shade.addColorStop(0, "rgba(255,255,255,0.14)"); shade.addColorStop(0.25, "rgba(255,255,255,0.04)"); shade.addColorStop(0.55, "rgba(0,0,0,0)"); shade.addColorStop(1, "rgba(0,0,0,0.3)");
     g.fillStyle = shade; g.fillRect(0, 0, w, h);
     g.strokeStyle = "rgba(255,255,255,0.16)"; g.lineWidth = 2; g.setLineDash([7, 6]); // stitched seams
     for (const y of [h * 0.13, h * 0.62]) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
   });
   ropeTex.wrapS = THREE.RepeatWrapping; ropeTex.repeat.set(36, 1);
-  const rope = new THREE.Mesh(new THREE.TorusGeometry(BOUNDARY, 0.34, 14, 360), new THREE.MeshLambertMaterial({ map: ropeTex, color: 0xa6a6a6 }));
+  const rope = new THREE.Mesh(new THREE.TorusGeometry(BOUNDARY, 0.34, 14, 360), new THREE.MeshPhongMaterial({ map: ropeTex, color: 0xdedede, specular: 0x2e2e2e, shininess: 22 })); // glossy vinyl, so it catches the light like the grass
   rope.rotation.x = Math.PI / 2; rope.scale.z = 0.62; rope.position.set(CENTER.x, 0.34 * 0.62, CENTER.z); scene.add(rope);
   const ropeShade = canvasTex(8, 64, (g, w, h) => { // soft shadow and worn grass either side of the cushion
     const s = g.createLinearGradient(0, 0, 0, h);
