@@ -795,7 +795,7 @@
   // The boundary: a padded, branded cushion like the ones at big T20 grounds (navy, red and white sponsor panels with a
   // stitched seam and a shine along the top), sitting on a worn, shadowed strip of grass.
   const ropeTex = canvasTex(1024, 128, (g, w, h) => {
-    const segs = [["#0b1739", "#fbbf24", "CL3D"], ["#e11d48", "#ffffff", "SIX!"], ["#f8fafc", "#0b1739", "CL3D"], ["#0b1739", "#ffffff", "FOUR"]];
+    const segs = [["#141c33", "#c9a24a", "CL3D"], ["#8c2335", "#e5e1d8", "SIX!"], ["#cfcbc2", "#1c2540", "CL3D"], ["#141c33", "#d6d2c8", "FOUR"]]; // muted, so it doesn't glare
     const sw = w / segs.length;
     segs.forEach(([bg, fg, text], i) => {
       g.fillStyle = bg; g.fillRect(i * sw, 0, sw, h);
@@ -804,13 +804,13 @@
       g.fillStyle = "rgba(0,0,0,0.25)"; g.fillRect(i * sw, 0, 3, h); // join between panels
     });
     const shade = g.createLinearGradient(0, 0, 0, h); // light on top, darker underneath
-    shade.addColorStop(0, "rgba(255,255,255,0.28)"); shade.addColorStop(0.2, "rgba(255,255,255,0.1)"); shade.addColorStop(0.55, "rgba(0,0,0,0)"); shade.addColorStop(1, "rgba(0,0,0,0.35)");
+    shade.addColorStop(0, "rgba(255,255,255,0.08)"); shade.addColorStop(0.25, "rgba(0,0,0,0)"); shade.addColorStop(0.55, "rgba(0,0,0,0.06)"); shade.addColorStop(1, "rgba(0,0,0,0.4)");
     g.fillStyle = shade; g.fillRect(0, 0, w, h);
-    g.strokeStyle = "rgba(255,255,255,0.55)"; g.lineWidth = 2; g.setLineDash([7, 6]); // stitched seams
+    g.strokeStyle = "rgba(255,255,255,0.28)"; g.lineWidth = 2; g.setLineDash([7, 6]); // stitched seams
     for (const y of [h * 0.13, h * 0.62]) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
   });
   ropeTex.wrapS = THREE.RepeatWrapping; ropeTex.repeat.set(36, 1);
-  const rope = new THREE.Mesh(new THREE.TorusGeometry(BOUNDARY, 0.34, 14, 360), new THREE.MeshLambertMaterial({ map: ropeTex }));
+  const rope = new THREE.Mesh(new THREE.TorusGeometry(BOUNDARY, 0.34, 14, 360), new THREE.MeshLambertMaterial({ map: ropeTex, color: 0xd2d2d2 }));
   rope.rotation.x = Math.PI / 2; rope.scale.z = 0.62; rope.position.set(CENTER.x, 0.34 * 0.62, CENTER.z); scene.add(rope);
   const ropeShade = canvasTex(8, 64, (g, w, h) => { // soft shadow and worn grass either side of the cushion
     const s = g.createLinearGradient(0, 0, 0, h);
@@ -827,8 +827,8 @@
     d.rotation.set(-Math.PI / 2, 0, a); d.position.set(Math.sin(a) * 27, 0.02, -10.06 + Math.cos(a) * 27); scene.add(d);
   }
   const adTex = canvasTex(2048, 64, (g, w, h) => {
-    const ads = [["#0f172a", "#10b981", "CRICKET LEAGUE 3D"], ["#1d4ed8", "#ffffff", "HIT IT FOR SIX"],
-      ["#f97316", "#111827", "LIVE HUB"], ["#9333ea", "#ffffff", "PLAY FAIR"]];
+    const ads = [["#111827", "#3fae8a", "CRICKET LEAGUE 3D"], ["#26408a", "#e2e4ea", "HIT IT FOR SIX"], // toned down: the boards are unlit and used to glare
+      ["#b8622a", "#15181f", "LIVE HUB"], ["#5b3787", "#e2e4ea", "PLAY FAIR"]];
     ads.forEach(([bg, fg, text], i) => {
       g.fillStyle = bg; g.fillRect(i * w / 4, 0, w / 4, h);
       g.fillStyle = fg; g.font = "900 34px Arial"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, i * w / 4 + w / 8, h / 2);
@@ -836,7 +836,7 @@
   });
   adTex.wrapS = THREE.RepeatWrapping; adTex.repeat.set(-4, 1); // negative = flipped, so the text reads correctly from inside the ground
   const boards = new THREE.Mesh(new THREE.CylinderGeometry(BOUNDARY + 3, BOUNDARY + 3, 1.1, 120, 1, true),
-    new THREE.MeshBasicMaterial({ map: adTex, side: THREE.DoubleSide }));
+    new THREE.MeshBasicMaterial({ map: adTex, side: THREE.DoubleSide, color: 0xbdbdbd }));
   boards.position.set(CENTER.x, 0.55, CENTER.z); scene.add(boards);
   // ---------------- stands, roof, floodlights and spectators
   // Two stepped tiers of seating (a lower bowl and an upper tier) under a roof canopy, with four floodlight pylons.
