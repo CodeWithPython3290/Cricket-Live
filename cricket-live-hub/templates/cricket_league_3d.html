@@ -232,6 +232,9 @@
   .ach.on { border-color: rgba(251,191,36,.55); background: linear-gradient(160deg, rgba(251,191,36,.16), rgba(251,191,36,.04)); }
   .ach.on .when { color: #fbbf24; font-weight: 700; }
   .ach.off { opacity: .5; } .ach.off .ai { filter: grayscale(1); }
+  .ach .prog { height: 5px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; margin: 6px 8px 0; }
+  .ach .prog i { display: block; height: 100%; background: #fbbf24; border-radius: 99px; }
+  .ach .pn { font-weight: 700; }
   .achbar { height: 6px; border-radius: 6px; background: var(--line); overflow: hidden; margin: 6px 0 10px; } .achbar i { display: block; height: 100%; background: linear-gradient(90deg, #f59e0b, #fbbf24); }
   /* ---------- timing bar (after each swing) ---------- */
   #timebar { position: fixed; top: calc(54% + 34px); left: 50%; transform: translateX(-50%); width: 300px; opacity: 0; pointer-events: none; color: #fff; }
@@ -2101,7 +2104,7 @@
     return f;
   });
   const fieldTeam = [bowler, keeper, ...fielders];
-  // Field settings, picked by the player each over they bowl (the computer bowls to the balanced field). The catching
+  // Field settings, picked by the player each over they bowl (the computer picks one each over too: see cpuFieldPick). The catching
   // code knows slips by the name "slip".
   const FIELD_SETS = {
     attacking: { label: "Attacking", icon: "🔥", sub: "2 slips, gully · 8 in the ring", spec: [["slip", -(Math.PI - 0.35), 6.5], ["slip", -(Math.PI - 0.5), 7.6],
@@ -2432,7 +2435,7 @@
         h = `<b>${esc(S.teams[S.inn.bat].name)}</b> is batting…`;
       }
     }
-    if (ph === "hit" && S.running) h = `<b>Click RUN or press <kbd>Space</kbd> to run</b><span class="keys">one run per press · up to 4</span>`;
+    if (ph === "hit" && S.running && batKind() === "human" && S.running.stage !== "tv") h = `<b>Click RUN or press <kbd>Space</kbd> to run</b><span class="keys">one run per press · up to 4</span>`;
     $("status").innerHTML = h; $("status").classList.toggle("hidden", !h);
     $("fhChip").classList.toggle("hidden", !(S.inn && (S.del ? S.del.freeHit : S.freeHitNext) && live));
   }
@@ -2459,7 +2462,7 @@
   }
   function resetMatchState() {
     S.token++; S.target = null; S.cur = 0; S.inn = null; S.innings = []; S.pendingBowl = null; S.netResult = null; S.milestone = null; boardMsg = null;
-    S.freeHitNext = false; S.appeal = null; S.review = null; S.delN = 0; S.netQ = []; S.pendingDrs = null; S.scenario = null;
+    S.freeHitNext = false; S.appeal = null; S.review = null; S.delN = 0; S.netQ = []; S.pendingDrs = null; S.scenario = null; S.maidens = 0;
     S.phase = "paused"; screen(null); hideMsg(); $("hud").classList.add("hidden");
   }
   function startOffline() { // quick match: a random opponent at one of the two teams' home grounds
@@ -2577,17 +2580,28 @@
   function showResult() {
     const [a, b] = S.innings;
     let title, winner = null, plain = "";
-    if (b.runs >= S.target) { const w = S.cfg.wkts - b.wkts; winner = b.bat; plain = `${S.teams[b.bat].name} won by ${w} wicket${w === 1 ? "" : "s"}`; }
+    if (b.runs >= S.target) { const w = S.cfg.wkts - b.wkts; winner = b.bat; plain = `${S.teams[b.bat].key} won by ${w} wicket${w === 1 ? "" : "s"}`; }
     else if (b.runs === S.target - 1) title = "🤝 Match tied!";
-    else { const r = S.target - 1 - b.runs; winner = a.bat; plain = `${S.teams[a.bat].name} won by ${r} run${r === 1 ? "" : "s"}`; }
+    else { const r = S.target - 1 - b.runs; winner = a.bat; plain = `${S.teams[a.bat].key} won by ${r} run${r === 1 ? "" : "s"}`; }
     if (winner === null && S.seasonMatch) { // a season match needs a winner: Super Over
-      winner = Math.random() < 0.5 ? 0 : 1; plain = `${S.teams[winner].name} won the Super Over`; title = `🤝 Tied! ${esc(plain)}`;
+      winner = Math.random() < 0.5 ? 0 : 1; plain = `${S.teams[winner].key} won the Super Over`; title = `🤝 Tied! ${esc(plain)}`;
     } else if (winner !== null) title = `🏆 ${esc(plain)}`;
     if (winner !== null && !S.scenario) recordMatch(S.teams[winner].key, S.teams[1 - winner].key); // feeds the win-probability model (not from scenarios)
     const meIdx = S.teams.findIndex((t) => t.kind === "human");
+    if (!S.tutorial) {
+      achUnlock("firstMatch");
+      if (S.scenario) { achUnlock("scenarioPlay"); if (winner !== null && winner === meIdx) achUnlock("scenarioWin"); }
+      else for (const inn of [a, b]) if (inn.bowl === meIdx && S.cfg.wkts >= 5 && inn.wkts >= S.cfg.wkts) achUnlock("allOut");
+    }
     if (winner !== null && winner === meIdx && !S.tutorial && !S.scenario) {
-      if (S.mode === "online") achUnlock("winOnline"); else { achUnlock("winCpu"); if (S.cfg.diff === "hard") achUnlock("winHard"); }
+      achCount("cWins", 1);
+      if (S.mode === "online") achUnlock("winOnline");
+      else { achUnlock("winCpu"); if (S.cfg.diff !== "easy") achUnlock("winMedium"); if (S.cfg.diff === "hard") achUnlock("winHard"); }
+      if (S.seasonMatch) achUnlock("seasonWin");
       if (b.bat === meIdx && b.balls === S.cfg.overs * 6) achUnlock("lastBall");
+      if (b.bowl === meIdx) { achUnlock("defendWin"); if (S.target - 1 - b.runs >= 50) achUnlock("thrash"); }
+      if (b.bat === meIdx && S.target >= 150) achUnlock("chase150");
+      if (b.bat === meIdx && b.wkts === 0) achUnlock("tenWkts");
     }
     const row = (inn) => {
       const top = inn.batters.slice().sort((x, y) => y.runs - x.runs)[0];
@@ -2744,7 +2758,9 @@
       const old = inn.balls > 60;
       const vary = kind === "spin" ? (hard ? mix[mix.length - 1] : pick(mix)) // (the last in the list is the mystery ball)
         : old && Math.random() < (hard ? 0.85 : 0.45) ? pick(["revOutswing", "revInswing"]) : pick(mix);
-      S.cpuPlan = { key, kind, vary, kinds: [kind, ...last].slice(0, 2) };
+      const field = cpuFieldPick(), was = S.cpuPlan && S.cpuPlan.field;
+      S.cpuPlan = { key, kind, vary, field, kinds: [kind, ...last].slice(0, 2) };
+      if (field !== (was || "balanced")) { const F = FIELD_SETS[field]; showToast(`${F.icon} ${S.teams[inn.bowl].key} set ${field === "attacking" ? "an" : "a"} ${F.label.toLowerCase()} field`); }
     }
     const kind = S.cpuPlan.kind;
     const r = Math.random();
@@ -2755,7 +2771,22 @@
     else if (r < 0.88) L = rand(7.5, 9.8);
     else L = rand(3, 4.3); // (a quick's full ones come out as a good length: see FAST_L)
     const aimX = hard ? clamp(-0.14 + gauss() * 0.15, -0.6, 0.4) : clamp(0.05 + gauss() * (diff === "easy" ? 0.45 : 0.35), -1.25, 1.25);
-    return resolveSpec({ kind, vary: S.cpuPlan.vary, aimX, L, top: hard ? 0.65 : 0 }, diff === "easy" ? 0.9 : 1);
+    const spec = resolveSpec({ kind, vary: S.cpuPlan.vary, aimX, L, top: hard ? 0.65 : 0 }, diff === "easy" ? 0.9 : 1);
+    spec.field = S.cpuPlan.field || "balanced";
+    return spec;
+  }
+  // The computer's field for the over, picked at random but weighted by the game situation: attacking with the new ball
+  // or when the batters are nearly out of wickets (or need very little), defensive at the death or when they need a lot.
+  function cpuFieldPick() {
+    const inn = S.inn, total = S.cfg.overs * 6, left = total - inn.balls, wktsLeft = S.cfg.wkts - inn.wkts;
+    const w = { attacking: 0.25, balanced: 0.5, defensive: 0.25 };
+    if (inn.balls < Math.max(6, Math.min(36, total * 0.3))) w.attacking += 0.25; // the powerplay / new ball
+    if (left <= Math.max(6, total * 0.2)) { w.defensive += 0.35; w.attacking -= 0.1; } // the death overs
+    if (S.target) { const rrr = ((S.target - inn.runs) / Math.max(1, left)) * 6; if (rrr > 10) w.defensive += 0.3; else if (rrr < 6) w.attacking += 0.3; }
+    if (wktsLeft <= 2) w.attacking += 0.35;
+    if (S.cfg.wkts < 3) { w.attacking = Math.max(w.attacking, 0.3); } // (short games: still mix it up)
+    const sum = w.attacking + w.balanced + w.defensive;
+    return sixOf(Object.entries(w).map(([k, v]) => [k, Math.max(0, v) / sum]));
   }
   function startDelivery(spec) {
     if (S.overDone) { S.thisOver = []; S.overDone = false; }
@@ -3428,7 +3459,7 @@
     // hit it isn't, so the catcher throws it in like any other ball and the runs count)
     // Online, a player batting calls their runs the same way: their computer is in charge (see runningStep) and the
     // bowler's computer follows what it's told: each run, the throw and the result.
-    if ((batKind() === "human" || batKind() === "remote") && !o.appeal && o.runs !== 4 && o.runs !== 6) {
+    if ((batKind() === "human" || batKind() === "remote" || batKind() === "cpu") && !o.appeal && o.runs !== 4 && o.runs !== 6) { // (the computer's batters run the same way: see cpuRunThink)
       if (!o.stopped && !o.dropped && !o.out) {
         const toKeeper = endP.distanceTo(keeper.userData.home), toBowler = endP.distanceTo(V(-0.35, 0, -18.5));
         if (Math.min(toKeeper, toBowler) < 9) {
@@ -3455,7 +3486,7 @@
   // Online, the batting player's computer is in charge of the running ("leads"); the bowler's computer follows.
   const runLead = () => !(S.mode === "online" && batKind() === "remote");
   function takeRun() {
-    const R = S.running; if (!R || R.resolved || S.phase !== "hit" || !runLead()) return;
+    const R = S.running; if (!R || R.resolved || S.phase !== "hit" || !runLead() || batKind() !== "human") return;
     const i = R.legs.length - 1;
     if (R.legs.length >= 4 || (i >= 0 && NOW - R.legs[i] < RUN_T)) return;
     R.legs.push(NOW); sfx.bounce();
@@ -3485,7 +3516,9 @@
   // crease at that end. Otherwise the ball is dead once it's back at the stumps.
   const ENDS = [{ z: 0, stumps: () => stumps, glove: V(0.25, 0.85, 0.55) }, { z: BOWL_STUMPS, stumps: () => bowlStumps, glove: V(-0.25, 0.85, BOWL_STUMPS - 0.55) }];
   function runningStep(H) {
-    const R = S.running, t = NOW - H.start, i = R.legs.length - 1;
+    const R = S.running; if (R.stage === "tv") return tvStep(H);
+    if (batKind() === "cpu" && runLead()) cpuRunThink(R, H);
+    const t = NOW - H.start, i = R.legs.length - 1;
     const moving = i >= 0 && NOW - R.legs[i] < RUN_T;
     // the batters: up and down the pitch, one run per press
     if (i >= 0) {
@@ -3494,6 +3527,7 @@
       batsman.rotation.set(0, i % 2 === 0 ? 0 : Math.PI, 0); nonStriker.rotation.set(0, i % 2 === 0 ? Math.PI : 0, 0);
       if (moving) { animRun(batsman, NOW * 13, 1); animRun(nonStriker, NOW * 13 + 1, 1); } else { stand(batsman); stand(nonStriker); }
       carryBat();
+      runnerDive(R, i, moving);
     }
     const stopped = t >= (H.n - 1) * H.pdt; // the ball has come to rest (or been stopped)
     if (R.stage === "loose" && R.caughtAt) { // a catch on the way: the batters run until it's taken
@@ -3551,8 +3585,9 @@
     if (R.stage === "gathered") { // keeper / bowler takes it; whips the bails off if there's a run out on
       ball.position.copy(ENDS[R.end].glove);
       if (NOW - R.at >= 0.3 && decide()) {
-        const out = runLead() || !R.net.final ? shortAt(R.end, i, moving) !== null : R.net.final.out === "run out";
-        if (out) breakStumps(R.end, false); else settle(i, moving);
+        const nf = !runLead() && R.net.final, mm = nf ? null : runMargin(R.end, i);
+        const appeal = nf ? nf.out === "run out" || !!nf.tv : !!mm && mm.m > -TV_CLOSE; // (out, or close enough to go upstairs)
+        if (appeal) breakStumps(R.end, false); else settle(i, moving);
       }
     }
     if (R.stage === "done" && !S.loose) { // the throw's done: the ball drops and rolls on in the direction it was going
@@ -3560,7 +3595,7 @@
       looseBall(dir.multiplyScalar(R.direct ? 2.2 : 0.8).setY(0.4));
     }
     const canRun = !R.resolved && R.legs.length < 4 && !moving && R.stage !== "gathered";
-    $("runBtn").classList.toggle("hidden", !canRun || !runLead()); // (online, only the batting player calls the runs)
+    $("runBtn").classList.toggle("hidden", !canRun || !runLead() || batKind() !== "human"); // (online, only the batting player calls the runs; the computer calls its own)
     $("runCount").textContent = R.legs.length ? `${R.legs.length} run${R.legs.length === 1 ? "" : "s"} · max 4` : "max 4";
     if (R.resolved && !R.sent && S.mode === "online" && runLead()) { R.sent = true; send({ t: "runend", key: R.key, final: R.final }); }
     if (R.resolved && NOW >= R.endAt) {
@@ -3575,19 +3610,125 @@
     // throw to the nearer end
     R.end = Math.abs(f.position.z - 0) <= Math.abs(f.position.z - BOWL_STUMPS) ? 0 : 1;
   }
-  // If a batter is on their way to this end and hasn't made their ground, how far short (in seconds of running)?
-  function shortAt(end, i, moving) {
-    if (!moving) return null;
-    const left = RUN_T - (NOW - S.running.legs[i]);
+  // How the batter running to this end stands as the bails come off: m = seconds of running still to do (more than 0 =
+  // short of the crease: out; less than 0 = made it that long ago). The dive at the end makes up the last few cm.
+  // Within TV_CLOSE either way it's too close for the umpire: it goes to the third umpire (see startTV).
+  const TV_CLOSE = 0.08, DIVE_WIN = 0.32;
+  function runMargin(end, i) {
+    if (i < 0) return null;
     const strikerTo = i % 2 === 0 ? 1 : 0; // the striker runs to the bowler's end on the 1st and 3rd runs
-    return left > 0.04 ? { left, outNon: strikerTo !== end } : null; // (a dive at the end makes up the last few cm)
+    return { m: S.running.legs[i] + RUN_T - 0.04 - NOW, outNon: strikerTo !== end };
+  }
+  // The computer's batters call their own runs: each time they could set off, they judge how long the ball will take to
+  // get back to the stumps (the fielder's run to it, the pick-up and the throw) against the time a run takes. Their
+  // judgement isn't perfect (worst on Easy), and they take more risks when they need runs quickly, so now and then
+  // they're run out.
+  function cpuRunThink(R, H) {
+    if (R.resolved || R.cpuDone || R.caughtAt) return;
+    const i = R.legs.length - 1;
+    if (i >= 0 && NOW - R.legs[i] < RUN_T) return; // (still running this one)
+    if (R.legs.length >= 4 || R.stage === "throw" || R.stage === "gathered" || R.stage === "done") { R.cpuDone = true; return; }
+    const readyAt = i < 0 ? H.start + (R.cpuReact ??= rand(0.25, 0.55)) : R.legs[i] + RUN_T + 0.06;
+    if (NOW < readyAt) return;
+    const THROW = 30, nearZ = (p) => (Math.abs(p.z) <= Math.abs(p.z - BOWL_STUMPS) ? 0 : BOWL_STUMPS), throwT = (p) => Math.hypot(p.x, p.z - nearZ(p)) / THROW + 0.25;
+    let tb;
+    if (R.stage === "pickup") tb = Math.max(0, 0.35 - (NOW - R.at)) + throwT(R.f.position);
+    else if (R.diveAt) tb = Math.max(0, R.diveAt + DIVE_REST + DIVE_UP - NOW) + 0.35 + throwT(H.P1);
+    else { // loose: the fielder still has to get to it
+      const rest = H.P1, restT = Math.max(0, H.start + (H.n - 1) * H.pdt - NOW), C = S.chaser;
+      const f = C ? C.f : fielders[nearestFielderIdx(rest)], tgt = C ? C.target : rest;
+      const run = Math.max(0, C ? C.start - NOW : 0) + f.position.distanceTo(V(tgt.x, 0, tgt.z)) / ((C && C.speed) || 6.5);
+      tb = Math.max(restT, run) + 0.35 + throwT(rest);
+    }
+    const diff = S.cfg.diff, inn = S.inn, left = S.cfg.overs * 6 - inn.balls;
+    let caution = { easy: 0, medium: 0.08, hard: 0.16 }[diff] ?? 0.08;
+    if (S.target && ((S.target - inn.runs) / Math.max(1, left)) * 6 > 9) caution -= 0.1; // need them quickly: risk it
+    if (left <= 6) caution -= 0.12; // the last over: run everything
+    // Now and then a batter gets greedy (or there's a mix-up) and goes for one that isn't there: that's what gives
+    // the fielding side a chance of a run out. Less often on hard, more often when they're chasing hard.
+    let greedP = { easy: 0.2, medium: 0.13, hard: 0.07 }[diff] ?? 0.13;
+    if (caution < 0) greedP += 0.08;
+    const greed = Math.random() < greedP ? rand(0.35, 0.8) : 0;
+    const judged = tb + greed + gauss() * ({ easy: 0.3, medium: 0.22, hard: 0.13 }[diff] ?? 0.22);
+    if (judged > RUN_T + 0.04 + caution && (R.legs.length < 3 || judged > 2 * RUN_T)) { R.legs.push(NOW); sfx.bounce(); }
+    else R.cpuDone = true;
+  }
+  // A batter who's going to be close dives for the crease: the last few strides become a full-length dive with the bat
+  // stretched out, and they stay down a moment before getting up.
+  function runnerDive(R, i, moving) {
+    const legEnd = R.legs[i] + RUN_T, threat = R.stage === "pickup" || R.stage === "throw" || R.stage === "gathered";
+    if (moving && (!R.dive || R.dive.leg !== i) && threat && legEnd - NOW < DIVE_WIN) {
+      const strikerTo = i % 2 === 0 ? 1 : 0; // (R.end: the end the ball's being thrown to)
+      R.dive = { p: R.end === strikerTo ? batsman : nonStriker, t0: legEnd - DIVE_WIN, leg: i };
+    }
+    const D = R.dive; if (!D || D.leg !== i) return;
+    const e = clamp((NOW - D.t0) / DIVE_WIN, 0, 1), up = clamp((NOW - (legEnd + 0.7)) / 0.45, 0, 1), k = smooth(e) * (1 - smooth(up));
+    const p = D.p, fwd = p.rotation.y === 0 ? -1 : 1; // (facing -z or +z)
+    p.rotation.order = "YXZ"; p.rotation.x = -1.2 * k;
+    p.position.y = up > 0 ? 0 : 0.22 * Math.sin(Math.PI * e) * (e < 1 ? 1 : 0);
+    p.position.z += fwd * 0.55 * k; // (the slide carries them on a little)
+    if (k > 0.05) stand(p);
+  }
+  // ---------------- the third umpire: a close run out is checked on the replay (it doesn't use up a review)
+  function startTV(R, tv, direct) {
+    R.stage = "tv"; R.tv = Object.assign({ t0: NOW, shown: 0 }, tv); R.resolved = true; R.endAt = NOW + 6.8;
+    $("runBtn").classList.add("hidden"); ball.visible = false;
+    showFlash("HOWZAT?", "#fbbf24", `${direct ? "Direct hit! " : ""}It's close: referred to the third umpire`); crowdCheer = Math.max(crowdCheer, 0.6);
+  }
+  function tvStep(H) {
+    const R = S.running, T = R.tv, t = NOW - T.t0, inn = S.inn;
+    if (R.resolved && !R.sent && S.mode === "online" && runLead()) { R.sent = true; send({ t: "runend", key: R.key, final: R.final }); }
+    const out = R.final.out === "run out", who = inn.batters[T.outNon ? inn.non : inn.striker];
+    if (t > 0.9 && !T.shown) { // the replay: frozen as the bails come off, side-on to the crease
+      T.shown = 1;
+      $("rvTitle").textContent = "Third umpire · Run out"; $("rvPips").innerHTML = "";
+      $("rvSub").textContent = "Was the bat grounded behind the line?";
+      $("rvRows").innerHTML = pill("Bat", "checking…", "wait") + pill("Bails", "checking…", "wait");
+      $("rvWave").classList.add("hidden");
+      for (const id of ["review", "rvShade"]) $(id).classList.remove("hidden");
+      restartAnim($("rvIntro"), "show");
+      // whoever was running to that end, stretched out in the dive with the bat just short of / over the line
+      const i = R.legs.length - 1, strikerTo = i % 2 === 0 ? 1 : 0, p = T.end === strikerTo ? batsman : nonStriker;
+      const dirZ = T.end === 0 ? 1 : -1, creaseZ = T.end === 0 ? -1.22 : BOWL_STUMPS + 1.22;
+      p.rotation.order = "YXZ"; p.rotation.set(-1.2, T.end === 0 ? Math.PI : 0, 0); p.position.set(p === batsman ? 0.6 : -0.6, 0, creaseZ - dirZ * 1.2); stand(p);
+      if (p === batsman) carryBat();
+      p.updateMatrixWorld(true);
+      const toe = (p === batsman ? batBlade : nsBat).localToWorld(V(0, -0.74, 0));
+      p.position.z += creaseZ - dirZ * T.m * 2.4 - toe.z; // the bat's toe that far short of (or over) the line
+      T.x = p.position.x; T.creaseZ = creaseZ; T.p = p;
+      const line = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.05), new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.9 }));
+      line.rotation.x = -Math.PI / 2; line.position.set(0, 0.031, creaseZ); scene.add(line); REVIEW.objs.push(line);
+    }
+    if (T.p) { T.p.rotation.order = "YXZ"; T.p.rotation.x = -1.2; } // (held in the frozen frame)
+    if (T.shown) ball.visible = false;
+    const cm = Math.max(1, Math.round(Math.abs(T.m) * 240));
+    if (t > 2.6 && T.shown === 1) { T.shown = 2; $("rvRows").innerHTML = pill("Bat", out ? `${cm} cm short` : `in by ${cm} cm`, out ? "no" : "ok") + pill("Bails", "checking…", "wait"); }
+    if (t > 3.1 && T.shown === 2) { T.shown = 3; $("rvRows").innerHTML = pill("Bat", out ? `${cm} cm short` : `in by ${cm} cm`, out ? "no" : "ok") + pill("Bails", "off", "info"); }
+    if (t > 3.7 && T.shown === 3) {
+      T.shown = 4;
+      const v = $("rvVerdict"); v.className = out ? "out" : "notout";
+      v.innerHTML = `${out ? "OUT" : "NOT OUT"}<small>${out ? `Run out · ${esc(who.name)} short by ${cm} cm` : `${esc(who.name)} made it by ${cm} cm`}</small>`;
+      restartAnim(v, "show");
+      if (out) { sfx.wicket(); crowdCheer = 0.9; S.celebrate = { t0: NOW }; boardEvent("RUN OUT!", `${who.name} run out`, "#ef4444"); }
+      else { crowdCheer = 0.5; if (batKind() === "human") achUnlock("tvSafe"); }
+    }
+    if (NOW >= R.endAt) {
+      if (T.p) { T.p.rotation.x = 0; T.p.position.y = 0; }
+      clearReview(); S.running = null; finishBall(R.final);
+    }
   }
   function breakStumps(end, direct) {
     const R = S.running, i = R.legs.length - 1, moving = i >= 0 && NOW - R.legs[i] < RUN_T, set = ENDS[end].stumps();
     S.stumpFx = { t0: NOW, set, vel: set.bails.map(() => V(rand(-1.5, 1.5), rand(2.5, 4), rand(-2, 2))), tilt: set.parts.map(() => (direct ? rand(0.3, 0.9) : 0)) };
     stumpsSound();
     const nf = runLead() ? null : R.net.final; // (following online: the result the batting player's computer reached)
-    const short = nf ? (nf.out === "run out" ? { outNon: !!nf.outNon } : null) : shortAt(end, i, moving);
+    const mm = nf ? null : runMargin(end, i);
+    if (nf ? nf.tv : mm && Math.abs(mm.m) < TV_CLOSE) { // too close to call: the third umpire decides (online, both screens show it)
+      const tv = nf ? nf.tv : { m: mm.m, end, outNon: mm.outNon };
+      R.final = nf || (mm.m > 0 ? { out: "run out", runs: i, outNon: mm.outNon, tv } : { runs: R.legs.length, tv });
+      return startTV(R, tv, direct);
+    }
+    const short = nf ? (nf.out === "run out" ? { outNon: !!nf.outNon } : null) : mm && mm.m > 0 ? mm : null;
     if (short) {
       const inn = S.inn, who = inn.batters[short.outNon ? inn.non : inn.striker];
       R.final = nf || { out: "run out", runs: i, outNon: short.outNon };
@@ -3715,7 +3856,7 @@
         const overRuns = S.thisOver.reduce((s, b) => s + (typeof b === "number" ? b : b === "Wd" ? 1 : String(b).startsWith("Nb") ? 1 + (+String(b).split("+")[1] || 0) : 0), 0);
         const wx = weatherTick(inn.balls / 6);
         showToast(`End of over ${inn.balls / 6} · ${overRuns} run${overRuns === 1 ? "" : "s"}${wx ? " · " + wx : ""}`);
-        if (overRuns === 0 && bowlKind() === "human") achUnlock("maiden");
+        if (overRuns === 0 && bowlKind() === "human") { achUnlock("maiden"); if ((S.maidens = (S.maidens || 0) + 1) >= 3) achUnlock("maidens3"); }
       }
       nextBall();
     };
@@ -4774,7 +4915,11 @@
   const SHOT_HOLD = 1.0; // seconds over which the camera eases from showing the stroke to following the ball
   function updateCamera(dt) {
     let pos, look, speed = 4, lookSpeed = 6;
-    if (S.phase === "hit" && S.hit) {
+    const TV = S.running && S.running.stage === "tv" && S.running.tv.p ? S.running.tv : null;
+    if (TV) { // the third umpire's replay: low and side-on, looking along the popping crease
+      // (from the runner's side, so the stumps aren't in the way)
+      pos = V(TV.x + (TV.x >= 0 ? 8 : -8), 1.1, TV.creaseZ); look = V(TV.x, 0.25, TV.creaseZ); speed = 60; lookSpeed = 60;
+    } else if (S.phase === "hit" && S.hit) {
       // The camera turns to follow the ball straight away, but it moves off gently (so the batter's stroke stays in
       // view as it pulls away) and picks up pace over the first second.
       const b = ball.position, H = S.hit, k = smooth(clamp((NOW - S.hit.start) / SHOT_HOLD, 0, 1));
@@ -4901,7 +5046,7 @@
     if (API.token && bridge()) {
       formMsg("auMsg", "Signing you in…", true);
       try { const r = await call("me"); S.me = r.profile; formMsg("auMsg", ""); afterAuth(); }
-      catch (e) { if (e.status === 401) { API.token = null; store.set("cl3d_token", null); formMsg("auMsg", ""); } else formMsg("auMsg", e.message); }
+      catch (e) { if (e.status === 401) { API.token = null; store.set("cl3d_token", null); store.set("cl3d_uid", null); formMsg("auMsg", ""); } else formMsg("auMsg", e.message); }
     }
   }
   let authTab = "in";
@@ -5052,6 +5197,8 @@
     const before = S.me ? rankOf(S.me.wins).i : 0; S.me = p;
     const now = rankOf(p.wins);
     if (now.i > before) showToast(`${now.icon} Ranked up! You're now ${now.name}`);
+    if (p.wins >= 5) achUnlock("online5");
+    if (p.wins >= 25) achUnlock("online25");
   }
   function recordResult(winner) {
     if (!S.me || winner === null) return;
@@ -5220,7 +5367,7 @@
     formMsg("snMsg", "Loading your season…", true);
     try { SEASON = (await call("season_load")).season; }
     catch (e) {
-      if (e.status === 401) { API.token = null; store.set("cl3d_token", null); S.me = null; return goOnline("season"); }
+      if (e.status === 401) { API.token = null; store.set("cl3d_token", null); store.set("cl3d_uid", null); S.me = null; return goOnline("season"); }
       return formMsg("snMsg", e.message);
     }
     formMsg("snMsg", "");
@@ -5300,30 +5447,102 @@
   // ================================================================ achievements + account
   // Unlocked achievements are kept on this computer ({id: when}); for a signed-in player they're also merged into
   // their account, so they follow them to any computer.
+  // In order, easiest first. [id, icon, name, how, counter?, target?]: the ones with a counter fill up over many matches.
   const ACH = [
-    ["four", "🏏", "Boundary!", "Hit a four"], ["six", "💥", "Maximum!", "Hit a six"], ["sixes3", "🎆", "Six machine", "Hit three sixes in one over"],
-    ["perfect", "🎯", "Sweet spot", "Time a shot perfectly"], ["fifty", "⭐", "Half-century", "Score 50 with one batter"], ["hundred", "💯", "Century", "Score 100 with one batter"],
-    ["wicket", "🎳", "Breakthrough", "Take a wicket"], ["hattrick", "🎩", "Hat-trick", "Three wickets in three balls by one bowler"], ["maiden", "🧱", "Maiden over", "Bowl an over without conceding a run"],
-    ["runout", "⚡", "Direct action", "Run out a batter while you're fielding"], ["review", "📺", "Third umpire", "Win a DRS review"],
-    ["winCpu", "🏆", "First win", "Beat the CPU"], ["winHard", "🦁", "Giant killer", "Beat the CPU on Hard"], ["lastBall", "🔥", "Last-ball hero", "Win a chase off the final ball"],
-    ["winOnline", "🌐", "Online winner", "Win an online match"], ["champion", "👑", "IPL champions", "Win an IPL season"], ["tutorial", "🎓", "Graduate", "Finish the tutorial"],
+    ["tutorial", "🎓", "Graduate", "Finish the tutorial"],
+    ["firstMatch", "🧢", "Debut", "Finish a match"],
+    ["firstRun", "👟", "Off the mark", "Score a run"],
+    ["four", "🏏", "Boundary!", "Hit a four"],
+    ["wicket", "🎳", "Breakthrough", "Take a wicket"],
+    ["perfect", "🎯", "Sweet spot", "Time a shot perfectly"],
+    ["defended", "🛡️", "Solid defence", "Block a ball with a defensive shot"],
+    ["six", "💥", "Maximum!", "Hit a six"],
+    ["bowled", "🪵", "Timber!", "Bowl a batter"],
+    ["caughtOff", "🧤", "Safe hands", "Have a batter caught off your bowling"],
+    ["two", "🏃", "Push for two", "Run two off one ball"],
+    ["winCpu", "🏆", "First win", "Beat the CPU"],
+    ["scenarioPlay", "🎲", "Under pressure", "Finish a match scenario"],
+    ["lbw", "🦵", "Plumb!", "Get a batter out LBW"],
+    ["maiden", "🧱", "Maiden over", "Bowl an over without conceding a run"],
+    ["runs25", "📈", "Getting going", "Score 25 with one batter"],
+    ["three", "💨", "All run three", "Run three off one ball"],
+    ["fours10", "🔟", "Boundary hunter", "Hit 10 fours", "cFours", 10],
+    ["wkts10", "🎯", "Wicket taker", "Take 10 wickets", "cWkts", 10],
+    ["review", "📺", "Upstairs", "Win a DRS review"],
+    ["tvSafe", "😮‍💨", "Close call", "Survive a third-umpire run-out review"],
+    ["runout", "⚡", "Direct action", "Run out a batter while you're fielding"],
+    ["scenarioWin", "🧊", "Ice cool", "Win a match scenario"],
+    ["fifty", "⭐", "Half-century", "Score 50 with one batter"],
+    ["wins5", "🔥", "On a roll", "Win 5 matches", "cWins", 5],
+    ["sixes10", "🚀", "Big hitter", "Hit 10 sixes", "cSixes", 10],
+    ["double", "✌️", "Double strike", "Take two wickets in one over"],
+    ["winMedium", "🥈", "Contender", "Beat the CPU on Medium"],
+    ["seasonWin", "📅", "Season opener", "Win an IPL season match"],
+    ["winOnline", "🌐", "Online winner", "Win an online match"],
+    ["defendWin", "🧱", "Hold your nerve", "Win a match bowling second"],
+    ["chase150", "🏃‍♂️", "Chase master", "Chase down 150 or more"],
+    ["sixes3", "🎆", "Six machine", "Hit three sixes in one over"],
+    ["runs500", "📊", "Run machine", "Score 500 runs", "cRuns", 500],
+    ["wins10", "🏅", "Winner", "Win 10 matches", "cWins", 10],
+    ["maidens3", "🔒", "Choke hold", "Bowl three maidens in one match"],
+    ["allOut", "🧹", "All out!", "Bowl a side out (5 or more wickets)"],
+    ["fours50", "👑", "Boundary king", "Hit 50 fours", "cFours", 50],
+    ["wkts50", "🌪️", "Strike bowler", "Take 50 wickets", "cWkts", 50],
+    ["fiveFor", "🖐️", "Five-for", "Take five wickets with one bowler in an innings"],
+    ["winHard", "🦁", "Giant killer", "Beat the CPU on Hard"],
+    ["lastBall", "🔥", "Last-ball hero", "Win a chase off the final ball"],
+    ["thrash", "💪", "Thrashing", "Win by 50 runs or more"],
+    ["hundred", "💯", "Century", "Score 100 with one batter"],
+    ["sixes50", "🌋", "Six hitter", "Hit 50 sixes", "cSixes", 50],
+    ["hattrick", "🎩", "Hat-trick", "Three wickets in three balls by one bowler"],
+    ["tenWkts", "🛡️", "Perfect chase", "Win a chase without losing a wicket"],
+    ["wins25", "🎖️", "Veteran", "Win 25 matches", "cWins", 25],
+    ["online5", "📡", "Online contender", "Win 5 online matches"],
+    ["runs2000", "🏛️", "Legend", "Score 2,000 runs", "cRuns", 2000],
+    ["wkts150", "🧙", "Bowling legend", "Take 150 wickets", "cWkts", 150],
+    ["champion", "👑", "IPL champions", "Win an IPL season"],
+    ["hundredHard", "🎻", "Masterclass", "Score a century against the CPU on Hard"],
+    ["wins50", "💎", "Elite", "Win 50 matches", "cWins", 50],
+    ["online25", "🛰️", "Online pro", "Win 25 online matches"],
+    ["twoHundred", "🌟", "Double century", "Score 200 with one batter"],
+    ["sixSixes", "🎇", "Six sixes", "Hit six sixes in one over"],
   ];
-  const ACH_KEY = "cl3d_achievements";
-  const achGet = () => { try { return JSON.parse(store.get(ACH_KEY) || "{}") || {}; } catch (e) { return {}; } };
+  // Kept on this computer separately for each account (and for playing as a guest), so switching accounts never mixes
+  // them up. Signed in, they're also kept on the account, so they follow the player to any computer.
+  const achKey = () => {
+    if (S.me) { store.set("cl3d_uid", String(S.me.id)); return `cl3d_ach_u${S.me.id}`; }
+    const uid = API.token && store.get("cl3d_uid"); // (signed in, but the profile hasn't loaded yet)
+    return uid ? `cl3d_ach_u${uid}` : "cl3d_achievements";
+  };
+  const achGet = () => { try { return JSON.parse(store.get(achKey()) || "{}") || {}; } catch (e) { return {}; } };
+  const achPut = (a) => store.set(achKey(), JSON.stringify(a));
   function achUnlock(id) {
+    if (S.tutorial && id !== "tutorial") return; // (the practice match doesn't count)
     const a = achGet(); if (a[id]) return;
     const def = ACH.find((x) => x[0] === id); if (!def) return;
-    a[id] = Date.now(); store.set(ACH_KEY, JSON.stringify(a));
+    a[id] = Date.now(); achPut(a);
     showToast(`🏅 Achievement unlocked: ${def[2]}`); sfx.bounce();
     achSync();
   }
-  let achSyncing = null;
-  function achSync() { // merge this computer's achievements with the account's (both ways)
-    if (!S.me || achSyncing) return achSyncing;
+  // a running total (fours, sixes, runs, wickets, wins): unlocks every achievement on that counter it has reached
+  function achCount(counter, add) {
+    if (S.tutorial || !add) return;
+    const a = achGet(); a[counter] = (a[counter] || 0) + add; achPut(a);
+    for (const d of ACH) if (d[4] === counter && a[counter] >= d[5]) achUnlock(d[0]);
+  }
+  let achSyncing = null, achAgain = false;
+  function achSync() { // merge this computer's achievements with the account's (both ways; totals take the higher)
+    if (!S.me) return null;
+    if (achSyncing) { achAgain = true; return achSyncing; }
+    const key = achKey();
     achSyncing = call("ach_sync", { ach: achGet() }).then((r) => {
-      const a = Object.assign({}, r.ach || {}, achGet()); store.set(ACH_KEY, JSON.stringify(a));
+      if (key !== achKey()) return; // (switched account meanwhile)
+      const a = Object.assign({}, r.ach || {}), mine = achGet();
+      for (const [k, v] of Object.entries(mine)) a[k] = /^c[A-Z]/.test(k) ? Math.max(a[k] || 0, v) : a[k] || v;
+      achPut(a);
+      for (const d of ACH) if (d[4] && (a[d[4]] || 0) >= d[5] && !a[d[0]]) achUnlock(d[0]);
       if (!$("scrAccount").classList.contains("hidden")) renderAccount();
-    }).catch(() => {}).finally(() => { achSyncing = null; });
+    }).catch(() => {}).finally(() => { achSyncing = null; if (achAgain) { achAgain = false; achSync(); } });
     return achSyncing;
   }
   async function openAccount() {
@@ -5348,10 +5567,11 @@
     }
     $("acCount").textContent = `${got} of ${ACH.length}`;
     $("acBar").style.width = `${Math.round((100 * got) / ACH.length)}%`;
-    $("acList").innerHTML = ACH.map(([id, icon, name, desc]) => {
-      const when = a[id];
+    $("acList").innerHTML = ACH.map(([id, icon, name, desc, counter, target]) => {
+      const when = a[id], have = counter ? Math.min(target, a[counter] || 0) : 0;
       return `<div class="ach ${when ? "on" : "off"}"><div class="ai">${when ? icon : "🔒"}</div><b>${name}</b><small>${desc}</small>` +
-        (when ? `<small class="when">${new Date(when).toLocaleDateString()}</small>` : "") + `</div>`;
+        (when ? `<small class="when">${new Date(when).toLocaleDateString()}</small>`
+          : counter ? `<small class="prog"><i style="width:${Math.round((100 * have) / target)}%"></i></small><small class="pn">${have.toLocaleString()} / ${target.toLocaleString()}</small>` : "") + `</div>`;
     }).join("");
   }
 
@@ -5380,16 +5600,26 @@
       (inn.wheel || (inn.wheel = [])).push({ a: +S.hit.o.a.toFixed(3), d: +d.toFixed(2), runs: r.out ? 0 : runs });
     }
     if (batKind() === "human" && !r.out && !r.wide) {
-      if (runs === 4) achUnlock("four");
-      if (runs === 6) { achUnlock("six"); if (S.thisOver.filter((x) => x === 6 || x === "Nb+6").length >= 2) achUnlock("sixes3"); }
-      if (st.runs < 50 && st.runs + runs >= 50) achUnlock("fifty");
-      if (st.runs < 100 && st.runs + runs >= 100) achUnlock("hundred");
+      const sixesBefore = S.thisOver.filter((x) => x === 6 || x === "Nb+6").length;
+      if (runs > 0) { achUnlock("firstRun"); achCount("cRuns", runs); }
+      if (runs === 2) achUnlock("two");
+      if (runs === 3) achUnlock("three");
+      if (runs === 4) { achUnlock("four"); achCount("cFours", 1); }
+      if (runs === 6) { achUnlock("six"); achCount("cSixes", 1); if (sixesBefore >= 2) achUnlock("sixes3"); if (sixesBefore >= 5) achUnlock("sixSixes"); }
+      if (S.hit && S.hit.o && S.hit.o.defend) achUnlock("defended");
+      for (const [n, id] of [[25, "runs25"], [50, "fifty"], [100, "hundred"], [200, "twoHundred"]]) if (st.runs < n && st.runs + runs >= n) achUnlock(id);
+      if (st.runs < 100 && st.runs + runs >= 100 && S.mode === "cpu" && S.cfg.diff === "hard") achUnlock("hundredHard");
     }
     if (bowlKind() === "human") {
       const bi = bowlerIdx(inn), hb = S.hatBy || (S.hatBy = {});
       if (r.out === "run out") achUnlock("runout");
-      else if (r.out) { achUnlock("wicket"); hb[bi] = (hb[bi] || 0) + 1; if (hb[bi] >= 3) achUnlock("hattrick"); }
-      else if (!r.wide && !nb) hb[bi] = 0;
+      else if (r.out) {
+        achUnlock("wicket"); achCount("cWkts", 1);
+        if (r.out === "bowled") achUnlock("bowled"); else if (r.out === "caught") achUnlock("caughtOff"); else if (r.out === "lbw") achUnlock("lbw");
+        if (S.thisOver.includes("W")) achUnlock("double");
+        if (((inn.bowling[bi] || {}).wkts || 0) + 1 >= 5) achUnlock("fiveFor");
+        hb[bi] = (hb[bi] || 0) + 1; if (hb[bi] >= 3) achUnlock("hattrick");
+      } else if (!r.wide && !nb) hb[bi] = 0;
     }
   }
   // A wagon wheel: every scoring shot drawn from the batter, the bowler at the top and the leg side on the right
@@ -5628,7 +5858,7 @@
   $("auPass").addEventListener("keydown", (e) => { if (e.key === "Enter") submitAuth(); });
   $("signOut").onclick = () => {
     call("logout").catch(() => {});
-    API.token = null; store.set("cl3d_token", null); S.me = null; SEASON = null; renderHome(); screen("scrHome");
+    API.token = null; store.set("cl3d_token", null); store.set("cl3d_uid", null); S.me = null; SEASON = null; renderHome(); screen("scrHome");
   };
   $("drsBtn").onclick = () => { ac(); startReview(); };
   $("runBtn").onclick = (e) => { e.currentTarget.blur(); takeRun(); };

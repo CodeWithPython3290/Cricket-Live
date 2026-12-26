@@ -444,6 +444,7 @@ def op_season_reset(conn, d, rid):
 # never taken away) and the merged set comes back.
 # --------------------------------------------------------------------------- #
 ACH_ID_RE = re.compile(r"^[A-Za-z0-9]{1,24}$")
+COUNTER_RE = re.compile(r"^c[A-Z]")  # e.g. cFours: a count, not an unlock time
 
 
 def op_ach_sync(conn, d, rid):
@@ -458,7 +459,13 @@ def op_ach_sync(conn, d, rid):
         have = {}
     changed = False
     for k, v in incoming.items():
-        if isinstance(k, str) and ACH_ID_RE.match(k) and isinstance(v, (int, float)) and not isinstance(v, bool) and k not in have:
+        if not (isinstance(k, str) and ACH_ID_RE.match(k) and isinstance(v, (int, float)) and not isinstance(v, bool)):
+            continue
+        if COUNTER_RE.match(k):  # a running total (fours, sixes, runs, wickets, wins): keep the higher of the two
+            if int(v) > int(have.get(k) or 0):
+                have[k] = int(v)
+                changed = True
+        elif k not in have:
             have[k] = int(v)
             changed = True
     if len(have) > 200:
