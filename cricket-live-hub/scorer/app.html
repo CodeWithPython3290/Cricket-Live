@@ -422,6 +422,48 @@
   .dauto { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: rgba(109,40,217,.18); border: 1px solid rgba(167,139,250,.35); font-size: 13.5px; margin-bottom: 4px; }
   .dauto b { color: #fde68a; } .dauto .grow { flex: 1; }
   .dlink { font-size: 12.5px; font-weight: 800; color: #c4b5fd; padding: 6px 0; }
+  /* DRS with a replay: the video takes most of the screen, a slim strip of controls under it, the decision at the bottom */
+  .drs.vid { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; background: #000; }
+  .drs.vid .drs-top { position: absolute; left: 0; right: 0; top: 0; background: linear-gradient(rgba(5,11,31,.9), rgba(5,11,31,0)); box-shadow: none;
+    text-transform: none; letter-spacing: 0; font-size: 13.5px; font-weight: 700; padding-bottom: 22px; pointer-events: none; }
+  .drs.vid .drs-top > * { pointer-events: auto; }
+  .dtop-t { display: flex; align-items: center; gap: 7px; min-width: 0; white-space: nowrap; overflow: hidden; }
+  .dtop-t .rv-pill { font-size: 10.5px; padding: 3px 7px; }
+  .dsel { width: auto; min-height: 0; padding: 4px 26px 4px 9px; font-size: 13px; font-weight: 800; border-radius: 8px; background-color: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); color: #fff; }
+  .drs.vid .drs-in { max-width: none; padding: 0; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .dstage { position: relative; flex: 1; min-height: 0; background: #000; overflow: hidden; }
+  .dstage .dv { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 0; width: 100%; height: 100%; }
+  .dstage .dvw { height: 100%; }
+  .dvtop { position: absolute; left: 10px; right: 10px; top: calc(54px + env(safe-area-inset-top)); display: flex; align-items: center; gap: 8px; pointer-events: none; z-index: 2; }
+  .dvtop > * { pointer-events: auto; }
+  .dvtop .dtabs { margin: 0; flex: none; background: rgba(2,6,23,.62); border-radius: 999px; padding: 3px; gap: 2px; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  .dvtop .dtabs button { flex: none; min-height: 30px; padding: 0 13px; border-radius: 999px; font-size: 12px; background: transparent; }
+  .dvtop .dtabs button.on { background: #6d28d9; }
+  .dvtop .dvzoom { position: static; margin-left: auto; }
+  .dstage .dvhint { left: 50%; right: auto; bottom: 10px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 20px); text-align: center; border-radius: 999px; padding: 6px 12px; z-index: 2; }
+  .dvctl { display: flex; align-items: center; gap: 5px; padding: 6px 10px; background: #0a1433; border-top: 1px solid rgba(255,255,255,.08); }
+  .dvctl button { flex: none; width: 36px; height: 34px; border-radius: 9px; background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.12); font-weight: 800; font-size: 12px; }
+  .dvctl #dvRate { width: 46px; }
+  .dvctl #dvSeek { flex: 1; min-width: 0; margin: 0; }
+  .dpanel { background: linear-gradient(180deg, #0f1c40, #0a1433); padding: 0 12px calc(10px + env(safe-area-inset-bottom)); }
+  .dhandle { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 6px 0 4px; font-size: 11.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #a5b4fc; }
+  .dhandle::before { content: "▴"; font-size: 12px; } .dpanel.open .dhandle::before { content: "▾"; }
+  .dmore { display: none; max-height: 46vh; overflow: auto; margin: 0 -12px; padding: 0 12px 6px; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .dpanel.open .dmore { display: block; }
+  .dmore .drs-card { margin-top: 8px; }
+  .dq { display: flex; align-items: center; gap: 8px; } .dq .dsug { flex: 1; min-width: 0; margin: 0; font-size: 13px; line-height: 1.25; }
+  .dq .dchips { margin: 0; flex-wrap: nowrap; } .dq .dchips button { min-height: 38px; padding: 0 11px; font-size: 12.5px; }
+  .dpanel #drsDecide .dsug { margin: 6px 0 0; font-size: 12.5px; color: #cbd5e1; }
+  .dpanel .ddec { grid-template-columns: 1fr 1fr 1.25fr; gap: 6px; margin-top: 6px; }
+  .dpanel .ddec button { min-height: 48px; font-size: 14px; letter-spacing: .06em; } .dpanel .ddec .u { grid-column: auto; font-size: 11px; letter-spacing: .02em; line-height: 1.15; }
+  .dpanel .ddec:not(.has-u) { grid-template-columns: 1fr 1fr; }
+  /* phone on its side: the panel moves to the right of the video */
+  @media (orientation: landscape) and (max-height: 560px) {
+    .drs.vid .drs-in { display: grid; grid-template-columns: 1fr minmax(260px, 34%); grid-template-rows: 1fr auto; }
+    .drs.vid .dstage { grid-column: 1; grid-row: 1; } .drs.vid .dvctl { grid-column: 1; grid-row: 2; }
+    .drs.vid .dpanel { grid-column: 2; grid-row: 1 / span 2; overflow: auto; padding-top: calc(54px + env(safe-area-inset-top)); }
+    .dmore { max-height: none; }
+  }
   .dsug { font-size: 13.5px; color: #e2e8f0; margin: 2px 0 6px; }
   .ddec { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
   .ddec button { min-height: 56px; border-radius: 12px; font-size: 16px; font-weight: 900; letter-spacing: .1em; color: #fff; }
@@ -503,7 +545,7 @@
     <div class="pmsg hidden" id="pvMsg"></div><div class="pcap"><span id="pvCap"></span></div></div>
   <div class="pbar"><button id="pvClose">✕</button><button id="pvPrev">⏮</button><div class="grow"><span id="pvCount"></span><div class="prog hidden" id="pvProgBox"><i id="pvProg"></i></div></div><button id="pvNext">⏭</button><button id="pvSave">⬇ Save</button></div>
 </div>
-<div id="drs" class="drs hidden"><div class="drs-top"><span class="rv-badge">DRS</span><span>Decision review</span><button id="drsClose" aria-label="Close">✕</button></div><div class="drs-in" id="drsBody"></div></div>
+<div id="drs" class="drs hidden"><div class="drs-top"><span class="rv-badge">DRS</span><span class="dtop-t" id="drsTopT">Decision review</span><button id="drsClose" aria-label="Close">✕</button></div><div class="drs-in" id="drsBody"></div></div>
 <div id="toast"></div>
 <div id="burst" aria-hidden="true"></div>
 
@@ -1676,27 +1718,30 @@ async function openDRS() {
   if (!R.left) return toast(`${M.teams[R.by].name} have no reviews left`);
   closeSheet();
   const BT = M.teams[M.innings[R.ii].bat];
-  DR = { R, how: R.how, edge: null, check: null, marks: {}, redo: null, pm: {}, pmNext: "pitch", front: 2, hgt: 0.45, track: null, mode: "zoom", auto: null, manual: false, seg: null, loaded: null, zoom: 1, tx: 0, ty: 0, rate: 0.25, fielder: "", L: hand(BT, R.l.striker) === "L", part: null, url: null };
+  // ball tracking starts with marking the points by hand (automatic tracking is one tap away); UltraEdge opens at 8×
+  DR = { R, how: R.how, edge: null, check: null, marks: {}, redo: null, pm: {}, pmNext: "pitch", front: 2, hgt: 0.45, track: null, mode: R.how === "lbw" ? "track" : "zoom", auto: null, manual: true, seg: null, loaded: null, zoom: 1, tx: 0, ty: 0, rate: 0.25, fielder: "", L: hand(BT, R.l.striker) === "L", part: null, url: null };
   const metas = M.video !== "off" ? await DB.segMetas(M.id) : [];
   DR.part = hasClip(R.l, metas) ? (await partsFor(R.l, metas))[0] || null : null;
   DR.seg = metas.find((x) => x.id === R.l.clip) || null;
-  $("drsBody").innerHTML = `<div class="drs-card" id="drsInfo"></div>` +
-    (DR.part ? `<div class="drs-card"><div class="dtabs" id="dvTabs"><button data-mode="zoom">UltraEdge zoom</button><button data-mode="track">🎯 Ball tracking</button></div>` +
-      `<div class="dv" id="dv"><div class="dvw" id="dvW"><video id="dvV" playsinline muted preload="auto"></video><canvas id="dvC" width="16" height="9"></canvas></div><span class="dvtag">REPLAY</span><span class="dvzoom" id="dvZoom">1×</span><div class="dvhint" id="dvHint"></div></div>` +
-      `<input type="range" id="dvSeek" min="0" max="1000" value="0" aria-label="Scrub">` +
-      `<div class="dvbar"><button id="dvPrev" aria-label="Back one frame">◀︎ 1</button><button id="dvPlay">▶︎</button><button id="dvNext" aria-label="Forward one frame">1 ▶︎</button><button id="dvRate">0.25×</button><button id="dvZo" aria-label="Zoom out">−</button><button id="dvZi" aria-label="Zoom in">＋</button></div></div>`
-      : `<div class="drs-card"><h4>Replay</h4><p class="dsug">There's no video of this ball${M.video === "off" ? " (video is off for this match)" : ""}. Ball tracking uses the pitch map below.</p></div>`) +
-    `<div class="drs-card" id="drsTrack"></div><div class="drs-card" id="drsCheck"></div><div class="drs-card" id="drsDecide"></div>`;
+  $("drs").classList.toggle("vid", !!DR.part);
+  $("drsBody").innerHTML = DR.part
+    ? `<div class="dstage" id="dstage"><div class="dv" id="dv"><div class="dvw" id="dvW"><video id="dvV" playsinline muted preload="auto"></video><canvas id="dvC" width="16" height="9"></canvas></div></div>` +
+      `<div class="dvtop"><div class="dtabs" id="dvTabs"><button data-mode="zoom">UltraEdge</button><button data-mode="track">🎯 Ball tracking</button></div><span class="dvzoom" id="dvZoom">1×</span></div><div class="dvhint" id="dvHint"></div></div>` +
+      `<div class="dvctl"><button id="dvPlay" aria-label="Play">▶︎</button><button id="dvPrev" aria-label="Back one frame">◀︎1</button><button id="dvNext" aria-label="Forward one frame">1▶︎</button>` +
+      `<input type="range" id="dvSeek" min="0" max="1000" value="0" aria-label="Scrub"><button id="dvRate">0.25×</button><button id="dvZo" aria-label="Zoom out">−</button><button id="dvZi" aria-label="Zoom in">＋</button></div>` +
+      `<div class="dpanel" id="drsPanel"><button class="dhandle" id="drsMore">Details</button><div class="dmore"><div class="drs-card" id="drsTrack"></div><div class="drs-card" id="drsInfo"></div></div>` +
+      `<div class="dq" id="drsCheck"></div><div id="drsDecide"></div></div>`
+    : `<div class="drs-card" id="drsInfo"></div><div class="drs-card"><h4>Replay</h4><p class="dsug">There's no video of this ball${M.video === "off" ? " (video is off for this match)" : ""}. Ball tracking uses the pitch map below.</p></div>` +
+      `<div class="drs-card" id="drsTrack"></div><div class="drs-card" id="drsCheck"></div><div class="drs-card" id="drsDecide"></div>`;
   $("drs").classList.remove("hidden"); $("drs").scrollTop = 0;
-  if (DR.part) dvLoad();
+  if (DR.part) { dvLoad(); $("drsMore").onclick = () => { $("drsPanel").classList.toggle("open"); dvFit(); }; }
   drsAll(); band("DECISION REVIEW", "bdrs");
-  if (DR.part && DR.how === "lbw") autoTrack();
 }
 function drsClose(applied) {
   if (DR && DR.auto && DR.auto.ctl) DR.auto.ctl.stop = true;
   const v = $("dvV"); if (v) { v.pause(); v.removeAttribute("src"); v.load(); }
   if (DR && DR.url) URL.revokeObjectURL(DR.url);
-  DR = null; $("drs").classList.add("hidden"); $("drsBody").innerHTML = "";
+  DR = null; $("drs").classList.add("hidden"); $("drs").classList.remove("vid"); $("drsBody").innerHTML = ""; $("drsTopT").textContent = "Decision review";
   if (!applied && M) render();
 }
 $("drsClose").onclick = () => drsClose();
@@ -1704,16 +1749,21 @@ function drsAll() { drsInfo(); dvMode(); drsTrack(); drsCheck(); drsDecideUI(); 
 function drsInfo() {
   const R = DR.R, inn = M.innings[R.ii], BT = M.teams[inn.bat], BW = M.teams[inn.bowl];
   const pips = (t) => `<span class="dteam">${tbadge(M.teams[t].name, "sm")}<b>${esc(M.teams[t].name)}</b><span class="rv-pips">${Array.from({ length: M.drs }, (_, i) => `<i class="${i < drsLeft(R.st, t) ? "" : "used"}"></i>`).join("")}</span></span>`;
+  const vid = !!DR.part, sel = (cls) => `<select id="drsHow"${cls ? ` class="${cls}"` : ""} aria-label="Appeal for">${[...REVIEWABLE].map((k) => `<option value="${k}" ${DR.how === k ? "selected" : ""}>${HOW[k]}</option>`).join("")}</select>`;
+  const field = R.orig === "out" ? "OUT" : "NOT OUT", fcls = R.orig === "out" ? "no" : "ok";
+  // with a replay, the essentials sit in the slim bar over the top of the video (the appeal can be changed there)
+  if (vid) $("drsTopT").innerHTML = `<b>${esc(M.teams[R.by].name)}</b>${R.orig === "out" ? `<span>· ${HOW[R.how]}</span>` : sel("dsel")}<b class="rv-pill ${fcls}">${field}</b>`;
   $("drsInfo").innerHTML = `<h4>${esc(M.teams[R.by].name)} review · ${R.orig === "out" ? "batting side" : "fielding side"}</h4>` +
     `<div class="rv-row"><span>Ball</span><b>${R.l.no} · ${esc(pname(BW, R.l.bowler))} to ${esc(pname(BT, R.l.striker))}</b></div>` +
-    `<div class="rv-row"><span>On-field decision</span><b class="rv-pill ${R.orig === "out" ? "no" : "ok"}">${R.orig === "out" ? "OUT" : "NOT OUT"}</b></div>` +
+    `<div class="rv-row"><span>On-field decision</span><b class="rv-pill ${fcls}">${field}</b></div>` +
     (R.orig === "out" ? `<div class="rv-row"><span>Dismissal</span><b>${HOW[R.how]}</b></div>`
-      : `<label class="lb">Appeal for</label><select id="drsHow">${[...REVIEWABLE].map((k) => `<option value="${k}" ${DR.how === k ? "selected" : ""}>${HOW[k]}</option>`).join("")}</select>` +
+      : (vid ? "" : `<label class="lb">Appeal for</label>${sel("")}`) +
         (DR.how !== "lbw" ? `<label class="lb">${DR.how === "caught" ? "Caught by" : "Stumped by"} (if given out)</label>${dlist(BW, "dlDrsF")}<input id="drsF" list="dlDrsF" maxlength="30" autocomplete="off" placeholder="Name (optional)" value="${esc(DR.fielder)}">` : "")) +
     `<div class="dpips">${pips(inn.bat)}${pips(inn.bowl)}</div>`;
   if ($("drsHow")) $("drsHow").onchange = () => { DR.how = $("drsHow").value; DR.edge = DR.check = null;
     if (DR.how !== "lbw") { DR.mode = "zoom"; if (DR.auto && DR.auto.ctl) DR.auto.ctl.stop = true; if (dvBusy()) DR.auto = null; }
-    drsAll(); if (DR.how === "lbw" && DR.part && !DR.auto) autoTrack(); };
+    else { DR.mode = "track"; if (DR.part && DR.zoom > 1) dvZoomAt(1, 0, 0); }
+    drsAll(); if (DR.mode === "zoom") dvEdgeZoom(); };
   if ($("drsF")) $("drsF").oninput = () => (DR.fielder = $("drsF").value);
 }
 // ---- the replay viewer: frame by frame, slow motion, tap to zoom (2×, 4×, 8×), drag to move
@@ -1722,6 +1772,7 @@ function dvLoad() {
   let ready; DR.loaded = new Promise((r) => (ready = r)); const from = DR.part.from || 0;
   v.onloadedmetadata = () => {
     $("dvW").style.aspectRatio = `${v.videoWidth || 16} / ${v.videoHeight || 9}`; c.width = v.videoWidth || 1280; c.height = v.videoHeight || 720;
+    dvFit(); if (DR.mode === "zoom") dvEdgeZoom();
     if (!isFinite(v.duration)) { const t = setTimeout(() => seekTo(v, from).then(ready), 2500); v.currentTime = 1e101; v.ondurationchange = () => { if (isFinite(v.duration)) { v.ondurationchange = null; clearTimeout(t); seekTo(v, from).then(ready); } }; } // (webm from a phone has no length until seeked)
     else seekTo(v, from).then(ready);
     dvDraw();
@@ -1736,7 +1787,8 @@ function dvLoad() {
   $("dvRate").onclick = () => { if (dvBusy()) return; DR.rate = DR.rate === 1 ? 0.5 : DR.rate === 0.5 ? 0.25 : 1; v.playbackRate = DR.rate; $("dvRate").textContent = `${DR.rate}×`; };
   const mid = () => { const b = $("dv"); return [b.clientWidth / 2, b.clientHeight / 2]; };
   $("dvZi").onclick = () => dvZoomAt(Math.min(8, DR.zoom * 2), ...mid()); $("dvZo").onclick = () => dvZoomAt(Math.max(1, DR.zoom / 2), ...mid());
-  $("dvTabs").querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () => { DR.mode = b.dataset.mode; dvMode(); if (DR.mode === "track" && !DR.auto) autoTrack(); }));
+  $("dvTabs").querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () => { if (dvBusy() || DR.mode === b.dataset.mode) return; DR.mode = b.dataset.mode;
+    if (DR.mode === "zoom") dvEdgeZoom(); else if (DR.zoom > 1) dvZoomAt(1, 0, 0); dvMode(); }));
   const box = $("dv"); let p0 = null;
   box.onpointerdown = (e) => { p0 = { x: e.clientX, y: e.clientY, tx: DR.tx, ty: DR.ty, moved: false }; try { box.setPointerCapture(e.pointerId); } catch (er) { /* synthetic */ } };
   box.onpointermove = (e) => { if (!p0) return; const dx = e.clientX - p0.x, dy = e.clientY - p0.y; if (Math.hypot(dx, dy) > 8) p0.moved = true; if (p0.moved && DR.zoom > 1) { DR.tx = p0.tx + dx; DR.ty = p0.ty + dy; dvApply(); } };
@@ -1746,22 +1798,42 @@ function dvLoad() {
 const dvDur = () => { const v = $("dvV"); return v && isFinite(v.duration) ? v.duration : 0; };
 function dvStep(n) { const v = $("dvV"); v.pause(); v.currentTime = clamp(v.currentTime + n / 30, 0, dvDur() || 1e6); }
 function dvApply() { const b = $("dv"), W = b.clientWidth, H = b.clientHeight, z = DR.zoom; DR.tx = clamp(DR.tx, W - W * z, 0); DR.ty = clamp(DR.ty, H - H * z, 0);
-  $("dvW").style.transform = `translate(${DR.tx}px, ${DR.ty}px) scale(${z})`; $("dvZoom").textContent = `${z}×`; }
+  $("dvW").style.transform = `translate(${DR.tx}px, ${DR.ty}px) scale(${z})`; $("dvZoom").textContent = `${z}×`;
+  if (DR.mode === "zoom" && !dvBusy()) $("dvHint").textContent = z > 1 ? `${z}× · drag to the bat · tap to zoom out` : "Tap to zoom 8× on the bat"; }
 function dvZoomAt(z, cx, cy) { const lx = (cx - DR.tx) / DR.zoom, ly = (cy - DR.ty) / DR.zoom; DR.zoom = z; DR.tx = cx - lx * z; DR.ty = cy - ly * z; dvApply(); }
+// UltraEdge starts at 8×, on where the bat should be: just above the far stumps on the recording guide (drag to move)
+const EDGE_ZOOM = 8;
+function dvEdgeZoom() {
+  const b = $("dv"); if (!b || !DR || !b.clientWidth) return;
+  const W = b.clientWidth, H = b.clientHeight, z = EDGE_ZOOM;
+  DR.zoom = z; DR.tx = W / 2 - W * 0.5 * z; DR.ty = H / 2 - H * (GUIDE.y - 0.06) * z; dvApply();
+}
+// the replay is as big as the space allows, keeping its shape (a phone filmed upright fills the screen)
+function dvFit() {
+  const st = $("dstage"), v = $("dvV"), b = $("dv"); if (!st || !b || !DR) return;
+  const ar = (v.videoWidth || 16) / (v.videoHeight || 9), W = st.clientWidth, H = st.clientHeight; if (!W || !H) return;
+  const w = Math.min(W, H * ar), z0 = b.clientWidth;
+  b.style.width = `${Math.round(w)}px`; b.style.height = `${Math.round(w / ar)}px`;
+  if (z0 && Math.abs(z0 - w) > 1) { const k = w / z0; DR.tx *= k; DR.ty *= k; } // (keep the zoomed spot in view)
+  dvApply();
+}
+addEventListener("resize", () => { if (DR && DR.part) dvFit(); });
 function dvMode() {
   if (!$("dvTabs")) return;
   const canTrack = DR.how === "lbw"; if (!canTrack) DR.mode = "zoom";
   $("dvTabs").classList.toggle("hidden", !canTrack);
   $("dvTabs").querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("on", b.dataset.mode === DR.mode));
   const step = DR.redo || (TRACK_STEPS.find((x) => !DR.marks[x.key]) || {}).key, A = DR.auto;
-  $("dvHint").textContent = dvBusy() ? "Tracking the ball…" : DR.mode === "zoom" ? "UltraEdge: tap to zoom in on the bat · drag to move · step frame by frame"
+  const si = TRACK_STEPS.findIndex((x) => x.key === step);
+  $("dvHint").textContent = dvBusy() ? "Tracking the ball…" : DR.mode === "zoom" ? (DR.zoom > 1 ? `${DR.zoom}× · drag to the bat · tap to zoom out` : "Tap to zoom 8× on the bat")
     : !DR.manual ? (A && A.state === "done" ? "Yellow: bounce · blue: pad · then where it was going" : "Ball tracking")
-    : step ? TRACK_STEPS.find((x) => x.key === step).t + (DR.zoom > 1 ? "" : " (zoom in for accuracy)") : "Points marked · tap Redo to move one";
+    : step ? `${si + 1}/4 · ${TRACK_STEPS[si].t}` : "All 4 points marked · open Details to redo one";
   dvDraw();
 }
 function dvTap(e) {
   const b = $("dv").getBoundingClientRect();
-  if (DR.mode === "zoom" || !DR.manual) return dvBusy() || dvZoomAt(DR.zoom >= 8 ? 1 : DR.zoom * 2, e.clientX - b.left, e.clientY - b.top);
+  if (DR.mode === "zoom") return dvZoomAt(DR.zoom > 1 ? 1 : EDGE_ZOOM, e.clientX - b.left, e.clientY - b.top); // straight to 8× and back
+  if (!DR.manual) return dvBusy() || dvZoomAt(DR.zoom >= 8 ? 1 : DR.zoom * 2, e.clientX - b.left, e.clientY - b.top);
   const key = DR.redo || (TRACK_STEPS.find((x) => !DR.marks[x.key]) || {}).key; if (!key) return;
   const c = $("dvC"), r = c.getBoundingClientRect();
   DR.marks[key] = { x: ((e.clientX - r.left) / r.width) * c.width, y: ((e.clientY - r.top) / r.height) * c.height, t: $("dvV").currentTime };
@@ -1826,7 +1898,7 @@ function drsTrack() {
     const cur = DR.redo || (TRACK_STEPS.find((x) => !DR.marks[x.key]) || {}).key;
     h += `<div class="dsteps">${TRACK_STEPS.map((x, i) => `<div class="${DR.marks[x.key] ? "done" : ""} ${cur === x.key ? "cur" : ""}"><i>${DR.marks[x.key] ? "✓" : i + 1}</i><span>${x.t}</span>${DR.marks[x.key] ? `<button data-redo="${x.key}">Redo</button>` : ""}</div>`).join("")}</div>` +
       `<label class="lb">Where was the batter hit?</label><div class="dchips">${[[0.8, "Back foot"], [1.3, "On the crease"], [2, "Front foot"], [2.8, "Big stride"]].map(([v, x]) => `<button data-front="${v}" class="${DR.front === v ? "on" : ""}">${x}</button>`).join("")}</div>` +
-      `<button class="dlink" data-auto="1">↻ Track it automatically instead</button>`;
+      `<button class="dlink" data-auto="1">🎯 Track the ball automatically</button>`;
   } else {
     h += `<p class="dsug">Tap where the ball pitched, then where it hit the pad.</p><div class="dchips" style="margin-bottom:8px">${[["pitch", "Pitched"], ["impact", "Impact"]].map(([v, x]) => `<button data-pm="${v}" class="${DR.pmNext === v ? "on" : ""}">${DR.pm[v] ? "✓ " : ""}${x}</button>`).join("")}</div>` +
       `<div class="pmap">${pmapSVG()}</div><label class="lb">Height it hit the pad</label><div class="dchips">${[[0.2, "Low (knee roll)"], [0.45, "Middle"], [0.65, "High (thigh)"]].map(([v, x]) => `<button data-hgt="${v}" class="${DR.hgt === v ? "on" : ""}">${x}</button>`).join("")}</div>`;
@@ -1850,10 +1922,10 @@ function drsTrack() {
 }
 function drsCheck() {
   const h = DR.how, el = $("drsCheck");
-  const q = h === "caught" ? ["UltraEdge", "Did the ball touch the bat or glove?", [["edge", "Edge"], ["none", "No edge"]], "edge"]
-    : h === "lbw" ? ["UltraEdge", "Did it hit the bat before the pad?", [["edge", "Bat first"], ["none", "Pad first"]], "edge"]
-    : ["Stumping", "Was the back foot behind the line when the bails came off?", [["in", "Behind the line"], ["out", "Out of the crease"]], "check"];
-  el.innerHTML = `<h4>${q[0]}</h4><p class="dsug">${DR.part ? "Use the replay above: tap to zoom in, drag to move, step frame by frame. " : ""}${q[1]}</p>` +
+  const q = h === "caught" ? ["UltraEdge", "Did the ball touch the bat or glove?", [["edge", "Edge"], ["none", "No edge"]], "edge", "Touched the bat or glove?"]
+    : h === "lbw" ? ["UltraEdge", "Did it hit the bat before the pad?", [["edge", "Bat first"], ["none", "Pad first"]], "edge", "Bat before pad?"]
+    : ["Stumping", "Was the back foot behind the line when the bails came off?", [["in", "Behind line"], ["out", "Out of crease"]], "check", "Back foot behind the line?"];
+  el.innerHTML = (DR.part ? `<p class="dsug"><b>${q[0]}</b> · ${q[4]}</p>` : `<h4>${q[0]}</h4><p class="dsug">${q[1]}</p>`) +
     `<div class="dchips">${q[2].map(([v, x]) => `<button data-c="${v}" class="${DR[q[3]] === v ? "on" : ""}">${x}</button>`).join("")}</div>`;
   el.querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => { DR[q[3]] = b.dataset.c; drsCheck(); drsDecideUI(); }));
 }
@@ -1865,8 +1937,10 @@ function drsSuggest() {
 }
 function drsDecideUI() {
   const sg = drsSuggest(), R = DR.R, word = (v) => (v === "out" ? "OUT" : v === "notout" ? "NOT OUT" : "UMPIRE'S CALL"), on = (v) => (sg && sg[0] === v ? "sug" : "");
-  $("drsDecide").innerHTML = `<h4>Third umpire's decision</h4><p class="dsug">${sg ? `Suggested: <b>${word(sg[0])}</b>${sg[0] === "uc" ? ` (the on-field ${word(R.orig)} stands)` : ""} · ${esc(sg[1])}` : "Check the replay, then give the decision."}</p>` +
-    `<div class="ddec"><button class="o ${on("out")}" data-d="out">OUT</button><button class="n ${on("notout")}" data-d="notout">NOT OUT</button>${DR.how === "lbw" ? `<button class="u ${on("uc")}" data-d="uc">UMPIRE'S CALL · ${word(R.orig)} STANDS</button>` : ""}</div>`;
+  const vid = !!DR.part, t = DR.track, lbwBits = DR.how === "lbw" && t && DR.edge !== "edge" && vid
+    ? ` · ${{ inline: "pitched in line", off: "pitched outside off", leg: "pitched outside leg" }[t.pitch]}, ${{ inline: "impact in line", uc: "impact umpire's call", outside: "impact outside" }[t.impact]}, ${{ hit: "hitting", uc: "clipping", miss: "missing" }[t.wickets]}` : "";
+  $("drsDecide").innerHTML = (vid ? "" : `<h4>Third umpire's decision</h4>`) + `<p class="dsug">${sg ? `Suggested: <b>${word(sg[0])}</b>${sg[0] === "uc" ? ` (the on-field ${word(R.orig)} stands)` : ""} · ${esc(sg[1])}${lbwBits}` : "Check the replay, then give the decision."}</p>` +
+    `<div class="ddec${DR.how === "lbw" ? " has-u" : ""}"><button class="o ${on("out")}" data-d="out">OUT</button><button class="n ${on("notout")}" data-d="notout">NOT OUT</button>${DR.how === "lbw" ? `<button class="u ${on("uc")}" data-d="uc">${vid ? `UMPIRE'S CALL<br>${word(R.orig)} STANDS` : `UMPIRE'S CALL · ${word(R.orig)} STANDS`}</button>` : ""}</div>`;
   $("drsDecide").querySelectorAll("[data-d]").forEach((b) => (b.onclick = () => drsDecide(b.dataset.d)));
 }
 async function drsDecide(d) {

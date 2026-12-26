@@ -2738,8 +2738,10 @@
     const d = S.del, inn = S.inn, st = inn.batters[inn.striker], skill = st ? st.skill : 0.7;
     const aggro = battingAggression(skill), allOut = aggro > 0.9;
     const short = d.L > 7.4, full = d.L < 4.3, yorker = d.L < 2.6, offLine = d.xH < -0.3, legLine = d.xH > 0.3;
-    // good batters leave the wide ones, especially outside off stump (not when every ball has to go)
-    if (Math.abs(d.xH) > 0.85 && Math.random() < (d.xH < 0 ? 0.75 : 0.4) * skill * (1 - aggro)) return;
+    const hard = S.cfg.diff === "hard", onStumps = Math.abs(d.xH) < 0.3 && !short;
+    // good batters leave the wide ones, especially outside off stump (not when every ball has to go). On hard they
+    // judge it much better: anything clearly wide of off stump is left alone, so it can't find the edge.
+    if (Math.abs(d.xH) > (hard ? 0.55 : 0.85) && Math.random() < (hard ? (d.xH < 0 ? 0.92 : 0.6) : d.xH < 0 ? 0.75 : 0.4) * skill * (1 - aggro)) return;
     const intent = { loft: false, defend: false, aim: 0 };
     if (allOut) { // big hitting: everything goes in the air, yorkers get the slog over mid-wicket
       intent.loft = Math.random() < (yorker ? 0.5 : 0.9);
@@ -2751,8 +2753,14 @@
     else if (offLine) { intent.aim = rand(-1.25, -0.35); intent.loft = Math.random() < aggro * 0.7; } // through the off side
     else if (legLine) { intent.aim = rand(0.4, 1.6); intent.loft = Math.random() < aggro * 0.8; } // flick / on drive
     else { intent.aim = rand(-0.35, 0.35); intent.loft = Math.random() < aggro * (full ? 1 : 0.6); } // straight
-    if (skill < 0.55 && !intent.defend && aggro > 0.25 && Math.random() < 0.5) { intent.aim = rand(0.3, 1.3); intent.loft = Math.random() < 0.6; } // tail-end slog
-    let sd = { easy: 0.1, medium: 0.08, hard: 0.064 }[S.cfg.diff] * lerp(1.8, 0.7, skill); // openers time it far better
+    if (skill < 0.55 && !intent.defend && aggro > 0.25 && Math.random() < (hard ? 0.25 : 0.5)) { intent.aim = rand(0.3, 1.3); intent.loft = Math.random() < 0.6; } // tail-end slog
+    if (hard && !allOut) {
+      // hard: a good ball at the stumps gets a solid block, and a loose one (short, a half-volley, on the pads) gets put away
+      if (onStumps && !full && Math.random() < 0.55 * (1 - aggro)) { intent.defend = true; intent.loft = false; intent.aim = rand(-0.3, 0.3); }
+      else if (yorker && Math.random() < 0.8 * (1 - aggro * 0.6)) { intent.defend = true; intent.loft = false; intent.aim = rand(-0.3, 0.3); }
+      else if (!intent.defend && (short || (full && !yorker) || legLine)) intent.loft = intent.loft || Math.random() < 0.25 + aggro * 0.6;
+    }
+    let sd = { easy: 0.1, medium: 0.08, hard: 0.048 }[S.cfg.diff] * (hard ? lerp(1.4, 0.8, skill) : lerp(1.8, 0.7, skill)); // openers time it far better
     sd *= 1 + 0.3 * aggro; // slogging is riskier than placing it
     if (yorker) sd *= lerp(1.5, 1.1, skill);
     sd /= 1 + 0.15 * Math.min(3, d.fam || 0); // a repeated delivery is easier to read
@@ -2761,7 +2769,9 @@
     else if (d.kind === "fast") sd *= 1.12; // the computer finds real pace harder to time too
     // footwork: back foot to the short ones, forward to the full ones, and now and then down the pitch to a spinner
     let foot = short ? "back" : full ? "front" : d.type === "spin" && aggro > 0.35 && Math.random() < 0.3 ? "down" : Math.random() < 0.5 ? "front" : null;
-    let late = -0.01;
+    // (hard: a fraction early, where the timing window is wider, and earlier still to a full ball so the bat comes down
+    // before the ball can reach the front pad)
+    let late = hard ? (full ? -0.03 : -0.015) : -0.01;
     // now and then, going for broke: a slog sweep against spin, or a scoop over the keeper against pace
     if (allOut && !short && !intent.defend) {
       if (d.type === "spin" && Math.random() < 0.25) { intent.sweep = true; intent.loft = true; intent.aim = rand(1.1, 1.6); foot = "front"; }
@@ -2785,6 +2795,7 @@
     if (d.type === "spin") m *= 1.15;
     else if (d.kind === "fast") m *= 0.85; // genuine pace: hard to time
     if (intent.defend) m *= 1.25; // blocking is easier to time than hitting
+    if (batKind() === "cpu" && S.cfg.diff === "hard") m *= 1.1; // hard: the computer's batters get bat on ball far more often
     // footwork: the right foot for the length makes it easier, the wrong one harder
     if (foot === "back") m *= d.L > 6.8 ? 1.25 : d.L < 4.3 ? 0.75 : 1;
     else if (foot === "front") m *= d.L < 5 ? 1.2 : d.L > 7.4 ? 0.7 : 1;
@@ -3044,12 +3055,13 @@
       const [x, y, z] = pts[i], t = i * SIM_DT;
       if (radial(x, z) > BOUNDARY - 0.3) return null; // over the rope: out of reach
       // catches are taken from just off the grass to just above the head
-      if (mode === "catch" ? y < 0.12 || y > 1.6 : mode === "dive" ? y < 0.12 || y > 1.3 : y > 1.4) continue;
-      if (mode === "dive" && t < 0.2) continue; // nobody can launch a full-length dive before they've even reacted
+      if (mode === "catch" ? y < 0.12 || y > 1.6 : mode === "dive" ? y < 0.12 || y > 1.3 : mode === "gdive" ? y > 0.9 : y > 1.4) continue;
+      if ((mode === "dive" || mode === "gdive") && t < 0.2) continue; // nobody can launch a full-length dive before they've even reacted
       for (let idx = -1; idx < fielders.length; idx++) {
         if (exclude && exclude.has(idx)) continue;
+        if (mode === "gdive" && idx === -1) continue; // (the keeper has their own job)
         const h = idx === -1 ? keeper.userData.home : fielders[idx].userData.home;
-        const reach = (mode === "catch" ? 1.0 : mode === "dive" ? 1.0 + DIVE_LEN : 1.3) + (idx === -1 ? 3.5 : RUN_SPEED) * Math.max(0, t - REACT);
+        const reach = (mode === "catch" ? 1.0 : mode === "dive" ? 1.0 + DIVE_LEN : mode === "gdive" ? 1.3 + DIVE_LEN : 1.3) + (idx === -1 ? 3.5 : RUN_SPEED) * Math.max(0, t - REACT);
         if (Math.hypot(h.x - x, h.z - z) <= reach) return { i, idx };
       }
     }
@@ -3132,15 +3144,22 @@
         pts = pts.slice(0, c.i + 1).concat(fall);
       }
     }
-    // along the ground: the first fielder who can reach it stops it 90% of the time (a misfield lets it run on)
+    // along the ground: the first fielder who can reach it stops it (a misfield lets it run on). A middled shot is
+    // harder to stop, but the fielders on the rope are set to save the four and rarely let one through.
     if (!o.out && !o.dropped && !six) {
-      let from = o.aerial ? Math.max(1, ev.land) : 1;
-      const tried = new Set();
+      const from0 = o.aerial ? Math.max(1, ev.land) : 1, tried = new Set();
+      let from = from0;
       for (;;) {
         const f = findFielder(pts, from, pts.length, "stop", tried);
         if (!f) break;
-        if (Math.random() < (o.fast ? 0.55 : STOP_RATE)) { who = f.idx; eventI = f.i; o.stopped = true; pts = pts.slice(0, f.i + 1); break; }
+        const deep = f.idx >= 0 && FIELD_SPEC[f.idx][2] === "deep";
+        if (Math.random() < (o.fast ? (deep ? 0.75 : 0.6) : STOP_RATE)) { who = f.idx; eventI = f.i; o.stopped = true; pts = pts.slice(0, f.i + 1); break; }
         tried.add(f.idx); from = f.i + 1;
+      }
+      // still heading for the rope: a fielder close enough throws in a full-length dive to keep it in
+      if (!o.stopped && ev.rope >= 0) {
+        const f = findFielder(pts, from0, pts.length, "gdive");
+        if (f && Math.random() < (o.fast ? 0.5 : 0.75)) { who = f.idx; eventI = f.i; o.stopped = true; o.gdive = true; o.stopper = f.idx; pts = pts.slice(0, f.i + 1); }
       }
     }
     const end = pts[pts.length - 1], depth = Math.hypot(end[0] - P0.x, end[2] - P0.z);
@@ -3187,8 +3206,9 @@
       if (inc.lengthSq() < 1e-8) inc.set(0, 0, 1);
       inc.normalize();
       let arrive = h.eventT;
-      if ((o.out || o.dropped) && o.dive) {
+      if (((o.out || o.dropped) && o.dive) || o.gdive) {
         // full-length dive: run to a take-off spot, launch at the ball and land stretched out with it in the hands.
+        // (o.gdive: the same dive along the grass to stop a ball racing to the rope)
         // The body tips forward just enough for the hands to meet the ball at its height.
         const dir = cp.clone().sub(f.position).setY(0); if (dir.lengthSq() < 1e-6) dir.copy(inc).negate(); dir.normalize();
         const pitch = Math.acos(clamp((cp.y - 0.12) / 1.36, 0.05, 0.95));
@@ -3228,7 +3248,7 @@
         }
       }
       S.running = { legs: [], stage: "loose", end: 0, resolved: false, endAt: 0, final: null, caughtAt: o.out ? NOW + h.eventT : 0,
-        key: ballKey(), net: {} };
+        diveAt: o.gdive ? NOW + h.eventT : 0, key: ballKey(), net: {} };
       S.runners = null;
     } else S.runners = !o.out && o.runs >= 1 && o.runs <= 3 ? { start: NOW + 0.25, runs: o.runs } : null; // the CPU runs its own
     S.hit = { path: h.path, n, pdt: h.pdt, start: NOW, o, dirV: dirVec(o.a), P0, P1: endP, flashT: h.flashT, flashed: false };
@@ -3293,6 +3313,11 @@
       } else if (NOW >= R.caughtAt + (H.o.dive ? DIVE_REST + DIVE_UP : 0.25)) { // off a no-ball / free hit: not out, so it's thrown in
         const f = H.o.catcher === -1 ? keeper : fielders[H.o.catcher];
         S.catchFx = null; f.rotation.x = 0; f.position.y = 0; R.caughtAt = 0; pickUp(f);
+      }
+    } else if (R.stage === "loose" && R.diveAt) { // a diving stop: back on their feet with the ball, then the throw
+      if (NOW >= R.diveAt + DIVE_REST + DIVE_UP) {
+        const f = S.catchFx ? S.catchFx.f : fielders[H.o.stopper];
+        S.catchFx = null; f.rotation.x = 0; f.position.y = 0; R.diveAt = 0; pickUp(f);
       }
     } else if (R.stage === "loose") {
       const f = S.chaser && S.chaser.f, flat = V(ball.position.x, 0, ball.position.z);
@@ -3415,6 +3440,7 @@
       showFlash("SIX!", "#c084fc", `${where} · ${o.sixDist}m`);
       boardEvent("SIX!", `${st.name} · ${o.sixDist}m`, "#9333ea");
     } else if (o.runs === 4) { sfx.four(); crowdCheer = 0.8; showFlash("FOUR!", "#60a5fa", shotName(o)); boardEvent("FOUR!", shotName(o), "#2563eb"); }
+    else if (o.gdive) { crowdCheer = Math.max(crowdCheer, 0.6); showFlash("WHAT A STOP!", "#34d399", `${capFirst(fielderName(o.stopper))} dives to save the four` + (S.running ? "" : ` · ${o.runs ? `${o.runs} run${o.runs > 1 ? "s" : ""}` : "no run"}`)); }
     else if (S.running) { /* you're calling the runs: the score is shown when the ball's over */ }
     else if (o.runs === 0) showFlash(o.defend ? "DEFENDED" : "DOT BALL", "#f1f5f9", shotName(o));
     else showFlash(`${o.runs} RUN${o.runs > 1 ? "S" : ""}`, "#f8fafc", shotName(o));
