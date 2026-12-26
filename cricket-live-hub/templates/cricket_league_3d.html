@@ -381,10 +381,10 @@
   .primary:disabled { background: rgba(255,255,255,.12); color: rgba(255,255,255,.4); }
   .link:hover { color: #fff; }
   /* home: a title screen. A big bold logo, and the three ways to play as chunky, colourful game buttons that press in */
-  #scrHome { width: min(660px, 100%); text-align: center; }
+  #scrHome { width: min(820px, 100%); text-align: center; }
   #scrHome .logo { margin: 0 auto; }
   #scrHome h1 { font-size: 34px; }
-  #scrHome .stack { grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 22px 0 12px; }
+  #scrHome .stack { grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 22px 0 12px; }
   #scrHome .big { flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 18px 10px 14px; border: 0; border-radius: 14px;
     color: #fff; background: var(--c1); box-shadow: 0 4px 0 var(--c3); transition: transform .1s, box-shadow .1s, filter .15s; }
   #scrHome .big:hover { transform: translateY(-1px); filter: brightness(1.08); background: var(--c1); }
@@ -394,6 +394,14 @@
   #scrHome .big[data-go="cpu"] { --c1: #10b981; --c3: #065f46; }
   #scrHome .big[data-go="season"] { --c1: #d97706; --c3: #92400e; }
   #scrHome .big[data-go="online"] { --c1: #2563eb; --c3: #1e3a8a; }
+  #scrHome .big[data-go="scenario"] { --c1: #7c3aed; --c3: #4c1d95; }
+  /* the match scenario card: one big line, everything else small */
+  .scen { text-align: center; display: flex; flex-direction: column; align-items: center; }
+  .scen .tag { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 4px 12px; border-radius: 999px; background: rgba(255,255,255,.08); color: var(--muted); }
+  .scen .need { font-size: 40px; font-weight: 900; line-height: 1.1; margin: 14px 0 4px; color: var(--ink); }
+  .scen .need.bat { color: #34d399; } .scen .need.bowl { color: #fbbf24; }
+  .scen .sub { font-size: 15px; color: var(--ink); opacity: .85; }
+  .scen .scvs { font-size: 12.5px; color: var(--muted); margin-top: 14px; }
   .homelinks { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
   .homelinks .chip { font-size: 13px; padding: 7px 14px; }
   #scrHome .stack { margin-bottom: 0; }
@@ -481,7 +489,7 @@
     <div class="muted">Pick your IPL side and play.</div>
     <div class="stack">
       <button class="big" data-go="cpu"><span class="ic">🤖</span><span>Play vs CPU<small>Quick match against the computer</small></span></button>
-      <button class="big" data-go="scenario"><span class="ic">🎲</span><span>Match scenarios<small>Jump into a tight finish · reroll for another</small></span></button>
+      <button class="big" data-go="scenario"><span class="ic">🎲</span><span>Match scenarios<small>Win a tight finish · reroll for another</small></span></button>
       <button class="big" data-go="season"><span class="ic">🏆</span><span>Play an IPL season<small>Go for the title · saved as you play</small></span></button>
       <button class="big" data-go="online"><span class="ic">🌐</span><span>Play online<small>Sign in and play a friend on another computer</small></span></button>
     </div>
@@ -2491,13 +2499,13 @@
   }
   function openScenario(sc) {
     sc = sc || makeScenario();
-    const me = IPL[S.setup.team], them = IPL[sc.cpu];
+    const diff = S.setup.diff[0].toUpperCase() + S.setup.diff.slice(1);
     showMsg("🎲 Match scenario",
-      `<p class="muted small">${sc.chase ? "🏏 You're batting: chase it down" : "🎯 You're bowling: hold your nerve"}</p>` +
-      `<p style="font-size:17px;line-height:1.45">${scenarioText(sc)}</p>` +
-      `<p class="muted small">${badgeHTML(S.setup.team, "sm")} <b>${esc(me.name)}</b> vs ${badgeHTML(sc.cpu, "sm")} <b>${esc(them.name)}</b> · ` +
-      `${S.setup.diff[0].toUpperCase() + S.setup.diff.slice(1)} (team and difficulty from Play vs CPU)</p>`,
-      [{ label: "▶️ Play it", fn: () => startScenario(sc) }, { label: "🎲 Reroll", fn: () => openScenario() }, { label: "Back", fn: () => { renderHome(); screen("scrHome"); } }]);
+      `<div class="scen"><span class="tag">${sc.chase ? "🏏 You're batting" : "🎯 You're bowling"}</span>` +
+      `<div class="need ${sc.chase ? "bat" : "bowl"}">${sc.need} ${sc.chase ? "to win" : "to defend"}</div>` +
+      `<div class="sub">${ballsLeftStr(sc.ballsLeft)} left · ${sc.chase ? `${sc.wktsLeft} wickets in hand` : `they have ${sc.wktsLeft} wickets`}</div>` +
+      `<div class="scvs">${S.setup.team} vs ${sc.cpu} · ${diff}</div></div>`,
+      [{ label: "▶️ Play", fn: () => startScenario(sc) }, { label: "🎲 Reroll", fn: () => openScenario() }, { label: "Back", fn: () => { renderHome(); screen("scrHome"); } }]);
   }
   // a believable scorecard for the part of the match already played
   function fillInnings(inn, runs, balls, wkts) {
