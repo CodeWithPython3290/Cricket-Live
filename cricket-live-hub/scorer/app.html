@@ -1259,11 +1259,11 @@ const Cam = {
   async start(m) {
     if (this.stream) return true;
     if (!this.supported()) { toast("This browser can't record video"); return false; }
-    const v = { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } };
+    const v = { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } }; // full HD so zoomed replays stay sharp
     try { try { this.stream = await navigator.mediaDevices.getUserMedia({ video: v, audio: true }); } catch (e) { this.stream = await navigator.mediaDevices.getUserMedia({ video: v }); } }
     catch (e) { this.stream = null; toast("Camera not available: " + (e.name === "NotAllowedError" ? "permission denied" : e.message || e.name)); return false; }
     if (!M || M.id !== m.id || !$("scrScore").offsetParent) { this.stream.getTracks().forEach((t) => t.stop()); this.stream = null; return false; } // left the screen meanwhile
-    this.match = m.id; this.mime = this.pickMime();
+    this.match = m.id; this.mime = this.pickMime(); this.focus();
     $("camVid").srcObject = this.stream; $("camVid").play().catch(() => {}); $("camVid").onloadedmetadata = $("camVid").onresize = placeGuide;
     this.wake();
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
@@ -1271,7 +1271,7 @@ const Cam = {
   },
   record() {
     if (this.recOn || this.saving || !this.stream || !this.stream.active) return;
-    let rec; try { rec = this.mime ? new MediaRecorder(this.stream, { mimeType: this.mime, videoBitsPerSecond: 2500000 }) : new MediaRecorder(this.stream); } catch (e) { return toast("Couldn't start recording"); }
+    let rec; try { rec = this.mime ? new MediaRecorder(this.stream, { mimeType: this.mime, videoBitsPerSecond: this.bitrate() }) : new MediaRecorder(this.stream); } catch (e) { return toast("Couldn't start recording"); }
     const chunks = [];
     rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
     rec._done = new Promise((res) => (rec.onstop = () => res(new Blob(chunks, { type: rec.mimeType || this.mime || "video/webm" }))));
@@ -1305,6 +1305,12 @@ const Cam = {
     this.stream = null; $("camVid").srcObject = null;
     if (this.lock) { this.lock.release().catch(() => {}); this.lock = null; }
   },
+  bitrate() { try { const s = this.stream.getVideoTracks()[0].getSettings(); return (s.width || 1280) * (s.height || 720) >= 1920 * 1080 * 0.9 ? 8000000 : 5000000; } catch (e) { return 5000000; } },
+  focus() { // keep the picture focused and exposed for a moving ball, where the phone allows it
+    try { const t = this.stream.getVideoTracks()[0], c = t.getCapabilities ? t.getCapabilities() : {}, a = {};
+      if ((c.focusMode || []).includes("continuous")) a.focusMode = "continuous";
+      if ((c.exposureMode || []).includes("continuous")) a.exposureMode = "continuous";
+      if (Object.keys(a).length) t.applyConstraints({ advanced: [a] }).catch(() => {}); } catch (e) { /* not supported */ } },
   zoom() { try { const z = this.stream.getVideoTracks()[0].getSettings().zoom; return z > 0 ? z : 1; } catch (e) { return 1; } },
   async wake() { try { if ("wakeLock" in navigator) this.lock = await navigator.wakeLock.request("screen"); } catch (e) { /* not supported */ } },
 };
@@ -1718,7 +1724,7 @@ async function openDRS() {
   if (!R.left) return toast(`${M.teams[R.by].name} have no reviews left`);
   closeSheet();
   const BT = M.teams[M.innings[R.ii].bat];
-  // ball tracking starts with marking the points by hand (automatic tracking is one tap away); UltraEdge opens at 8×
+  // ball tracking starts with marking the points by hand (automatic tracking is one tap away); UltraEdge opens at 2×
   DR = { R, how: R.how, edge: null, check: null, marks: {}, redo: null, pm: {}, pmNext: "pitch", front: 2, hgt: 0.45, track: null, mode: R.how === "lbw" ? "track" : "zoom", auto: null, manual: true, seg: null, loaded: null, zoom: 1, tx: 0, ty: 0, rate: 0.25, fielder: "", L: hand(BT, R.l.striker) === "L", part: null, url: null };
   const metas = M.video !== "off" ? await DB.segMetas(M.id) : [];
   DR.part = hasClip(R.l, metas) ? (await partsFor(R.l, metas))[0] || null : null;
@@ -1799,10 +1805,13 @@ const dvDur = () => { const v = $("dvV"); return v && isFinite(v.duration) ? v.d
 function dvStep(n) { const v = $("dvV"); v.pause(); v.currentTime = clamp(v.currentTime + n / 30, 0, dvDur() || 1e6); }
 function dvApply() { const b = $("dv"), W = b.clientWidth, H = b.clientHeight, z = DR.zoom; DR.tx = clamp(DR.tx, W - W * z, 0); DR.ty = clamp(DR.ty, H - H * z, 0);
   $("dvW").style.transform = `translate(${DR.tx}px, ${DR.ty}px) scale(${z})`; $("dvZoom").textContent = `${z}×`;
-  if (DR.mode === "zoom" && !dvBusy()) $("dvHint").textContent = z > 1 ? `${z}× · drag to the bat · tap to zoom out` : "Tap to zoom 8× on the bat"; }
+  if (DR.mode === "zoom" && !dvBusy()) $("dvHint").textContent = edgeHint(); }
+const edgeHint = () => DR.zoom >= 8 ? "8× · tap to zoom out · drag to move" : DR.zoom > 1 ? `${DR.zoom}× · tap the bat to zoom in (up to 8×)` : `Tap the bat to zoom ${EDGE_ZOOM}×`;
+// zoom so the tapped spot comes to the middle of the replay
+function dvZoomCenter(z, cx, cy) { const b = $("dv"), lx = (cx - DR.tx) / DR.zoom, ly = (cy - DR.ty) / DR.zoom; DR.zoom = z; DR.tx = b.clientWidth / 2 - lx * z; DR.ty = b.clientHeight / 2 - ly * z; dvApply(); }
 function dvZoomAt(z, cx, cy) { const lx = (cx - DR.tx) / DR.zoom, ly = (cy - DR.ty) / DR.zoom; DR.zoom = z; DR.tx = cx - lx * z; DR.ty = cy - ly * z; dvApply(); }
-// UltraEdge starts at 8×, on where the bat should be: just above the far stumps on the recording guide (drag to move)
-const EDGE_ZOOM = 8;
+// UltraEdge starts at 2× (each tap zooms in further, up to 8×), on where the bat should be: just above the far stumps on the recording guide (drag to move)
+const EDGE_ZOOM = 2;
 function dvEdgeZoom() {
   const b = $("dv"); if (!b || !DR || !b.clientWidth) return;
   const W = b.clientWidth, H = b.clientHeight, z = EDGE_ZOOM;
@@ -1825,15 +1834,15 @@ function dvMode() {
   $("dvTabs").querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("on", b.dataset.mode === DR.mode));
   const step = DR.redo || (TRACK_STEPS.find((x) => !DR.marks[x.key]) || {}).key, A = DR.auto;
   const si = TRACK_STEPS.findIndex((x) => x.key === step);
-  $("dvHint").textContent = dvBusy() ? "Tracking the ball…" : DR.mode === "zoom" ? (DR.zoom > 1 ? `${DR.zoom}× · drag to the bat · tap to zoom out` : "Tap to zoom 8× on the bat")
+  $("dvHint").textContent = dvBusy() ? "Tracking the ball…" : DR.mode === "zoom" ? edgeHint()
     : !DR.manual ? (A && A.state === "done" ? "Yellow: bounce · blue: pad · then where it was going" : "Ball tracking")
     : step ? `${si + 1}/4 · ${TRACK_STEPS[si].t}` : "All 4 points marked · open Details to redo one";
   dvDraw();
 }
 function dvTap(e) {
   const b = $("dv").getBoundingClientRect();
-  if (DR.mode === "zoom") return dvZoomAt(DR.zoom > 1 ? 1 : EDGE_ZOOM, e.clientX - b.left, e.clientY - b.top); // straight to 8× and back
-  if (!DR.manual) return dvBusy() || dvZoomAt(DR.zoom >= 8 ? 1 : DR.zoom * 2, e.clientX - b.left, e.clientY - b.top);
+  if (DR.mode === "zoom") return dvZoomCenter(DR.zoom >= 8 ? 1 : DR.zoom > 1 ? DR.zoom * 2 : EDGE_ZOOM, e.clientX - b.left, e.clientY - b.top); // 2× → 4× → 8× → back out, on the tapped spot
+  if (!DR.manual) return dvBusy() || dvZoomCenter(DR.zoom >= 8 ? 1 : DR.zoom * 2, e.clientX - b.left, e.clientY - b.top);
   const key = DR.redo || (TRACK_STEPS.find((x) => !DR.marks[x.key]) || {}).key; if (!key) return;
   const c = $("dvC"), r = c.getBoundingClientRect();
   DR.marks[key] = { x: ((e.clientX - r.left) / r.width) * c.width, y: ((e.clientY - r.top) / r.height) * c.height, t: $("dvV").currentTime };

@@ -1761,26 +1761,83 @@
   function batMats() {
     if (BAT_MATS) return BAT_MATS;
     const toon = (map, o) => new THREE.MeshToonMaterial(Object.assign({ map, gradientMap: toonRamp }, o || {}));
-    const willow = canvasTex(128, 512, (g, w, h) => {
-      const gr = g.createLinearGradient(0, 0, w, 0); // darker towards the edges, pale in the middle of the face
-      gr.addColorStop(0, "#b98446"); gr.addColorStop(0.16, "#dfb675"); gr.addColorStop(0.5, "#f1d49b"); gr.addColorStop(0.84, "#dfb675"); gr.addColorStop(1, "#b98446");
+    // English willow, painted at 256×1024: honey-coloured edges, a pale cream face, a dozen strong straight grains
+    // with fine fibres between them, a few "butterfly" flecks, the oiled toe and shoulder, a soft sheen down the middle
+    // and a handful of faint red ball marks around the sweet spot.
+    const willow = canvasTex(256, 1024, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, w, 0);
+      gr.addColorStop(0, "#9c6a32"); gr.addColorStop(0.06, "#c08a4c"); gr.addColorStop(0.18, "#e2bb7e"); gr.addColorStop(0.34, "#f0d39c");
+      gr.addColorStop(0.5, "#f6deaa"); gr.addColorStop(0.66, "#f0d39c"); gr.addColorStop(0.82, "#e2bb7e"); gr.addColorStop(0.94, "#c08a4c"); gr.addColorStop(1, "#9c6a32");
       g.fillStyle = gr; g.fillRect(0, 0, w, h);
-      for (let i = 0; i < 26; i++) { // straight willow grain running down the blade
-        const x = (i + 0.5) * (w / 26) + rand(-1.5, 1.5); g.strokeStyle = `rgba(140,88,38,${rand(0.22, 0.45)})`; g.lineWidth = rand(0.8, 1.8);
-        g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + rand(-2, 2), h * 0.35, x + rand(-2, 2), h * 0.7, x + rand(-1.5, 1.5), h); g.stroke();
+      for (let i = 0; i < 14; i++) { // gentle colour changes along the wood
+        const y = rand(0, h), r = rand(60, 200), b = g.createRadialGradient(0, 0, 0, 0, 0, r);
+        const warm = Math.random() < 0.5; b.addColorStop(0, warm ? "rgba(196,140,72,0.10)" : "rgba(255,240,205,0.12)"); b.addColorStop(1, "rgba(0,0,0,0)");
+        g.save(); g.translate(w / 2 + rand(-40, 40), y); g.scale(1, 2.4); g.fillStyle = b; g.fillRect(-w, -r, 2 * w, 2 * r); g.restore();
       }
-      const toe = g.createLinearGradient(0, h * 0.86, 0, h); toe.addColorStop(0, "rgba(120,70,30,0)"); toe.addColorStop(1, "rgba(120,70,30,0.35)");
-      g.fillStyle = toe; g.fillRect(0, h * 0.86, w, h * 0.14); // oiled toe
+      const fib = layer(w, h, (f) => { // fine fibres: many faint hairlines
+        for (let i = 0; i < 220; i++) {
+          const x = rand(0, w), y = rand(-h * 0.2, h), len = rand(h * 0.15, h * 0.7);
+          f.strokeStyle = Math.random() < 0.7 ? `rgba(150,98,44,${rand(0.1, 0.22)})` : `rgba(255,246,222,${rand(0.08, 0.2)})`;
+          f.lineWidth = rand(0.5, 1.1); f.beginPath(); f.moveTo(x, y); f.lineTo(x + rand(-1.5, 1.5), y + len); f.stroke();
+        }
+      });
+      blurOn(g, fib, 0.4);
+      const grains = layer(w, h, (f) => { // the strong grains, closer together towards the edges like a real cleft
+        const n = 13;
+        for (let i = 0; i < n; i++) {
+          const t = (i + 0.5) / n, u = 0.5 + Math.sign(t - 0.5) * Math.pow(Math.abs(t - 0.5) * 2, 1.25) / 2, x = u * w + rand(-3, 3);
+          const a = rand(0.4, 0.62) * (0.8 + Math.abs(u - 0.5)), lw = rand(1.4, 2.8);
+          f.strokeStyle = `rgba(128,78,32,${a})`; f.lineWidth = lw; f.beginPath(); f.moveTo(x, 0);
+          for (let k = 1; k <= 8; k++) f.lineTo(x + Math.sin(k * 1.3 + i) * rand(0.4, 1.6), (k / 8) * h);
+          f.stroke();
+          f.strokeStyle = `rgba(255,244,214,${a * 0.5})`; f.lineWidth = 1; f.beginPath(); f.moveTo(x + lw, 0); f.lineTo(x + lw + rand(-1, 1), h); f.stroke(); // a light edge beside each grain
+        }
+      });
+      blurOn(g, grains, 0.7);
+      for (let i = 0; i < 9; i++) { // butterfly flecks: little dark streaks in the wood
+        const x = rand(w * 0.15, w * 0.85), y = rand(h * 0.1, h * 0.9), l = rand(6, 18);
+        const fl = g.createRadialGradient(x, y, 0, x, y, l); fl.addColorStop(0, `rgba(110,64,28,${rand(0.25, 0.45)})`); fl.addColorStop(1, "rgba(110,64,28,0)");
+        g.save(); g.translate(x, y); g.scale(0.28, 1); g.translate(-x, -y); g.fillStyle = fl; g.fillRect(x - l, y - l, 2 * l, 2 * l); g.restore();
+      }
+      const sheen = g.createLinearGradient(0, 0, w, 0); // a soft polished shine down the face
+      sheen.addColorStop(0.3, "rgba(255,255,255,0)"); sheen.addColorStop(0.44, "rgba(255,252,238,0.22)"); sheen.addColorStop(0.5, "rgba(255,252,238,0.3)"); sheen.addColorStop(0.58, "rgba(255,252,238,0.12)"); sheen.addColorStop(0.72, "rgba(255,255,255,0)");
+      g.fillStyle = sheen; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 6; i++) { // faint ball marks around the sweet spot (low in the middle of the face)
+        const x = w / 2 + rand(-w * 0.2, w * 0.2), y = h * rand(0.62, 0.82), r = rand(5, 9), bm = g.createRadialGradient(x, y, 0, x, y, r);
+        bm.addColorStop(0, `rgba(170,40,40,${rand(0.1, 0.22)})`); bm.addColorStop(0.7, "rgba(150,50,40,0.06)"); bm.addColorStop(1, "rgba(150,50,40,0)");
+        g.fillStyle = bm; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+      }
+      for (const [x0, x1] of [[0, 0.075], [1, 0.925]]) { // oiled, darker edges with a bevel highlight just inside
+        const e = g.createLinearGradient(x0 * w, 0, x1 * w, 0); e.addColorStop(0, "rgba(90,54,20,0.4)"); e.addColorStop(1, "rgba(90,54,20,0)");
+        g.fillStyle = e; g.fillRect(Math.min(x0, x1) * w, 0, 0.075 * w, h);
+        g.fillStyle = "rgba(255,240,200,0.28)"; g.fillRect((x0 ? 0.9 : 0.085) * w, 0, 2, h);
+      }
+      const sh = g.createLinearGradient(0, 0, 0, h * 0.08); sh.addColorStop(0, "rgba(110,66,28,0.4)"); sh.addColorStop(1, "rgba(110,66,28,0)");
+      g.fillStyle = sh; g.fillRect(0, 0, w, h * 0.08); // the shoulder
+      const toe = g.createLinearGradient(0, h * 0.84, 0, h); toe.addColorStop(0, "rgba(120,70,30,0)"); toe.addColorStop(0.85, "rgba(110,62,26,0.42)"); toe.addColorStop(1, "rgba(70,40,18,0.6)");
+      g.fillStyle = toe; g.fillRect(0, h * 0.84, w, h * 0.16); // oiled toe
+      g.fillStyle = "rgba(35,30,28,0.75)"; g.fillRect(0, h * 0.975, w, h * 0.025); // the toe guard
     });
+    willow.anisotropy = maxAniso;
     // the extruded blade's walls are UV'd in metres (u = across, v = 1 - distance down the blade): map that onto the canvas
     willow.repeat.set(1 / 0.15, 2); willow.offset.set(0.5, -1);
-    const grip = canvasTex(64, 256, (g, w, h) => {
-      g.fillStyle = "#b91c1c"; g.fillRect(0, 0, w, h);
-      g.strokeStyle = "#5f0f0f"; g.lineWidth = 6;
-      for (let y = -w; y < h + w; y += 16) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + w * 0.7); g.stroke(); }
-      g.fillStyle = "rgba(255,255,255,0.12)"; for (let y = 0; y < h; y += 4) g.fillRect(0, y, w, 1); // rubber texture
+    const grip = canvasTex(128, 512, (g, w, h) => { // a spiral rubber grip with raised ridges and a dimpled surface
+      const base = g.createLinearGradient(0, 0, w, 0); base.addColorStop(0, "#a3161b"); base.addColorStop(0.5, "#cf2a2a"); base.addColorStop(1, "#a3161b");
+      g.fillStyle = base; g.fillRect(0, 0, w, h);
+      const step = 32, rise = step * 3; // rise is a whole number of steps, so the spiral meets itself round the back
+      for (let y = -rise - step; y < h + step; y += step) {
+        g.strokeStyle = "rgba(70,8,10,0.75)"; g.lineWidth = 7; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + rise); g.stroke(); // groove
+        g.strokeStyle = "rgba(255,150,150,0.35)"; g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, y - 6); g.lineTo(w, y + rise - 6); g.stroke(); // ridge highlight
+      }
+      for (let i = 0; i < 1400; i++) { g.fillStyle = Math.random() < 0.5 ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.12)"; g.fillRect(rand(0, w), rand(0, h), 1.5, 1.5); } // dimples
+      g.fillStyle = "#111827"; g.fillRect(0, 0, w, 14); g.fillStyle = "rgba(255,255,255,0.18)"; g.fillRect(0, 14, w, 2); // grip end band
     });
-    grip.wrapS = grip.wrapT = THREE.RepeatWrapping;
+    grip.wrapS = grip.wrapT = THREE.RepeatWrapping; grip.anisotropy = maxAniso;
+    const endGrain = canvasTex(128, 128, (g, w, h) => { // the shoulder and toe show the end grain
+      g.fillStyle = "#b98448"; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 18; i++) { g.strokeStyle = `rgba(110,66,28,${rand(0.15, 0.35)})`; g.lineWidth = rand(0.8, 1.8); const x = (i + 0.5) * (w / 18); g.beginPath(); g.moveTo(x, 0); g.lineTo(x + rand(-2, 2), h); g.stroke(); }
+    });
+    endGrain.wrapS = endGrain.wrapT = THREE.RepeatWrapping; endGrain.repeat.set(1 / 0.15, 1 / 0.05);
     const label = (draw) => canvasTex(256, 160, (g, w, h) => { g.clearRect(0, 0, w, h); draw(g, w, h); });
     const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
     const sticker = label((g, w, h) => {
@@ -1800,7 +1857,7 @@
     });
     BAT_MATS = {
       spine: toon(spine, { transparent: true, alphaTest: 0.4 }),
-      willow: toon(willow), end: T(0xc28d52), grip: toon(grip), cap: T(0x111827), splice: T(0xd9ad70),
+      willow: toon(willow), end: toon(endGrain), grip: toon(grip), willowTex: willow, cap: T(0x111827), splice: T(0xd9ad70),
       sticker: toon(sticker, { transparent: true, alphaTest: 0.4 }), toe: toon(toeLabel, { transparent: true, alphaTest: 0.4 }),
     };
     return BAT_MATS;
@@ -3699,7 +3756,7 @@
     });
     const std = (o) => new THREE.MeshStandardMaterial(o);
     PRO.mats = {
-      willow: std({ map: willow, roughness: 0.55 }), edge: std({ color: 0xc3955a, roughness: 0.6 }), grip: std({ map: grip, roughness: 0.9 }),
+      willow: std({ map: batMats().willowTex, roughness: 0.45 }), edge: std({ color: 0xc3955a, roughness: 0.6 }), grip: std({ map: batMats().grip.map, roughness: 0.9 }), // same willow and grip as the normal bat
       sticker: std({ map: sticker, roughness: 0.35 }), cap: std({ color: 0x111827, roughness: 0.6 }),
       pad: std({ color: 0xf8fafc, roughness: 0.42 }), strap: std({ color: 0x1e293b, roughness: 0.7 }),
       shoe: std({ color: 0xffffff, roughness: 0.5 }), sole: std({ color: 0x334155, roughness: 0.85 }),

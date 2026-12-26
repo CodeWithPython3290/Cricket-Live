@@ -1,7 +1,7 @@
 // Offline support: the scorer's files are kept on the phone, so it opens with no signal. Each visit shows the saved copy
 // straight away and fetches any update in the background (it's used from the next launch). Bump VERSION when releasing.
 // Updates are always checked with the server (never the browser's own cache). It only looks after the scorer's own folder, never the rest of the Cricket Live Hub app.
-const VERSION = "scorer-v10";
+const VERSION = "scorer-v12";
 const FILES = ["./app.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable.png", "./apple-touch-icon.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => {
