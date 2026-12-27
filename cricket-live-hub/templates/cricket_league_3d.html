@@ -356,6 +356,7 @@
   #rvVerdict.out { background: linear-gradient(135deg, #b91c1c, #ef4444); } #rvVerdict.notout { background: linear-gradient(135deg, #15803d, #22c55e); }
   #rvVerdict.uc { background: linear-gradient(135deg, #b45309, #f59e0b); }
   #rvVerdict.show { animation: pop 2.6s ease forwards; }
+  #rvVerdict.low { top: 76%; padding: 12px 38px; font-size: 52px; }
 
   /* ---------- game-style panels: the menus in the same dark broadcast look as the score ribbon (emerald accent kept) ---------- */
   .card { --ink: #f1f5f9; --muted: #94a3b8; --line: rgba(255,255,255,.12); --surf: rgba(255,255,255,.055); --surf-h: rgba(16,185,129,.16);
@@ -2640,11 +2641,12 @@
     S.del = null; S.swung = false; S.shot = null; S.lift = 0; S.pendingHit = null; S.crossed = false; S.bounced = false; S.frozen = false;
     S.cpuSwing = null; S.hit = null; S.result = null; S.stumpFx = null; S.catchFx = null; S.chaser = null; S.runners = null; S.celebrate = null; S.netResult = null;
     S.foot = null; S.footFor = null; S.footLocked = false; S.moveX = 0; S.padDone = false; S.padFx = null; S.loose = null; S.missTick = false; S.shuffleX = S.shuffleXk = 0.5; S.shuffleSet = false; S.appeal = null;
-    S.prevT = null; S.running = null; if ($("runBtn")) $("runBtn").classList.add("hidden");
+    S.prevT = null; S.running = null; S.holdBatters = false; if ($("runBtn")) $("runBtn").classList.add("hidden");
     clearReview(); umpireFinger(false);
     ball.visible = false; pitchMarker.visible = false; aimMarker.visible = false;
-    batsman.position.set(0.5, 0, BAT_Z); batsman.rotation.y = Math.PI / 2;
-    nonStriker.position.set(-0.9, 0, -19.4); nonStriker.rotation.y = Math.PI; stand(nonStriker);
+    // (a full rotation reset: also undoes a dive for the crease, which can still be going when the ball's over)
+    batsman.position.set(0.5, 0, BAT_Z); batsman.rotation.set(0, Math.PI / 2, 0); batsman.rotation.order = "XYZ";
+    nonStriker.position.set(-0.9, 0, -19.4); nonStriker.rotation.set(0, Math.PI, 0); nonStriker.rotation.order = "XYZ"; stand(nonStriker);
     bowler.position.set(-0.35, 0, -26.5); bowler.rotation.y = Math.PI; stand(bowler);
     keeper.position.copy(keeper.userData.home); keeper.rotation.set(0, 0, 0); // (also undoes a dive)
     fielders.forEach((f) => { f.position.copy(f.userData.home); f.rotation.set(0, 0, 0); face(f, 0, ZH); stand(f); });
@@ -3516,8 +3518,8 @@
   // crease at that end. Otherwise the ball is dead once it's back at the stumps.
   const ENDS = [{ z: 0, stumps: () => stumps, glove: V(0.25, 0.85, 0.55) }, { z: BOWL_STUMPS, stumps: () => bowlStumps, glove: V(-0.25, 0.85, BOWL_STUMPS - 0.55) }];
   function runningStep(H) {
-    const R = S.running; if (R.stage === "tv") return tvStep(H);
-    if (batKind() === "cpu" && runLead()) cpuRunThink(R, H);
+    const R = S.running;
+    if (batKind() === "cpu" && runLead() && R.stage !== "tv") cpuRunThink(R, H);
     const t = NOW - H.start, i = R.legs.length - 1;
     const moving = i >= 0 && NOW - R.legs[i] < RUN_T;
     // the batters: up and down the pitch, one run per press
@@ -3529,6 +3531,7 @@
       carryBat();
       runnerDive(R, i, moving);
     }
+    if (R.stage === "tv") return tvStep(H); // (a close run out: the batters finish their run / dive, then the umpire decides)
     const stopped = t >= (H.n - 1) * H.pdt; // the ball has come to rest (or been stopped)
     if (R.stage === "loose" && R.caughtAt) { // a catch on the way: the batters run until it's taken
       if (NOW >= R.caughtAt && !immune()) { // taken cleanly: out, and the runs don't count
@@ -3598,7 +3601,8 @@
     $("runBtn").classList.toggle("hidden", !canRun || !runLead() || batKind() !== "human"); // (online, only the batting player calls the runs; the computer calls its own)
     $("runCount").textContent = R.legs.length ? `${R.legs.length} run${R.legs.length === 1 ? "" : "s"} · max 4` : "max 4";
     if (R.resolved && !R.sent && S.mode === "online" && runLead()) { R.sent = true; send({ t: "runend", key: R.key, final: R.final }); }
-    if (R.resolved && NOW >= R.endAt) {
+    const diving = R.dive && NOW < R.legs[R.dive.leg] + RUN_T + DIVE_DOWN + DIVE_GETUP; // (let a diver get back up first)
+    if (R.resolved && NOW >= R.endAt && !diving) {
       const r = R.final;
       if (!r.out) showFlash(r.runs ? `${r.runs} RUN${r.runs > 1 ? "S" : ""}` : "DOT BALL", "#f8fafc", shotName(H.o));
       S.running = null; finishBall(r);
@@ -3612,7 +3616,8 @@
   }
   // How the batter running to this end stands as the bails come off: m = seconds of running still to do (more than 0 =
   // short of the crease: out; less than 0 = made it that long ago). The dive at the end makes up the last few cm.
-  // Within TV_CLOSE either way it's too close for the umpire: it goes to the third umpire (see startTV).
+  // Within TV_CLOSE either way it's close: the on-field umpire has to call it (and might get it wrong), and the side
+  // it goes against can review it (see startTV and startAppeal).
   const TV_CLOSE = 0.08, DIVE_WIN = 0.32;
   function runMargin(end, i) {
     if (i < 0) return null;
@@ -3653,79 +3658,108 @@
     if (judged > RUN_T + 0.04 + caution && (R.legs.length < 3 || judged > 2 * RUN_T)) { R.legs.push(NOW); sfx.bounce(); }
     else R.cpuDone = true;
   }
-  // A batter who's going to be close dives for the crease: the last few strides become a full-length dive with the bat
-  // stretched out, and they stay down a moment before getting up.
+  // A batter who's going to be close dives for the crease: a low launch off the last stride, tipping forward to full
+  // stretch with the bat reaching out ahead along the ground and the legs trailing, a short slide, a moment down, then
+  // pushing back up (the feet walk in under them, so the head and bat stay put as they stand).
+  const DIVE_PITCH = 1.42, DIVE_REACH = 1.55, DIVE_DOWN = 0.6, DIVE_GETUP = 0.5;
+  const _dqa = new THREE.Quaternion(), _dqb = new THREE.Quaternion(), _deb = new THREE.Euler();
   function runnerDive(R, i, moving) {
     const legEnd = R.legs[i] + RUN_T, threat = R.stage === "pickup" || R.stage === "throw" || R.stage === "gathered";
     if (moving && (!R.dive || R.dive.leg !== i) && threat && legEnd - NOW < DIVE_WIN) {
-      const strikerTo = i % 2 === 0 ? 1 : 0; // (R.end: the end the ball's being thrown to)
-      R.dive = { p: R.end === strikerTo ? batsman : nonStriker, t0: legEnd - DIVE_WIN, leg: i };
+      const strikerTo = i % 2 === 0 ? 1 : 0; // the striker is heading for end 1 on runs 1 and 3, end 0 on runs 2 and 4
+      // the end that's in danger: the one being thrown to, or (still being picked up) the one nearer the fielder
+      const end = R.end ?? (R.f ? (Math.abs(R.f.position.z) < Math.abs(R.f.position.z - BOWL_STUMPS) ? 0 : 1) : strikerTo);
+      R.dive = { p: end === strikerTo ? batsman : nonStriker, t0: NOW, dur: Math.max(0.14, legEnd - NOW), leg: i };
     }
     const D = R.dive; if (!D || D.leg !== i) return;
-    const e = clamp((NOW - D.t0) / DIVE_WIN, 0, 1), up = clamp((NOW - (legEnd + 0.7)) / 0.45, 0, 1), k = smooth(e) * (1 - smooth(up));
-    const p = D.p, fwd = p.rotation.y === 0 ? -1 : 1; // (facing -z or +z)
-    p.rotation.order = "YXZ"; p.rotation.x = -1.2 * k;
-    p.position.y = up > 0 ? 0 : 0.22 * Math.sin(Math.PI * e) * (e < 1 ? 1 : 0);
-    p.position.z += fwd * 0.55 * k; // (the slide carries them on a little)
-    if (k > 0.05) stand(p);
+    const e = clamp((NOW - D.t0) / D.dur, 0, 1); // the flight: launch to landing
+    const tip = smooth(clamp(e / 0.8, 0, 1)); // tipped right forward just before landing
+    const slide = smooth(clamp((NOW - legEnd) / 0.3, 0, 1));
+    const up = smooth(clamp((NOW - (legEnd + DIVE_DOWN)) / DIVE_GETUP, 0, 1));
+    const k = tip * (1 - up); if (k <= 0.002 && up >= 1) return;
+    const p = D.p, fwd = Math.cos(p.rotation.y) > 0 ? -1 : 1; // (facing -z or +z)
+    // the feet end up behind the body (so it's the bat, not the feet, that reaches the line), plus a little slide
+    p.position.z += fwd * (-DIVE_REACH * k + 0.4 * slide * (1 - up));
+    // the limbs blend from the running stride into the dive quickly (no snap), and back out as they get up
+    divePose(p, k, smooth(clamp(e / 0.35, 0, 1)) * (1 - up), 0.16 * Math.sin(Math.PI * e) * (1 - up));
+    if (up > 0 && up < 1) crouchCatch(p, Math.sin(Math.PI * up) * 0.7); // (through a crouch as they get up)
   }
-  // ---------------- the third umpire: a close run out is checked on the replay (it doesn't use up a review)
-  function startTV(R, tv, direct) {
-    R.stage = "tv"; R.tv = Object.assign({ t0: NOW, shown: 0 }, tv); R.resolved = true; R.endAt = NOW + 6.8;
-    $("runBtn").classList.add("hidden"); ball.visible = false;
-    showFlash("HOWZAT?", "#fbbf24", `${direct ? "Direct hit! " : ""}It's close: referred to the third umpire`); crowdCheer = Math.max(crowdCheer, 0.6);
-  }
-  function tvStep(H) {
-    const R = S.running, T = R.tv, t = NOW - T.t0, inn = S.inn;
-    if (R.resolved && !R.sent && S.mode === "online" && runLead()) { R.sent = true; send({ t: "runend", key: R.key, final: R.final }); }
-    const out = R.final.out === "run out", who = inn.batters[T.outNon ? inn.non : inn.striker];
-    if (t > 0.9 && !T.shown) { // the replay: frozen as the bails come off, side-on to the crease
-      T.shown = 1;
-      $("rvTitle").textContent = "Third umpire · Run out"; $("rvPips").innerHTML = "";
-      $("rvSub").textContent = "Was the bat grounded behind the line?";
-      $("rvRows").innerHTML = pill("Bat", "checking…", "wait") + pill("Bails", "checking…", "wait");
-      $("rvWave").classList.add("hidden");
-      for (const id of ["review", "rvShade"]) $(id).classList.remove("hidden");
-      restartAnim($("rvIntro"), "show");
-      // whoever was running to that end, stretched out in the dive with the bat just short of / over the line
-      const i = R.legs.length - 1, strikerTo = i % 2 === 0 ? 1 : 0, p = T.end === strikerTo ? batsman : nonStriker;
-      const dirZ = T.end === 0 ? 1 : -1, creaseZ = T.end === 0 ? -1.22 : BOWL_STUMPS + 1.22;
-      p.rotation.order = "YXZ"; p.rotation.set(-1.2, T.end === 0 ? Math.PI : 0, 0); p.position.set(p === batsman ? 0.6 : -0.6, 0, creaseZ - dirZ * 1.2); stand(p);
-      if (p === batsman) carryBat();
+  // The dive's body shape: k = how far tipped over (0 upright .. 1 flat out), w = how much of the dive pose the limbs
+  // take on (over whatever they were doing), hop = height off the ground on the launch.
+  function divePose(p, k, w, hop) {
+    const U = p.userData, mix = (g, x) => { g.rotation.x = lerp(g.rotation.x, x, w); };
+    p.rotation.order = "YXZ"; p.rotation.x = -DIVE_PITCH * k;
+    p.position.y = hop + 0.13 * k; // lying on the grass (body clear of it, not sunk into it)
+    // legs trailing with the knees a little bent and toes pointing back, back slightly arched, head up looking at the
+    // crease, both arms stretched out in front (the bat hand furthest)
+    U.hips.rotation.set(0, 0, 0); U.hips.position.x = U.hips.position.z = 0;
+    mix(U.hipL, -0.12 * k); mix(U.hipR, 0.18 * k); mix(U.knL, -0.35 * k); mix(U.knR, -0.7 * k);
+    mix(U.anL, 0.5 * k); mix(U.anR, 0.5 * k); mix(U.spine, 0.12 * k); mix(U.headG, 0.75 * k);
+    U.hips.position.y = lerp(U.hips.position.y, HIP_Y, w);
+    // (a positive shoulder angle swings the arm up in front: the arms reach forward over the head, not up behind it)
+    mix(U.shL, 2.6 * k); U.shL.rotation.z = lerp(U.shL.rotation.z, -0.14 - 0.2 * k, w); mix(U.elL, 0.15 + 0.2 * k);
+    if (p === batsman) {
+      // the bat out at full stretch ahead of the head, face down, its toe skimming the turf
       p.updateMatrixWorld(true);
-      const toe = (p === batsman ? batBlade : nsBat).localToWorld(V(0, -0.74, 0));
-      p.position.z += creaseZ - dirZ * T.m * 2.4 - toe.z; // the bat's toe that far short of (or over) the line
-      T.x = p.position.x; T.creaseZ = creaseZ; T.p = p;
-      const line = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.05), new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.9 }));
-      line.rotation.x = -Math.PI / 2; line.position.set(0, 0.031, creaseZ); scene.add(line); REVIEW.objs.push(line);
-    }
-    if (T.p) { T.p.rotation.order = "YXZ"; T.p.rotation.x = -1.2; } // (held in the frozen frame)
-    if (T.shown) ball.visible = false;
-    const cm = Math.max(1, Math.round(Math.abs(T.m) * 240));
-    if (t > 2.6 && T.shown === 1) { T.shown = 2; $("rvRows").innerHTML = pill("Bat", out ? `${cm} cm short` : `in by ${cm} cm`, out ? "no" : "ok") + pill("Bails", "checking…", "wait"); }
-    if (t > 3.1 && T.shown === 2) { T.shown = 3; $("rvRows").innerHTML = pill("Bat", out ? `${cm} cm short` : `in by ${cm} cm`, out ? "no" : "ok") + pill("Bails", "off", "info"); }
-    if (t > 3.7 && T.shown === 3) {
-      T.shown = 4;
-      const v = $("rvVerdict"); v.className = out ? "out" : "notout";
-      v.innerHTML = `${out ? "OUT" : "NOT OUT"}<small>${out ? `Run out · ${esc(who.name)} short by ${cm} cm` : `${esc(who.name)} made it by ${cm} cm`}</small>`;
-      restartAnim(v, "show");
-      if (out) { sfx.wicket(); crowdCheer = 0.9; S.celebrate = { t0: NOW }; boardEvent("RUN OUT!", `${who.name} run out`, "#ef4444"); }
-      else { crowdCheer = 0.5; if (batKind() === "human") achUnlock("tvSafe"); }
-    }
-    if (NOW >= R.endAt) {
-      if (T.p) { T.p.rotation.x = 0; T.p.position.y = 0; }
-      clearReview(); S.running = null; finishBall(R.final);
+      // (it swings straight out in front early in the dive: blended as a rotation, so it never flips up over the head)
+      const sh = p.worldToLocal(U.shR.getWorldPosition(V())), wb = smooth(Math.min(1, k * 1.6));
+      batPivot.position.lerp(V(sh.x - 0.04, sh.y + ARM_REACH * 0.94, sh.z - 0.06), wb);
+      _dqa.copy(batPivot.quaternion); _dqb.setFromEuler(_deb.set(Math.PI - 0.22, 0, 0, "YZX"));
+      batPivot.quaternion.slerpQuaternions(_dqa, _dqb, wb);
+      p.updateMatrixWorld(true);
+      solveArm(U, "R", batBlade.localToWorld(GRIP_TOP.clone()), V(1, 0, 0.3));
+    } else {
+      mix(U.shR, 2.95 * k); U.shR.rotation.z = lerp(U.shR.rotation.z, 0.14 + 0.05 * k, w); mix(U.elR, 0.15 - 0.1 * k); // (the bat's in that hand)
     }
   }
-  function breakStumps(end, direct) {
+  // ---------------- a close run out: the on-field umpire's decision, which the side it goes against can review
+  function startTV(R, tv, direct) {
+    R.stage = "tv"; R.tv = Object.assign({ t0: NOW }, tv); R.resolved = true;
+    $("runBtn").classList.add("hidden");
+    if (direct) showToast("Direct hit!");
+  }
+  function tvStep(H) { // the batters finish their run (and get up from a dive), then the umpire gives it
+    const R = S.running, T = R.tv;
+    if (!R.sent && S.mode === "online" && runLead()) { R.sent = true; send({ t: "runend", key: R.key, final: R.final }); }
+    const D = R.dive, i = R.legs.length - 1;
+    const ready = Math.max(T.t0 + 0.8, R.legs[i] + RUN_T + 0.25, D ? R.legs[D.leg] + RUN_T + DIVE_DOWN + DIVE_GETUP : 0);
+    if (NOW < ready) return;
+    S.running = null;
+    startAppeal({ kind: "runout", given: T.given, truth: T.truth, tv: T,
+      outRes: { out: "run out", runs: T.leg, outNon: T.outNon }, safeRes: { runs: T.leg + 1 } });
+  }
+  // The review's replay: frozen as the bails come off, side-on to the crease, with just the diver (stretched out, the
+  // bat reaching for the line), the stumps and the crease in shot.
+  function runoutReplay(R) {
+    const T = R.ap.tv, strikerTo = T.leg % 2 === 0 ? 1 : 0, p = T.end === strikerTo ? batsman : nonStriker;
+    const dirZ = T.end === 0 ? 1 : -1, creaseZ = T.end === 0 ? -1.22 : BOWL_STUMPS + 1.22;
+    for (const o of [batsman, nonStriker, bowler, keeper, umpire, ball, ...fielders]) if (o !== p && o.visible) { o.visible = false; REVIEW.hidden.push(o); }
+    p.visible = true;
+    p.rotation.set(0, T.end === 0 ? Math.PI : 0, 0); p.position.set(p === batsman ? 0.8 : -0.8, 0, creaseZ - dirZ * 1.2); stand(p);
+    if (p === batsman) carryBat();
+    divePose(p, 1, 1, 0);
+    p.updateMatrixWorld(true);
+    const toe = (p === batsman ? batBlade : nsBat).localToWorld(V(0, -0.74, 0));
+    p.position.z += creaseZ - dirZ * T.m * 2.4 - toe.z; // the bat's toe that far short of (or over) the line
+    R.cam = { x: p.position.x, creaseZ }; R.diver = p;
+    const line = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.05), new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.9 }));
+    line.rotation.x = -Math.PI / 2; line.position.set(0, 0.031, creaseZ); scene.add(line); REVIEW.objs.push(line);
+  }  function breakStumps(end, direct) {
     const R = S.running, i = R.legs.length - 1, moving = i >= 0 && NOW - R.legs[i] < RUN_T, set = ENDS[end].stumps();
     S.stumpFx = { t0: NOW, set, vel: set.bails.map(() => V(rand(-1.5, 1.5), rand(2.5, 4), rand(-2, 2))), tilt: set.parts.map(() => (direct ? rand(0.3, 0.9) : 0)) };
     stumpsSound();
     const nf = runLead() ? null : R.net.final; // (following online: the result the batting player's computer reached)
     const mm = nf ? null : runMargin(end, i);
-    if (nf ? nf.tv : mm && Math.abs(mm.m) < TV_CLOSE) { // too close to call: the third umpire decides (online, both screens show it)
-      const tv = nf ? nf.tv : { m: mm.m, end, outNon: mm.outNon };
-      R.final = nf || (mm.m > 0 ? { out: "run out", runs: i, outNon: mm.outNon, tv } : { runs: R.legs.length, tv });
+    if (nf ? nf.tv : mm && Math.abs(mm.m) < TV_CLOSE) {
+      // A close one: the on-field umpire gives it out or not out (the closer it is, the likelier they get it wrong),
+      // and the side it goes against can review it. Online, the batting player's computer makes the umpire's call
+      // and sends it with the result, so both screens show the same decision.
+      let tv = nf && nf.tv;
+      if (!tv) {
+        const truth = mm.m > 0, acc = 0.6 + 0.35 * clamp(Math.abs(mm.m) / TV_CLOSE, 0, 1);
+        tv = { m: mm.m, end, outNon: mm.outNon, leg: i, truth, given: Math.random() < acc ? truth : !truth };
+      }
+      R.final = nf || (tv.given ? { out: "run out", runs: i, outNon: tv.outNon, tv } : { runs: R.legs.length, tv });
       return startTV(R, tv, direct);
     }
     const short = nf ? (nf.out === "run out" ? { outNon: !!nf.outNon } : null) : mm && mm.m > 0 ? mm : null;
@@ -3954,7 +3988,7 @@
 
   // ---------------- the appeal and the on-field decision
   function startAppeal(ap) {
-    const inn = S.inn, label = ap.kind === "lbw" ? "LBW" : "Caught behind";
+    const inn = S.inn, label = ap.kind === "lbw" ? "LBW" : ap.kind === "runout" ? "Run out" : "Caught behind";
     S.appeal = Object.assign({}, ap, { until: NOW + 2.2, cpuAt: 0, side: null, t0: NOW });
     S.phase = "appeal"; S.celebrate = { t0: NOW }; pitchMarker.visible = false; // bowler and fielders go up
     showFlash(ap.given ? "OUT!" : "NOT OUT", ap.given ? "#ef4444" : "#f1f5f9", ap.given ? `${label} · umpire's decision` : `${label} appeal turned down`);
@@ -3984,12 +4018,13 @@
   function finishAppeal(out, how) {
     const ap = S.appeal; if (!ap) return;
     S.appeal = null; hideDrs(); clearReview(!!how); umpireFinger(out); // (after a review, its verdict banner fades out by itself)
-    const st = S.inn.batters[S.inn.striker], kind = ap.kind === "lbw" ? "lbw" : "caught";
+    const ro = ap.kind === "runout", st = S.inn.batters[ro && ap.tv.outNon ? S.inn.non : S.inn.striker], kind = ap.kind === "lbw" ? "lbw" : "caught";
     if (out) {
       sfx.wicket(); crowdCheer = 0.8; S.celebrate = { t0: NOW };
-      boardEvent("OUT!", ap.kind === "lbw" ? `${st.name} lbw` : `${st.name} c ${fielderName(ap.catcher)}`, "#ef4444");
+      boardEvent(ro ? "RUN OUT!" : "OUT!", ro ? `${st.name} run out` : ap.kind === "lbw" ? `${st.name} lbw` : `${st.name} c ${fielderName(ap.catcher)}`, "#ef4444");
     } else S.celebrate = null;
-    S.result = out ? { out: kind } : { runs: 0 }; S.phase = "dead"; S.deadEnd = NOW + 1.4;
+    if (ro && !out && how && ap.side === S.inn.bat && batKind() === "human") achUnlock("tvSafe"); // survived a run-out review
+    S.result = ro ? (out ? ap.outRes : ap.safeRes) : out ? { out: kind } : { runs: 0 }; S.holdBatters = ro; S.phase = "dead"; S.deadEnd = NOW + 1.4;
   }
 
   // ---------------- DRS
@@ -4174,6 +4209,18 @@
     const d = S.del, lbw = ap.kind === "lbw";
     S.phase = "review"; // (a review is only lost if it fails: see the verdict below)
     S.review = { start: NOW, ap, d, lbw, done: false, shown: 0 };
+    if (ap.kind === "runout") { // the replay of the dive, side-on to the crease
+      S.review.runout = true; S.celebrate = null; umpireFinger(false);
+      $("rvTitle").textContent = `${S.teams[ap.side].key} review · Run out`;
+      $("rvPips").innerHTML = pips(S.inn.drs[ap.side]);
+      $("rvSub").textContent = "Third umpire · was the bat grounded behind the line?";
+      $("rvRows").innerHTML = pill("Bat", "checking…", "wait") + pill("Bails", "checking…", "wait");
+      $("rvWave").classList.add("hidden");
+      for (const id of ["review", "rvShade"]) $(id).classList.remove("hidden");
+      restartAnim($("rvIntro"), "show");
+      runoutReplay(S.review);
+      return;
+    }
     $("rvTitle").textContent = `${S.teams[ap.side].key} review · ${lbw ? "LBW" : "Caught behind"}`;
     $("rvPips").innerHTML = pips(S.inn.drs[ap.side]);
     $("rvSub").textContent = lbw ? "Ball tracking" : "UltraEdge · bat and ball, frame by frame";
@@ -4255,6 +4302,12 @@
         R.shown = due;
         $("rvRows").innerHTML = R.devRow + rows.map(([k, v], i) => (i < due ? pill(k, v, pillCls(v)) : pill(k, "checking…", "wait"))).join("");
       }
+    } else if (R.runout) { // the run-out replay: the bat's position against the line, then whether the bails were off
+      R.diver.rotation.order = "YXZ"; R.diver.rotation.x = -DIVE_PITCH; // (held in the frozen frame)
+      const out = ap.truth, cm = Math.max(1, Math.round(Math.abs(ap.tv.m) * 240));
+      const bat = pill("Bat", out ? `${cm} cm short` : `in by ${cm} cm`, out ? "no" : "ok");
+      const due = t > 3.2 ? 2 : t > 2.2 ? 1 : 0;
+      if (due > R.shown) { R.shown = due; $("rvRows").innerHTML = bat + (due > 1 ? pill("Bails", "off", "info") : pill("Bails", "checking…", "wait")); }
     } else { // UltraEdge close-up: the ball creeps past the bat in slow motion while the trace scrolls
       // Touched the bat: it visibly changes direction there, either carrying on through the air (a catch) or
       // straight down into the ground and up again (a bump ball). Missed: it carries straight on, undeflected.
@@ -4302,13 +4355,13 @@
     if (t > 4.2 && !R.done) {
       R.done = true;
       const tr = ap.track, uc = R.lbw && tr.out && tr.wickets === "umpire's call";
-      R.final = R.lbw ? (uc ? ap.given : tr.out) : ap.truth && ap.carried !== false; // out only if it hit the bat and carried
+      R.final = R.runout ? ap.truth : R.lbw ? (uc ? ap.given : tr.out) : ap.truth && ap.carried !== false; // out only if it hit the bat and carried
       R.how = uc ? "Umpire's call · decision stands" : R.final === ap.given ? "Decision stands" : "Decision overturned!";
       if (!uc && R.final !== ap.given && S.teams[ap.side].kind === "human") achUnlock("review");
       if (R.final === ap.given && !uc) S.inn.drs[ap.side]--; // an unsuccessful review is lost; overturned or umpire's call, it's kept
       $("rvPips").innerHTML = pips(S.inn.drs[ap.side]);
       const v = $("rvVerdict"), left = S.inn.drs[ap.side];
-      v.className = uc ? "uc" : R.final ? "out" : "notout";
+      v.className = (uc ? "uc" : R.final ? "out" : "notout") + (R.runout ? " low" : ""); // (run out: below the diver, not over them)
       v.innerHTML = `${R.final ? "OUT" : "NOT OUT"}<small>${R.how} · ${S.teams[ap.side].key} have ${left} review${left === 1 ? "" : "s"} left</small>`;
       restartAnim(v, "show");
     }
@@ -4467,6 +4520,7 @@
       if (c.start && NOW < c.start) face(f, c.target.x, c.target.z); // reacting to the shot
       else if (dist > 0.3) { f.position.addScaledVector(to.normalize(), Math.min(dist, c.speed * dt)); face(f, c.target.x, c.target.z); animRun(f, NOW * 13, 1); }
       else if (f !== keeper) stand(f);
+      else keeperPose(f, 0.55); // (got there: down to gather it, not frozen mid-stride)
     }
     if (!(S.chaser && S.chaser.f === keeper)) keeperPose(keeper, S.phase === "hit" ? 0.3 : 1);
     // dropped it: once they're back on their feet (or straight away, standing up), the fielder goes after the ball
@@ -4510,7 +4564,12 @@
       });
     }
     if (S.loose && S.phase !== "delivery" && S.phase !== "review") looseStep(dt); // (after the hit replay, so it wins)
-    if (!S.runners && !(S.running && S.running.legs.length)) batsmanPose(dt);
+    // a dive that was still going when the ball ended: back on their feet (the next ball must never start lying down)
+    // (the run-out replay holds the diver down on purpose; while the umpire decides, the batters stay where they finished)
+    const roReview = (S.phase === "review" && S.review && S.review.runout) || (S.phase === "appeal" && S.appeal && S.appeal.kind === "runout") || S.holdBatters;
+    if (!roReview && !(S.running && S.running.dive))
+      for (const r of [batsman, nonStriker]) if (r.rotation.x) { r.rotation.x = r.rotation.z = 0; r.position.y = 0; stand(r); if (r === batsman) carryBat(); }
+    if (!S.runners && !(S.running && S.running.legs.length) && !roReview) batsmanPose(dt);
     if (S.phase !== lastPhase) { lastPhase = S.phase; updateStatus(); }
   }
 
@@ -4915,7 +4974,7 @@
   const SHOT_HOLD = 1.0; // seconds over which the camera eases from showing the stroke to following the ball
   function updateCamera(dt) {
     let pos, look, speed = 4, lookSpeed = 6;
-    const TV = S.running && S.running.stage === "tv" && S.running.tv.p ? S.running.tv : null;
+    const TV = S.phase === "review" && S.review && S.review.runout && S.review.cam ? S.review.cam : null;
     if (TV) { // the third umpire's replay: low and side-on, looking along the popping crease
       // (from the runner's side, so the stumps aren't in the way)
       pos = V(TV.x + (TV.x >= 0 ? 8 : -8), 1.1, TV.creaseZ); look = V(TV.x, 0.25, TV.creaseZ); speed = 60; lookSpeed = 60;
@@ -5469,7 +5528,7 @@
     ["fours10", "🔟", "Boundary hunter", "Hit 10 fours", "cFours", 10],
     ["wkts10", "🎯", "Wicket taker", "Take 10 wickets", "cWkts", 10],
     ["review", "📺", "Upstairs", "Win a DRS review"],
-    ["tvSafe", "😮‍💨", "Close call", "Survive a third-umpire run-out review"],
+    ["tvSafe", "😮‍💨", "Close call", "Review a close run out and be given not out"],
     ["runout", "⚡", "Direct action", "Run out a batter while you're fielding"],
     ["scenarioWin", "🧊", "Ice cool", "Win a match scenario"],
     ["fifty", "⭐", "Half-century", "Score 50 with one batter"],
