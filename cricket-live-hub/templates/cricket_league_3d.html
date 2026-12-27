@@ -1708,16 +1708,46 @@
   function crease(w, d, x, z) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), lineMat); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.02, z); scene.add(m); }
   crease(3.66, 0.05, 0, -1.22); crease(3.66, 0.05, 0, BOWL_STUMPS + 1.22); crease(2.64, 0.05, 0, 0); crease(2.64, 0.05, 0, BOWL_STUMPS);
   for (const x of [-1.32, 1.32]) { crease(0.05, 2.44, x, -1.22); crease(0.05, 2.44, x, BOWL_STUMPS + 1.22); }
+  // Stumps and bails in real wood: pale ash with fine grain running up the stump (a little darker and scuffed near the
+  // ground), a slight taper, a domed top with the groove the bail sits in, and turned bails (a barrel with a spigot at
+  // each end), lit like the rest of the ground rather than flat-shaded.
+  const stumpWood = (() => {
+    const t = canvasTex(64, 512, (g, w, h) => {
+      g.fillStyle = "#ead7ab"; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 46; i++) { // grain lines, wavering up the length
+        const x0 = Math.random() * w, a = 0.6 + Math.random() * 1.6, ph = Math.random() * 6;
+        g.strokeStyle = `rgba(${120 + Math.random() * 40},${80 + Math.random() * 30},${40 + Math.random() * 20},${0.06 + Math.random() * 0.12})`;
+        g.lineWidth = 0.6 + Math.random() * 1.4; g.beginPath();
+        for (let y = 0; y <= h; y += 16) { const x = x0 + Math.sin(y / 90 + ph) * a; if (y) g.lineTo(x, y); else g.moveTo(x, y); }
+        g.stroke();
+      }
+      const dirt = g.createLinearGradient(0, h * 0.8, 0, h); // (texture v runs top to bottom: the bottom is in the soil)
+      dirt.addColorStop(0, "rgba(110,80,45,0)"); dirt.addColorStop(1, "rgba(110,80,45,.35)"); g.fillStyle = dirt; g.fillRect(0, h * 0.8, w, h * 0.2);
+      for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(90,60,30,${Math.random() * 0.12})`; g.fillRect(Math.random() * w, h * 0.55 + Math.random() * h * 0.45, 1 + Math.random() * 3, 1); } // ball marks
+    });
+    t.anisotropy = 4; return t;
+  })();
+  const stumpMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: stumpWood, roughness: 0.55, metalness: 0 });
+  const bailMat = new THREE.MeshStandardMaterial({ color: 0xf1e2bf, map: stumpWood, roughness: 0.45, metalness: 0 });
+  const stumpGeo = new THREE.CylinderGeometry(0.0185, 0.0205, 0.69, 20, 1, true);
+  const stumpTopGeo = new THREE.SphereGeometry(0.0185, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+  const stumpGroove = new THREE.TorusGeometry(0.0188, 0.0022, 6, 20);
+  const grooveMat = new THREE.MeshStandardMaterial({ color: 0x8a6a3c, roughness: 0.8 });
+  const bailGeo = new THREE.LatheGeometry([[0.0005, -0.056], [0.0055, -0.056], [0.0055, -0.043], [0.010, -0.039], [0.0115, -0.022],
+    [0.0085, -0.006], [0.0085, 0.006], [0.0115, 0.022], [0.010, 0.039], [0.0055, 0.043], [0.0055, 0.056], [0.0005, 0.056]].map(([r, y]) => new THREE.Vector2(r, y)), 16);
   function makeStumps(z) {
     const g = new THREE.Group(); g.position.z = z;
-    const sm = M(0xf4e4bc), parts = [], bails = [];
+    const parts = [], bails = [];
     for (const x of [-0.11, 0, 0.11]) {
-      const p = new THREE.Group(); p.position.x = x;
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.71, 8), sm); m.position.y = 0.355; m.castShadow = true;
-      p.add(m); g.add(p); parts.push(p);
+      const p = new THREE.Group(); p.position.x = x; // (pivots at the ground, so a stump knocked back leans from its base)
+      const m = new THREE.Mesh(stumpGeo, stumpMat); m.position.y = 0.345; m.castShadow = true; p.add(m);
+      const top = new THREE.Mesh(stumpTopGeo, stumpMat); top.position.y = 0.69; top.castShadow = true; p.add(top);
+      const gr = new THREE.Mesh(stumpGroove, grooveMat); gr.rotation.x = Math.PI / 2; gr.position.y = 0.674; p.add(gr);
+      g.add(p); parts.push(p);
     }
-    for (const x of [-0.055, 0.055]) {
-      const b = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.025, 0.025), sm); b.position.set(x, 0.725, 0); b.userData.home = b.position.clone();
+    for (const x of [-0.055, 0.055]) { // (a group: the broken-stumps animation spins it, the turned bail inside lies across)
+      const b = new THREE.Group(); b.position.set(x, 0.704, 0); b.userData.home = b.position.clone();
+      const m = new THREE.Mesh(bailGeo, bailMat); m.rotation.z = Math.PI / 2; m.castShadow = true; b.add(m);
       g.add(b); bails.push(b);
     }
     scene.add(g); return { g, parts, bails };
@@ -2098,7 +2128,12 @@
     const p = rayCircle(V(0, 0, ZH), dirVec(a), BOUNDARY - 3.5);
     return [Math.hypot(p.x, p.z - ZH), a];
   });
-  const fielderName = (idx) => (idx === -1 ? "the keeper" : FIELD_SPEC[idx][0]);
+  const fielderName = (idx) => (idx === -1 ? "the keeper" : idx === -2 ? "the bowler" : FIELD_SPEC[idx][0]);
+  const caughtBy = (idx) => (idx === -2 ? "c & b" : `c ${fielderName(idx)}`); // (caught by the bowler: "caught and bowled")
+  // Who fields: -1 = the keeper, -2 = the bowler (from where the follow-through ends), 0.. = the fielders.
+  const BOWLER_FIELD = V(-0.35, 0, -17.6);
+  const fieldP = (idx) => (idx === -1 ? keeper : idx === -2 ? bowler : fielders[idx]);
+  const fieldHome = (idx) => (idx === -1 ? keeper.userData.home : idx === -2 ? BOWLER_FIELD : fielders[idx].userData.home);
   const fielders = FIELD.map(([r, a]) => {
     const f = makePlayer(kit("CSK"));
     f.userData.home = V(0, 0, ZH).addScaledVector(dirVec(a), r); f.userData.ready = 0;
@@ -3269,11 +3304,16 @@
       // catches are taken from just off the grass to just above the head
       if (mode === "catch" ? y < 0.12 || y > 1.6 : mode === "dive" ? y < 0.12 || y > 1.3 : mode === "gdive" ? y > 0.9 : y > 1.4) continue;
       if ((mode === "dive" || mode === "gdive") && t < 0.2) continue; // nobody can launch a full-length dive before they've even reacted
-      for (let idx = -1; idx < fielders.length; idx++) {
+      for (let j = -1; j <= fielders.length; j++) {
+        const idx = j === fielders.length ? -2 : j; // (the bowler last: a fielder who can get there as well takes it)
         if (exclude && exclude.has(idx)) continue;
-        if (mode === "gdive" && idx === -1) continue; // (the keeper has their own job)
-        const h = idx === -1 ? keeper.userData.home : fielders[idx].userData.home;
-        const reach = (mode === "catch" ? 1.0 : mode === "dive" ? 1.0 + DIVE_LEN : mode === "gdive" ? 1.3 + DIVE_LEN : 1.3) + (idx === -1 ? 3.5 : RUN_SPEED) * Math.max(0, t - REACT);
+        if (mode === "gdive" && idx < 0) continue; // (the keeper has their own job; the bowler isn't chasing to the rope)
+        const h = fieldHome(idx);
+        // (the bowler is still finishing the follow-through: slower to react, and only gets to what's within a few
+        // strides, a dive or a hand stuck out: return catches and straight hits back past them)
+        const react = idx === -2 ? REACT + 0.3 : REACT, speed = idx === -1 ? 3.5 : idx === -2 ? 3.5 : RUN_SPEED;
+        let reach = (mode === "catch" ? 1.0 : mode === "dive" ? 1.0 + DIVE_LEN : mode === "gdive" ? 1.3 + DIVE_LEN : idx === -2 ? 0.9 : 1.3) + speed * Math.max(0, t - react);
+        if (idx === -2) reach = Math.min(reach, mode === "dive" ? 3.2 : 2.2);
         if (Math.hypot(h.x - x, h.z - z) <= reach) return { i, idx };
       }
     }
@@ -3365,7 +3405,7 @@
         const f = findFielder(pts, from, pts.length, "stop", tried);
         if (!f) break;
         const deep = f.idx >= 0 && FIELD_SPEC[f.idx][2] === "deep";
-        if (Math.random() < (o.fast ? (deep ? 0.75 : 0.6) : STOP_RATE)) { who = f.idx; eventI = f.i; o.stopped = true; pts = pts.slice(0, f.i + 1); break; }
+        if (Math.random() < (f.idx === -2 ? (o.fast ? 0.2 : 0.4) : o.fast ? (deep ? 0.75 : 0.6) : STOP_RATE)) { /* (the bowler, off balance: often it's past them) */ who = f.idx; eventI = f.i; o.stopped = true; pts = pts.slice(0, f.i + 1); break; }
         // a fumble while running to it: but if the ball then comes straight at the fielder (into the body, no need to
         // move) they get behind it and keep it in. A ball never runs through a fielder to the rope.
         if (f.idx >= 0) {
@@ -3404,12 +3444,12 @@
     if ((pts.length - 1) % 2) path.push(...pts[pts.length - 1].map(round));
     // a thin nick taken by the keeper or slip has to be given by the umpire, who gets it right 85% of the time
     // (a skied edge is plain to see: no decision needed)
-    if (o.out && o.edge && o.thin && !immune() && (o.catcher === -1 || FIELD_SPEC[o.catcher][0] === "slip")) {
+    if (o.out && o.edge && o.thin && !immune() && (o.catcher === -1 || (o.catcher >= 0 && FIELD_SPEC[o.catcher][0] === "slip"))) {
       o.appeal = { kind: "edge", truth: true, carried: true, given: Math.random() < UMPIRE_ACC, catcher: o.catcher };
     }
     // a bump ball (off the edge, into the ground, then into the gloves) looks like a catch: the fielders go up, and
     // now and then the umpire is fooled. A review shows it bounced: not out.
-    if (o.bump && o.stopped && !immune() && (who === -1 || FIELD_SPEC[who][0] === "slip") && Math.random() < 0.7) {
+    if (o.bump && o.stopped && !immune() && (who === -1 || (who >= 0 && FIELD_SPEC[who][0] === "slip")) && Math.random() < 0.7) {
       o.appeal = { kind: "edge", truth: true, carried: false, given: Math.random() > UMPIRE_ACC, catcher: who };
     }
     return { path, pdt: SIM_DT * 2, flashT: flashI * SIM_DT, eventT: eventI !== null ? eventI * SIM_DT : null, who, o };
@@ -3422,7 +3462,7 @@
     const P0 = at(0), endP = at(n - 1);
     let f, target, speed = 7, delay = REACT;
     if (h.who !== null && h.who !== undefined) { // the fielder who catches / stops / drops it runs to that spot in time
-      f = h.who === -1 ? keeper : fielders[h.who];
+      f = fieldP(h.who);
       const ci = Math.min(n - 1, Math.round(h.eventT / h.pdt)), cp = at(ci);
       const inc = cp.clone().sub(at(Math.max(0, ci - 1))).setY(0);
       if (inc.lengthSq() < 1e-8) inc.set(0, 0, 1);
@@ -3537,12 +3577,12 @@
       if (NOW >= R.caughtAt && !immune()) { // taken cleanly: out, and the runs don't count
         R.final = { out: "caught", runs: 0 }; R.resolved = true; R.stage = "caught"; R.endAt = NOW + 2.2; $("runBtn").classList.add("hidden");
       } else if (NOW >= R.caughtAt + (H.o.dive ? DIVE_REST + DIVE_UP : 0.25)) { // off a no-ball / free hit: not out, so it's thrown in
-        const f = H.o.catcher === -1 ? keeper : fielders[H.o.catcher];
+        const f = fieldP(H.o.catcher);
         S.catchFx = null; f.rotation.x = 0; f.position.y = 0; R.caughtAt = 0; pickUp(f);
       }
     } else if (R.stage === "loose" && R.diveAt) { // a diving stop: back on their feet with the ball, then the throw
       if (NOW >= R.diveAt + DIVE_REST + DIVE_UP) {
-        const f = S.catchFx ? S.catchFx.f : fielders[H.o.stopper];
+        const f = S.catchFx ? S.catchFx.f : fieldP(H.o.stopper);
         S.catchFx = null; f.rotation.x = 0; f.position.y = 0; R.diveAt = 0; pickUp(f);
       }
     } else if (R.stage === "loose") {
@@ -3728,22 +3768,58 @@
     startAppeal({ kind: "runout", given: T.given, truth: T.truth, tv: T,
       outRes: { out: "run out", runs: T.leg, outNon: T.outNon }, safeRes: { runs: T.leg + 1 } });
   }
-  // The review's replay: frozen as the bails come off, side-on to the crease, with just the diver (stretched out, the
-  // bat reaching for the line), the stumps and the crease in shot.
+  // The review's replay, in slow motion and seen from the bowler's end, straight down the pitch at those wickets: the
+  // throw coming in (straight at the stumps, or into the keeper's / bowler's gloves and on to them), the batter
+  // running, diving and sliding with the bat reaching for the line, and the bails coming off. It holds for a moment on
+  // the frame where they come off (that's the one that decides it), then plays on. Everyone else stays where they are.
+  // Rebuilt from the facts of the run out (which end, where the throw came from, how close), so it's the same online.
+  const RO_SLIDE = 2.4, RO_RUN = 6.2; // m/s: the slide over the last bit (matches the "x cm" on the card), and running
   function runoutReplay(R) {
     const T = R.ap.tv, strikerTo = T.leg % 2 === 0 ? 1 : 0, p = T.end === strikerTo ? batsman : nonStriker;
-    const dirZ = T.end === 0 ? 1 : -1, creaseZ = T.end === 0 ? -1.22 : BOWL_STUMPS + 1.22;
-    for (const o of [batsman, nonStriker, bowler, keeper, umpire, ball, ...fielders]) if (o !== p && o.visible) { o.visible = false; REVIEW.hidden.push(o); }
-    p.visible = true;
-    p.rotation.set(0, T.end === 0 ? Math.PI : 0, 0); p.position.set(p === batsman ? 0.8 : -0.8, 0, creaseZ - dirZ * 1.2); stand(p);
-    if (p === batsman) carryBat();
-    divePose(p, 1, 1, 0);
-    p.updateMatrixWorld(true);
-    const toe = (p === batsman ? batBlade : nsBat).localToWorld(V(0, -0.74, 0));
-    p.position.z += creaseZ - dirZ * T.m * 2.4 - toe.z; // the bat's toe that far short of (or over) the line
-    R.cam = { x: p.position.x, creaseZ }; R.diver = p;
+    const dirZ = T.end === 0 ? 1 : -1, endZ = ENDS[T.end].z, creaseZ = T.end === 0 ? -1.22 : BOWL_STUMPS + 1.22;
+    const stumpPt = V(0, 0.5, endZ), from = T.from ? V().fromArray(T.from) : V(14, 1.2, endZ - dirZ * 12);
+    const glove = ENDS[T.end].glove.clone(), to = T.direct ? stumpPt : glove;
+    const fly = Math.max(0.25, from.distanceTo(to) / 30);
+    // the keeper / bowler over the stumps to take a throw that isn't a direct hit
+    const gk = T.end === 0 ? keeper : bowler;
+    if (!T.direct) { gk.position.set(glove.x, 0, glove.z + dirZ * 0.45); gk.rotation.set(0, T.end === 0 ? 0 : Math.PI, 0); }
+    p.visible = true; ball.visible = true;
     const line = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.05), new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.9 }));
     line.rotation.x = -Math.PI / 2; line.position.set(0, 0.031, creaseZ); scene.add(line); REVIEW.objs.push(line);
+    Object.assign(R, { diver: p, T, dirZ, endZ, creaseZ, stumpPt, from, glove, to, fly, gk,
+      faceY: T.end === 0 ? Math.PI : 0, laneX: p === batsman ? 0.6 : -0.6,
+      cam: { pos: V(0, 2.1, endZ - dirZ * 11.5), look: V(0, 0.45, endZ - dirZ * 0.6) } });
+    runoutFrame(R, -0.9);
+  }
+  function runoutFrame(R, rt) { // the replay at rt seconds from the bails coming off
+    const T = R.T, m = T.m, p = R.diver;
+    // the batter: running, then the dive (launched to land just before the line), then the slide
+    const e = clamp((rt - (m - 0.55)) / 0.4, 0, 1), k = smooth(e);
+    const slideT = Math.min(rt, m + 0.18); // (the slide stops a little past the line)
+    const toGo = slideT > m - 0.4 ? RO_SLIDE * (m - slideT) : RO_SLIDE * 0.4 + RO_RUN * (m - 0.4 - slideT); // m of the toe from the line
+    p.rotation.set(0, R.faceY, 0); p.position.set(R.laneX, 0, 0);
+    if (k < 1) animRun(p, rt * 13, 1 - k); else stand(p);
+    if (p === batsman) carryBat();
+    divePose(p, k, smooth(clamp(e / 0.35, 0, 1)), 0.12 * Math.sin(Math.PI * e)); // (limbs blend from the stride into the dive)
+    p.updateMatrixWorld(true);
+    const toe = (p === batsman ? batBlade : nsBat).localToWorld(V(0, -0.74, 0));
+    p.position.z += R.creaseZ - R.dirZ * toGo - toe.z;
+    // the other batter, running the other way to the far end (in shot behind, from this view)
+    const o = p === batsman ? nonStriker : batsman, oEnd = 1 - T.end, oGo = RO_RUN * (m + 0.1 - rt);
+    const oCrease = oEnd === 0 ? -1.22 : BOWL_STUMPS + 1.22, oDir = oEnd === 0 ? 1 : -1;
+    o.visible = true; o.rotation.set(0, oEnd === 0 ? Math.PI : 0, 0);
+    o.position.set(-R.laneX, 0, oCrease - oDir * Math.max(-0.9, oGo) + oDir * 0.6);
+    if (oGo > -0.9) animRun(o, rt * 13 + 1, 1); else stand(o);
+    if (o === batsman) carryBat();
+    // the ball
+    const fk = clamp(1 + (rt - (T.direct ? 0 : -0.3)) / R.fly, 0, 1), arc = Math.min(3, R.from.distanceTo(R.to) * 0.04);
+    if (fk < 1) { ball.position.lerpVectors(R.from, R.to, fk); ball.position.y += Math.sin(Math.PI * fk) * arc; }
+    else if (T.direct) { const u = rt; ball.position.copy(R.stumpPt).add(V(0, -Math.min(0.46, 2.5 * u * u), R.dirZ * 1.5 * u)); } // (on through, dropping)
+    else ball.position.lerpVectors(R.glove, V(0, 0.62, R.endZ), clamp((rt + 0.12) / 0.12, 0, 1)); // gathered, and whipped on to the stumps
+    ball.visible = true;
+    if (!T.direct) { keeperPose(R.gk, 0.45); const U = R.gk.userData; U.shR.rotation.set(1.3, 0, -0.2); U.shL.rotation.set(1.3, 0, 0.2); }
+    // the stumps: standing until the moment, then broken (on the same clock)
+    if (S.stumpFx) S.stumpFx.replayT = rt;
   }  function breakStumps(end, direct) {
     const R = S.running, i = R.legs.length - 1, moving = i >= 0 && NOW - R.legs[i] < RUN_T, set = ENDS[end].stumps();
     S.stumpFx = { t0: NOW, set, vel: set.bails.map(() => V(rand(-1.5, 1.5), rand(2.5, 4), rand(-2, 2))), tilt: set.parts.map(() => (direct ? rand(0.3, 0.9) : 0)) };
@@ -3757,7 +3833,8 @@
       let tv = nf && nf.tv;
       if (!tv) {
         const truth = mm.m > 0, acc = 0.6 + 0.35 * clamp(Math.abs(mm.m) / TV_CLOSE, 0, 1);
-        tv = { m: mm.m, end, outNon: mm.outNon, leg: i, truth, given: Math.random() < acc ? truth : !truth };
+        tv = { m: mm.m, end, outNon: mm.outNon, leg: i, truth, given: Math.random() < acc ? truth : !truth,
+          direct: !!direct, from: R.from ? R.from.toArray().map((v) => Math.round(v * 100) / 100) : null }; // (for the replay)
       }
       R.final = nf || (tv.given ? { out: "run out", runs: i, outNon: tv.outNon, tv } : { runs: R.legs.length, tv });
       return startTV(R, tv, direct);
@@ -3788,15 +3865,15 @@
     if (o.out && o.screamer) {
       sfx.wicket(); crowdCheer = 1; S.celebrate = { t0: NOW };
       showFlash("WHAT A CATCH!", "#ef4444", `${capFirst(fielderName(o.catcher))} leaps on the rope! ${st.name} ${st.runs} (${st.balls + 1})`);
-      boardEvent("STUNNER!", `${st.name} c ${fielderName(o.catcher)}`, "#ef4444");
+      boardEvent("STUNNER!", `${st.name} ${caughtBy(o.catcher)}`, "#ef4444");
     } else if (o.out && o.dive) {
       sfx.wicket(); crowdCheer = 1; S.celebrate = { t0: NOW };
       showFlash("DIVING CATCH!", "#ef4444", `${capFirst(fielderName(o.catcher))} at full stretch! ${st.name} ${st.runs} (${st.balls + 1})`);
-      boardEvent("WHAT A GRAB!", `${st.name} c ${fielderName(o.catcher)}`, "#ef4444");
+      boardEvent("WHAT A GRAB!", `${st.name} ${caughtBy(o.catcher)}`, "#ef4444");
     } else if (o.out) {
       sfx.wicket(); crowdCheer = 0.7; S.celebrate = { t0: NOW };
-      showFlash("CAUGHT!", "#ef4444", `${st.name} c ${fielderName(o.catcher)} ${st.runs} (${st.balls + 1})`);
-      boardEvent("OUT!", `${st.name} c ${fielderName(o.catcher)}`, "#ef4444");
+      showFlash(o.catcher === -2 ? "CAUGHT & BOWLED!" : "CAUGHT!", "#ef4444", `${st.name} ${caughtBy(o.catcher)} ${st.runs} (${st.balls + 1})`);
+      boardEvent("OUT!", `${st.name} ${caughtBy(o.catcher)}`, "#ef4444");
     } else if (o.dropped) sfx.dropped(), showFlash("DROPPED!", "#fb923c", o.dive ? `${capFirst(fielderName(o.dropper))} dives but can't hold on` : `${capFirst(fielderName(o.dropper))} puts it down`);
     else if (o.runs === 6) {
       sfx.six(); crowdCheer = 1;
@@ -4021,7 +4098,7 @@
     const ro = ap.kind === "runout", st = S.inn.batters[ro && ap.tv.outNon ? S.inn.non : S.inn.striker], kind = ap.kind === "lbw" ? "lbw" : "caught";
     if (out) {
       sfx.wicket(); crowdCheer = 0.8; S.celebrate = { t0: NOW };
-      boardEvent(ro ? "RUN OUT!" : "OUT!", ro ? `${st.name} run out` : ap.kind === "lbw" ? `${st.name} lbw` : `${st.name} c ${fielderName(ap.catcher)}`, "#ef4444");
+      boardEvent(ro ? "RUN OUT!" : "OUT!", ro ? `${st.name} run out` : ap.kind === "lbw" ? `${st.name} lbw` : `${st.name} ${caughtBy(ap.catcher)}`, "#ef4444");
     } else S.celebrate = null;
     if (ro && !out && how && ap.side === S.inn.bat && batKind() === "human") achUnlock("tvSafe"); // survived a run-out review
     S.result = ro ? (out ? ap.outRes : ap.safeRes) : out ? { out: kind } : { runs: 0 }; S.holdBatters = ro; S.phase = "dead"; S.deadEnd = NOW + 1.4;
@@ -4302,11 +4379,13 @@
         R.shown = due;
         $("rvRows").innerHTML = R.devRow + rows.map(([k, v], i) => (i < due ? pill(k, v, pillCls(v)) : pill(k, "checking…", "wait"))).join("");
       }
-    } else if (R.runout) { // the run-out replay: the bat's position against the line, then whether the bails were off
-      R.diver.rotation.order = "YXZ"; R.diver.rotation.x = -DIVE_PITCH; // (held in the frozen frame)
-      const out = ap.truth, cm = Math.max(1, Math.round(Math.abs(ap.tv.m) * 240));
+    } else if (R.runout) { // the run-out replay: slow motion up to the bails coming off, a hold on that frame, then on
+      const SLOW = 0.3, PRE = 0.9, HOLD = 1.1, tA = PRE / SLOW; // (3 s to get to the moment)
+      runoutFrame(R, t < 0 ? -PRE : t < tA ? -PRE + t * SLOW : t < tA + HOLD ? 0 : Math.min(0.5, (t - tA - HOLD) * SLOW));
+      // the checks, on the frozen frame: where the bat was, then the bails
+      const out = ap.truth, cm = Math.max(1, Math.round(Math.abs(ap.tv.m) * RO_SLIDE * 100));
       const bat = pill("Bat", out ? `${cm} cm short` : `in by ${cm} cm`, out ? "no" : "ok");
-      const due = t > 3.2 ? 2 : t > 2.2 ? 1 : 0;
+      const due = t > tA + 0.6 ? 2 : t > tA + 0.1 ? 1 : 0;
       if (due > R.shown) { R.shown = due; $("rvRows").innerHTML = bat + (due > 1 ? pill("Bails", "off", "info") : pill("Bails", "checking…", "wait")); }
     } else { // UltraEdge close-up: the ball creeps past the bat in slow motion while the trace scrolls
       // Touched the bat: it visibly changes direction there, either carrying on through the air (a catch) or
@@ -4352,7 +4431,7 @@
       if (due > R.shown) { R.shown = due; $("rvRows").innerHTML = edgeRow + (due > 1 ? carryRow : pill("Carry", "checking…", "wait")); }
     }
     // the verdict: overturned, or the on-field call stands
-    if (t > 4.2 && !R.done) {
+    if (t > (R.runout ? 5.0 : 4.2) && !R.done) {
       R.done = true;
       const tr = ap.track, uc = R.lbw && tr.out && tr.wickets === "umpire's call";
       R.final = R.runout ? ap.truth : R.lbw ? (uc ? ap.given : tr.out) : ap.truth && ap.carried !== false; // out only if it hit the bat and carried
@@ -4365,7 +4444,10 @@
       v.innerHTML = `${R.final ? "OUT" : "NOT OUT"}<small>${R.how} · ${S.teams[ap.side].key} have ${left} review${left === 1 ? "" : "s"} left</small>`;
       restartAnim(v, "show");
     }
-    if (t > 6.4) finishAppeal(R.final, R.how);
+    if (t > (R.runout ? 7.4 : 6.4)) {
+      if (R.runout && S.stumpFx) S.stumpFx.replayT = 9; // (left as they fell)
+      finishAppeal(R.final, R.how);
+    }
   }
 
   // ================================================================ per-frame update
@@ -4505,7 +4587,7 @@
       if (S.celebrate) {
         const c = NOW - S.celebrate.t0; stand(bowler); bowler.rotation.y = Math.PI;
         U.shL.rotation.set(-2.8, 0, -0.35); U.shR.rotation.set(-2.8, 0, 0.35); U.hips.position.y = HIP_Y + Math.abs(Math.sin(c * 7)) * 0.12;
-      } else if (S.chaser && S.chaser.f === bowler) { /* off after the ball */ }
+      } else if ((S.chaser && S.chaser.f === bowler) || (S.catchFx && S.catchFx.f === bowler) || (S.running && S.running.f === bowler)) { /* off after the ball (fielding it) */ }
       else if (t < FOLLOW_T + 0.4) bowlerFollowThrough(S.del, t);
       else if (t < FOLLOW_T + 0.5) { stand(bowler); bowler.rotation.y = Math.PI; }
     }
@@ -4555,13 +4637,21 @@
     }
     // broken stumps
     if (S.stumpFx) {
-      const t = NOW - S.stumpFx.t0, set = S.stumpFx.set || stumps; // (either end: run outs can be at the bowler's end)
-      set.parts.forEach((p, i) => { p.rotation.x = Math.min(1, t * 6) * S.stumpFx.tilt[i]; p.rotation.z = (i - 1) * 0.3 * Math.min(1, t * 6); });
+      // (either end: run outs can be at the bowler's end. A run-out replay sets its own clock: before 0, still standing)
+      const t = S.stumpFx.replayT ?? NOW - S.stumpFx.t0, set = S.stumpFx.set || stumps;
+      if (t < 0) { set.parts.forEach((p) => p.rotation.set(0, 0, 0)); set.bails.forEach((b) => { b.position.copy(b.userData.home); b.rotation.set(0, 0, 0); }); }
+      else {
+      // stumps knocked back lean from the base (outer ones splaying a little); just the bails whipped off leaves them upright
+      const kk = 1 - (1 - Math.min(1, t * 7)) ** 2;
+      set.parts.forEach((p, i) => { const tl = S.stumpFx.tilt[i]; p.rotation.x = kk * tl; p.rotation.z = (i - 1) * 0.35 * kk * Math.min(1, tl * 2); });
+      // the bails fly, tumbling, and come to rest on the grass (no more spinning once they're down)
       set.bails.forEach((b, i) => {
-        const v = S.stumpFx.vel[i];
-        b.position.set(b.userData.home.x + v.x * t, Math.max(0.02, b.userData.home.y + v.y * t - 4.9 * t * t), b.userData.home.z + v.z * t);
-        b.rotation.x = t * 12; b.rotation.z = t * 9;
+        const v = S.stumpFx.vel[i], h0 = b.userData.home.y - 0.012, tl = (v.y + Math.sqrt(v.y * v.y + 19.6 * h0)) / 9.8, tt = Math.min(t, tl);
+        b.position.set(b.userData.home.x + v.x * tt, Math.max(0.012, b.userData.home.y + v.y * tt - 4.9 * tt * tt), b.userData.home.z + v.z * tt);
+        b.rotation.set(tt * 11, tt * 4, tt * 8);
+        if (t >= tl) { b.rotation.x = Math.round(b.rotation.x / Math.PI) * Math.PI; b.rotation.z = Math.round(b.rotation.z / Math.PI) * Math.PI; } // (lying on its side)
       });
+      }
     }
     if (S.loose && S.phase !== "delivery" && S.phase !== "review") looseStep(dt); // (after the hit replay, so it wins)
     // a dive that was still going when the ball ended: back on their feet (the next ball must never start lying down)
@@ -4975,9 +5065,8 @@
   function updateCamera(dt) {
     let pos, look, speed = 4, lookSpeed = 6;
     const TV = S.phase === "review" && S.review && S.review.runout && S.review.cam ? S.review.cam : null;
-    if (TV) { // the third umpire's replay: low and side-on, looking along the popping crease
-      // (from the runner's side, so the stumps aren't in the way)
-      pos = V(TV.x + (TV.x >= 0 ? 8 : -8), 1.1, TV.creaseZ); look = V(TV.x, 0.25, TV.creaseZ); speed = 60; lookSpeed = 60;
+    if (TV) { // the run-out replay
+      pos = TV.pos; look = TV.look; speed = 60; lookSpeed = 60; // (the bowler's view, straight down the pitch at those stumps)
     } else if (S.phase === "hit" && S.hit) {
       // The camera turns to follow the ball straight away, but it moves off gently (so the batter's stroke stays in
       // view as it pulls away) and picks up pace over the first second.
