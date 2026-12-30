@@ -236,12 +236,14 @@
   .ach .prog i { display: block; height: 100%; background: #fbbf24; border-radius: 99px; }
   .ach .pn { font-weight: 700; }
   /* tiers: a tab for each, and a coloured label on every achievement */
-  .actiers { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 0 0 12px; }
+  .actiers { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 0 0 12px; }
   .actiers button { padding: 8px 4px; border-radius: 12px; border: 1px solid var(--line); background: var(--surf); color: var(--text, #fff); cursor: pointer; }
   .actiers button b { display: block; font-size: 13px; } .actiers button small { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
   .actiers button.on { border-color: currentColor; background: rgba(255,255,255,.08); }
   .actiers .t0.on, .tierpill.t0 { color: #a3e635; } .actiers .t1.on, .tierpill.t1 { color: #38bdf8; } .actiers .t2.on, .tierpill.t2 { color: #c084fc; }
   .actiers .t3.on, .tierpill.t3 { color: #fb923c; } .actiers .t4.on, .tierpill.t4 { color: #fbbf24; }
+  .actiers .t5.on, .tierpill.t5 { color: #f43f5e; } .tierpill.t5 { background: rgba(244,63,94,.14); box-shadow: 0 0 10px rgba(244,63,94,.35); }
+  .ach.on:has(.t5) { border-color: rgba(244,63,94,.7); background: linear-gradient(160deg, rgba(244,63,94,.2), rgba(251,191,36,.06)); }
   .tierpill { display: inline-block; padding: 2px 8px; border-radius: 99px; border: 1px solid currentColor; font-size: 10.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
   .ach.off .tierpill { filter: grayscale(.6); }
   .achbar { height: 6px; border-radius: 6px; background: var(--line); overflow: hidden; margin: 6px 0 10px; } .achbar i { display: block; height: 100%; background: linear-gradient(90deg, #f59e0b, #fbbf24); }
@@ -5777,85 +5779,86 @@
     ["sixSixes", "🎇", "Six sixes", "Hit six sixes in one over"],
   ];
   // Every achievement has a tier. The original ones above go by their place in the list (easiest first).
-  const TIERS = ["Beginner", "Intermediate", "Expert", "Pro", "Master"];
+  const TIERS = ["Beginner", "Intermediate", "Expert", "Pro", "Master", "Legend"];
   ACH.forEach((d, i) => { d[6] = i < 17 ? 0 : i < 30 ? 1 : i < 42 ? 2 : i < 51 ? 3 : 4; });
   // ...and 500 more, as ladders: one counter, a list of targets, and the tier of each target
-  // (b Beginner, i Intermediate, e Expert, p Pro, m Master). Counters starting "cBest" keep a best (highest) value,
+  // (b Beginner, i Intermediate, e Expert, p Pro, m Master, l Legend: the extremely hard ones at the top of a ladder). Counters starting "cBest" keep a best (highest) value,
   // the rest a running total. [counter, name, tiers, targets, how]
   const fmtN = (n) => n.toLocaleString("en-US");
   const ROMAN = (n) => [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]].reduce((s, [v, r]) => { while (n >= v) { s += r; n -= v; } return s; }, "");
   const LADDERS = [
     // batting, over all your matches
-    ["cRuns", "Run Scorer", "bbbiiiieeeeppppmmmmm", [50, 100, 250, 750, 1000, 1500, 2500, 3000, 4000, 5000, 6000, 7500, 10000, 12500, 15000, 20000, 25000, 30000, 40000, 50000], (n) => `Score ${fmtN(n)} runs`],
-    ["cFours", "Boundary Rider", "bbiiieeepppmmm", [5, 25, 75, 100, 150, 200, 300, 400, 500, 750, 1000, 1500, 2000, 3000], (n) => `Hit ${fmtN(n)} fours`],
-    ["cSixes", "Sky Hitter", "bbiiieeepppmm", [5, 25, 75, 100, 150, 200, 300, 400, 500, 750, 1000, 1500, 2000], (n) => `Hit ${fmtN(n)} sixes`],
-    ["cBounds", "Fence Finder", "biieeppmm", [20, 50, 100, 250, 500, 1000, 2000, 3000, 5000], (n) => `Hit ${fmtN(n)} boundaries (fours and sixes)`],
+    ["cRuns", "Run Scorer", "bbbiiiieeeeppppmmmmmll", [50, 100, 250, 750, 1000, 1500, 2500, 3000, 4000, 5000, 6000, 7500, 10000, 12500, 15000, 20000, 25000, 30000, 40000, 50000, 75000, 100000], (n) => `Score ${fmtN(n)} runs`],
+    ["cFours", "Boundary Rider", "bbiiieeepppmmml", [5, 25, 75, 100, 150, 200, 300, 400, 500, 750, 1000, 1500, 2000, 3000, 5000], (n) => `Hit ${fmtN(n)} fours`],
+    ["cSixes", "Sky Hitter", "bbiiieeepppmmll", [5, 25, 75, 100, 150, 200, 300, 400, 500, 750, 1000, 1500, 2000, 3000, 5000], (n) => `Hit ${fmtN(n)} sixes`],
+    ["cBounds", "Fence Finder", "biieeppmml", [20, 50, 100, 250, 500, 1000, 2000, 3000, 5000, 10000], (n) => `Hit ${fmtN(n)} boundaries (fours and sixes)`],
     ["cSingles", "Strike Rotator", "biieeppmm", [10, 50, 100, 250, 500, 1000, 2000, 3500, 5000], (n) => `Take ${fmtN(n)} singles`],
     ["cTwos", "Quick Between the Wickets", "biieppm", [5, 25, 50, 100, 250, 500, 1000], (n) => `Run ${fmtN(n)} twos`],
     ["cThrees", "All the Way", "biieepm", [5, 10, 25, 50, 100, 200, 300], (n) => `Run ${fmtN(n)} threes`],
-    ["cFaced", "Time at the Crease", "bbiieeppm", [50, 100, 250, 500, 1000, 2500, 5000, 10000, 20000], (n) => `Face ${fmtN(n)} balls`],
-    ["cPerfect", "Timing Is Everything", "biieeppmm", [10, 25, 50, 100, 250, 500, 1000, 2500, 5000], (n) => `Time ${fmtN(n)} shots perfectly`],
+    ["cFaced", "Time at the Crease", "bbiieeppml", [50, 100, 250, 500, 1000, 2500, 5000, 10000, 20000, 50000], (n) => `Face ${fmtN(n)} balls`],
+    ["cPerfect", "Timing Is Everything", "biieeppmml", [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000], (n) => `Time ${fmtN(n)} shots perfectly`],
     ["cDefends", "The Wall", "biiepm", [10, 50, 100, 250, 500, 1000], (n) => `Block ${fmtN(n)} balls with a defensive shot`],
-    ["cFifties", "Half-Century Collector", "iieeppmm", [3, 5, 10, 15, 25, 50, 75, 100], (n) => `Score ${fmtN(n)} fifties`],
-    ["cHundreds", "Century Maker", "ieeppmm", [2, 3, 5, 10, 15, 25, 50], (n) => `Score ${fmtN(n)} centuries`],
-    ["cDoubles200", "Double Trouble", "ppmm", [2, 3, 5, 10], (n) => `Score ${fmtN(n)} double centuries`],
+    ["cFifties", "Half-Century Collector", "iieeppmml", [3, 5, 10, 15, 25, 50, 75, 100, 250], (n) => `Score ${fmtN(n)} fifties`],
+    ["cHundreds", "Century Maker", "ieeppmml", [2, 3, 5, 10, 15, 25, 50, 100], (n) => `Score ${fmtN(n)} centuries`],
+    ["cDoubles200", "Double Trouble", "ppmml", [2, 3, 5, 10, 25], (n) => `Score ${fmtN(n)} double centuries`],
     ["cRunsMed", "Medium Run Scorer", "biepm", [100, 500, 1000, 2500, 5000], (n) => `Score ${fmtN(n)} runs against the computer on Medium`],
-    ["cRunsHard", "Hard Run Scorer", "ieeppmm", [100, 250, 500, 1000, 2500, 5000, 10000], (n) => `Score ${fmtN(n)} runs against the computer on Hard`],
+    ["cRunsHard", "Hard Run Scorer", "ieeppmml", [100, 250, 500, 1000, 2500, 5000, 10000, 25000], (n) => `Score ${fmtN(n)} runs against the computer on Hard`],
     ["cFoursHard", "Hard Boundaries", "ieepmm", [25, 50, 100, 250, 500, 1000], (n) => `Hit ${fmtN(n)} fours against the computer on Hard`],
-    ["cSixesHard", "Hard Hitting", "ieepmm", [10, 25, 50, 100, 250, 500], (n) => `Hit ${fmtN(n)} sixes against the computer on Hard`],
-    ["cRunsOnline", "Online Run Scorer", "iiepmm", [100, 250, 500, 1000, 2500, 5000], (n) => `Score ${fmtN(n)} runs in online matches`],
+    ["cSixesHard", "Hard Hitting", "ieepmml", [10, 25, 50, 100, 250, 500, 1000], (n) => `Hit ${fmtN(n)} sixes against the computer on Hard`],
+    ["cRunsOnline", "Online Run Scorer", "iiepmml", [100, 250, 500, 1000, 2500, 5000, 10000], (n) => `Score ${fmtN(n)} runs in online matches`],
     ["cSixesOnline", "Online Six Hitter", "ieepm", [10, 25, 50, 100, 250], (n) => `Hit ${fmtN(n)} sixes in online matches`],
     // bowling and fielding, over all your matches
-    ["cWkts", "Wicket Hunter", "biieeepppmmmm", [5, 25, 75, 100, 200, 250, 300, 400, 500, 750, 1000, 1500, 2000], (n) => `Take ${fmtN(n)} wickets`],
-    ["cBowled", "Stump Breaker", "biieeppm", [5, 10, 25, 50, 100, 200, 300, 500], (n) => `Bowl ${fmtN(n)} batters`],
-    ["cCaught", "Catches Win Matches", "biieeppm", [5, 10, 25, 50, 100, 200, 300, 500], (n) => `Have ${fmtN(n)} batters caught off your bowling`],
-    ["cLbw", "In Front", "biieppm", [3, 5, 10, 25, 50, 100, 200], (n) => `Get ${fmtN(n)} batters out LBW`],
-    ["cRunOuts", "Sharp Fielder", "bieepm", [3, 5, 10, 25, 50, 100], (n) => `Run out ${fmtN(n)} batters while you're fielding`],
+    ["cWkts", "Wicket Hunter", "biieeepppmmmmll", [5, 25, 75, 100, 200, 250, 300, 400, 500, 750, 1000, 1500, 2000, 3000, 5000], (n) => `Take ${fmtN(n)} wickets`],
+    ["cBowled", "Stump Breaker", "biieeppml", [5, 10, 25, 50, 100, 200, 300, 500, 1000], (n) => `Bowl ${fmtN(n)} batters`],
+    ["cCaught", "Catches Win Matches", "biieeppml", [5, 10, 25, 50, 100, 200, 300, 500, 1000], (n) => `Have ${fmtN(n)} batters caught off your bowling`],
+    ["cLbw", "In Front", "biieppml", [3, 5, 10, 25, 50, 100, 200, 500], (n) => `Get ${fmtN(n)} batters out LBW`],
+    ["cRunOuts", "Sharp Fielder", "bieepml", [3, 5, 10, 25, 50, 100, 250], (n) => `Run out ${fmtN(n)} batters while you're fielding`],
     ["cBallsBowled", "Workhorse", "bbiieeppm", [60, 120, 300, 600, 1200, 3000, 6000, 12000, 24000], (n) => `Bowl ${fmtN(n)} balls`],
-    ["cDots", "Dot Ball Machine", "bbiieeppm", [25, 50, 100, 250, 500, 1000, 2500, 5000, 10000], (n) => `Bowl ${fmtN(n)} dot balls`],
-    ["cMaidens", "Maiden Collector", "biieppm", [3, 5, 10, 25, 50, 100, 200], (n) => `Bowl ${fmtN(n)} maiden overs`],
+    ["cDots", "Dot Ball Machine", "bbiieeppml", [25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000], (n) => `Bowl ${fmtN(n)} dot balls`],
+    ["cMaidens", "Maiden Collector", "biieppml", [3, 5, 10, 25, 50, 100, 200, 500], (n) => `Bowl ${fmtN(n)} maiden overs`],
     ["cThreeFors", "Three-For", "iieeppm", [1, 3, 5, 10, 25, 50, 100], (n) => n === 1 ? "Take three wickets with one bowler in an innings" : `Take three wickets with one bowler in an innings ${fmtN(n)} times`],
-    ["cFiveFors", "Five-Wicket Haul", "eeppmm", [2, 3, 5, 10, 25, 50], (n) => `Take five wickets with one bowler in an innings ${fmtN(n)} times`],
-    ["cHatTricks", "Hat-Trick Hero", "ppmm", [2, 3, 5, 10], (n) => `Take ${fmtN(n)} hat-tricks`],
+    ["cFiveFors", "Five-Wicket Haul", "eeppmml", [2, 3, 5, 10, 25, 50, 100], (n) => `Take five wickets with one bowler in an innings ${fmtN(n)} times`],
+    ["cHatTricks", "Hat-Trick Hero", "ppmml", [2, 3, 5, 10, 25], (n) => `Take ${fmtN(n)} hat-tricks`],
     ["cTwoInOver", "Double Strike Specialist", "iieepm", [3, 5, 10, 25, 50, 100], (n) => `Take two wickets in one over ${fmtN(n)} times`],
     ["cWktsMed", "Medium Wicket Taker", "biepm", [10, 50, 100, 250, 500], (n) => `Take ${fmtN(n)} wickets against the computer on Medium`],
-    ["cWktsHard", "Hard Wicket Taker", "ieepmm", [10, 25, 50, 100, 250, 500], (n) => `Take ${fmtN(n)} wickets against the computer on Hard`],
+    ["cWktsHard", "Hard Wicket Taker", "ieepmml", [10, 25, 50, 100, 250, 500, 1000], (n) => `Take ${fmtN(n)} wickets against the computer on Hard`],
     ["cWktsOnline", "Online Wicket Taker", "ieepm", [10, 25, 50, 100, 250], (n) => `Take ${fmtN(n)} wickets in online matches`],
     // matches and wins
-    ["cMatches", "Regular", "bbbiiieeepppmmm", [3, 5, 10, 20, 30, 50, 75, 100, 150, 200, 300, 400, 500, 750, 1000], (n) => `Finish ${fmtN(n)} matches`],
-    ["cWins", "Match Winner", "bbiiieeeppppmmmm", [2, 3, 15, 20, 30, 40, 75, 100, 150, 200, 250, 300, 400, 500, 750, 1000], (n) => `Win ${fmtN(n)} matches`],
+    ["cMatches", "Regular", "bbbiiieeepppmmml", [3, 5, 10, 20, 30, 50, 75, 100, 150, 200, 300, 400, 500, 750, 1000, 2500], (n) => `Finish ${fmtN(n)} matches`],
+    ["cWins", "Match Winner", "bbiiieeeppppmmmml", [2, 3, 15, 20, 30, 40, 75, 100, 150, 200, 250, 300, 400, 500, 750, 1000, 2000], (n) => `Win ${fmtN(n)} matches`],
     ["cWinsEasy", "Easy Wins", "bbiiep", [3, 5, 10, 25, 50, 100], (n) => `Beat the computer on Easy ${fmtN(n)} times`],
     ["cWinsMed", "Medium Wins", "iiieepm", [3, 5, 10, 25, 50, 100, 250], (n) => `Beat the computer on Medium ${fmtN(n)} times`],
-    ["cWinsHard", "Hard Wins", "eeepppmm", [2, 3, 5, 10, 25, 50, 100, 250], (n) => `Beat the computer on Hard ${fmtN(n)} times`],
-    ["cOnlineWins", "Online Champion", "iiieepppmmm", [2, 3, 10, 15, 50, 75, 100, 150, 200, 300, 500], (n) => `Win ${fmtN(n)} online matches`],
-    ["cSeasonWins", "Season Campaigner", "biieepm", [3, 5, 10, 25, 50, 100, 200], (n) => `Win ${fmtN(n)} IPL season matches`],
-    ["cTitles", "Dynasty", "eppmmm", [2, 3, 5, 10, 15, 25], (n) => `Win ${fmtN(n)} IPL seasons`],
+    ["cWinsHard", "Hard Wins", "eeepppmmll", [2, 3, 5, 10, 25, 50, 100, 250, 500, 1000], (n) => `Beat the computer on Hard ${fmtN(n)} times`],
+    ["cOnlineWins", "Online Champion", "iiieepppmmml", [2, 3, 10, 15, 50, 75, 100, 150, 200, 300, 500, 1000], (n) => `Win ${fmtN(n)} online matches`],
+    ["cSeasonWins", "Season Campaigner", "biieepml", [3, 5, 10, 25, 50, 100, 200, 500], (n) => `Win ${fmtN(n)} IPL season matches`],
+    ["cTitles", "Dynasty", "eppmmml", [2, 3, 5, 10, 15, 25, 50], (n) => `Win ${fmtN(n)} IPL seasons`],
     ["cScenPlayed", "Scenario Player", "bbiiep", [3, 5, 10, 25, 50, 100], (n) => `Finish ${fmtN(n)} match scenarios`],
     ["cScenWins", "Scenario Specialist", "biiepm", [3, 5, 10, 25, 50, 100], (n) => `Win ${fmtN(n)} match scenarios`],
     ["cChaseWins", "Chaser", "biieepm", [3, 5, 10, 25, 50, 100, 250], (n) => `Win ${fmtN(n)} matches batting second`],
     ["cDefWins", "Defender", "biieepm", [3, 5, 10, 25, 50, 100, 250], (n) => `Win ${fmtN(n)} matches bowling second`],
-    ["cLastBall", "Nerves of Steel", "eppmm", [2, 3, 5, 10, 25], (n) => `Win a chase off the final ball ${fmtN(n)} times`],
-    ["cAllOut", "Clean Sweep", "iieeppm", [2, 3, 5, 10, 25, 50, 100], (n) => `Bowl a side out (5 or more wickets) ${fmtN(n)} times`],
-    ["cPerfChase", "Untouchable", "eepmm", [2, 3, 5, 10, 25], (n) => `Win a chase without losing a wicket ${fmtN(n)} times`],
-    ["cBigWins", "Demolition", "ieepmm", [2, 3, 5, 10, 25, 50], (n) => `Win by 50 runs or more ${fmtN(n)} times`],
+    ["cLastBall", "Nerves of Steel", "eppmml", [2, 3, 5, 10, 25, 50], (n) => `Win a chase off the final ball ${fmtN(n)} times`],
+    ["cAllOut", "Clean Sweep", "iieeppml", [2, 3, 5, 10, 25, 50, 100, 250], (n) => `Bowl a side out (5 or more wickets) ${fmtN(n)} times`],
+    ["cPerfChase", "Untouchable", "eepmml", [2, 3, 5, 10, 25, 50], (n) => `Win a chase without losing a wicket ${fmtN(n)} times`],
+    ["cBigWins", "Demolition", "ieepmml", [2, 3, 5, 10, 25, 50, 100], (n) => `Win by 50 runs or more ${fmtN(n)} times`],
     ["cReviews", "Third Umpire's Friend", "biiepm", [3, 5, 10, 25, 50, 100], (n) => `Win ${fmtN(n)} DRS reviews`],
     ["cTies", "Honours Even", "iepm", [1, 3, 5, 10], (n) => n === 1 ? "Tie a match" : `Tie ${fmtN(n)} matches`],
     // bests in a single match or innings
-    ["cBestScore", "Big Innings", "bbbiiieeppmm", [10, 20, 30, 40, 60, 75, 90, 125, 150, 175, 250, 300], (n) => `Score ${fmtN(n)} with one batter`],
-    ["cBestSixesMe", "Six-Hitting Spree", "bieepm", [3, 5, 7, 10, 12, 15], (n) => `Hit ${fmtN(n)} sixes with one batter in an innings`],
+    ["cBestScore", "Big Innings", "bbbiiieeppmmll", [10, 20, 30, 40, 60, 75, 90, 125, 150, 175, 250, 300, 350, 400], (n) => `Score ${fmtN(n)} with one batter`],
+    ["cBestSixesMe", "Six-Hitting Spree", "bieepml", [3, 5, 7, 10, 12, 15, 20], (n) => `Hit ${fmtN(n)} sixes with one batter in an innings`],
     ["cBestFoursMe", "Boundary Spree", "biepm", [5, 8, 10, 15, 20], (n) => `Hit ${fmtN(n)} fours with one batter in an innings`],
-    ["cBestTotal", "Big Total", "bbbiiieeppmm", [50, 75, 100, 125, 150, 175, 200, 225, 250, 275, 300, 350], (n) => `Make ${fmtN(n)} as a team in one innings`],
+    ["cBestTotal", "Big Total", "bbbiiieeppmmll", [50, 75, 100, 125, 150, 175, 200, 225, 250, 275, 300, 350, 400, 450], (n) => `Make ${fmtN(n)} as a team in one innings`],
     ["cBestSixesInn", "Six Fest", "biieeppm", [3, 5, 8, 10, 12, 15, 20, 25], (n) => `Hit ${fmtN(n)} sixes as a team in one innings`],
     ["cBestFoursInn", "Four Fest", "biieeppm", [5, 8, 10, 15, 20, 25, 30, 40], (n) => `Hit ${fmtN(n)} fours as a team in one innings`],
-    ["cBestOverRuns", "Expensive Over", "biieepmm", [10, 12, 15, 18, 20, 24, 28, 30], (n) => `Hit ${fmtN(n)} runs off one over`],
+    ["cBestOverRuns", "Expensive Over", "biieepmml", [10, 12, 15, 18, 20, 24, 28, 30, 36], (n) => `Hit ${fmtN(n)} runs off one over`],
     ["cBestWktsInn", "Rip Through", "bbie", [3, 5, 7, 10], (n) => `Take ${fmtN(n)} wickets as a team in one innings`],
-    ["cBestFig", "Spell of the Match", "biipmm", [2, 3, 4, 6, 7, 8], (n) => `Take ${fmtN(n)} wickets with one bowler in an innings`],
-    ["cBestMargin", "Big Margin", "bbiieepm", [10, 20, 30, 40, 60, 75, 100, 150], (n) => `Win by ${fmtN(n)} runs or more`],
+    ["cBestFig", "Spell of the Match", "biipmmll", [2, 3, 4, 6, 7, 8, 9, 10], (n) => `Take ${fmtN(n)} wickets with one bowler in an innings`],
+    ["cBestMargin", "Big Margin", "bbiieepml", [10, 20, 30, 40, 60, 75, 100, 150, 200], (n) => `Win by ${fmtN(n)} runs or more`],
     ["cBestMarginW", "Cruise Home", "biepm", [3, 5, 7, 9, 10], (n) => `Win by ${fmtN(n)} wickets or more`],
-    ["cBestChase", "Run Chase", "bbiieppm", [50, 75, 100, 125, 175, 200, 225, 250], (n) => `Chase down a target of ${fmtN(n)} or more`],
-    ["cBestStreak", "Winning Streak", "bbiieeppmmmm", [2, 3, 4, 5, 7, 10, 15, 20, 25, 30, 40, 50], (n) => `Win ${fmtN(n)} matches in a row`],
+    ["cBestChase", "Run Chase", "bbiieppml", [50, 75, 100, 125, 175, 200, 225, 250, 300], (n) => `Chase down a target of ${fmtN(n)} or more`],
+    ["cBestScoreHard", "Giant Slayer", "ll", [150, 200], (n) => `Score ${fmtN(n)} with one batter against the computer on Hard`],
+    ["cBestStreak", "Winning Streak", "bbiieeppmmmmll", [2, 3, 4, 5, 7, 10, 15, 20, 25, 30, 40, 50, 75, 100], (n) => `Win ${fmtN(n)} matches in a row`],
   ];
-  const TIER_OF = { b: 0, i: 1, e: 2, p: 3, m: 4 };
+  const TIER_OF = { b: 0, i: 1, e: 2, p: 3, m: 4, l: 5 };
   for (const [counter, name, tiers, targets, how] of LADDERS) {
     if (tiers.length !== targets.length) console.warn("achievement ladder", counter, "tiers and targets don't match");
     targets.forEach((n, k) => ACH.push([`a${counter.slice(1)}${n}`, "", targets.length > 1 ? `${name} ${ROMAN(k + 1)}` : name, how(n), counter, n, TIER_OF[tiers[k]]]));
@@ -5946,7 +5949,7 @@
     $("acBar").style.width = `${Math.round((100 * got) / ACH.length)}%`;
     // a tab per tier (with how many are done), then that tier's achievements: unlocked first, then the closest to done
     const per = TIERS.map((_, t) => ACH.filter((d) => d[6] === t)), done = per.map((l) => l.filter((d) => a[d[0]]).length);
-    if (acTier < 0) { acTier = per.findIndex((l, t) => done[t] < l.length); if (acTier < 0) acTier = 4; }
+    if (acTier < 0) { acTier = per.findIndex((l, t) => done[t] < l.length); if (acTier < 0) acTier = TIERS.length - 1; }
     $("acTiers").innerHTML = TIERS.map((n, t) => `<button class="${t === acTier ? "on" : ""} t${t}" data-tier="${t}"><b>${n}</b><small>${done[t]} / ${per[t].length}</small></button>`).join("");
     $("acTiers").querySelectorAll("button").forEach((b) => (b.onclick = () => { acTier = +b.dataset.tier; renderAccount(); }));
     const prog = (d) => (a[d[0]] ? 2 : d[4] ? Math.min(1, (a[d[4]] || 0) / d[5]) : 0);
@@ -6005,7 +6008,7 @@
       if (S.hit && S.hit.o && S.hit.o.defend) { achUnlock("defended"); achCount("cDefends", 1); }
       for (const [n, id] of [[25, "runs25"], [50, "fifty"], [100, "hundred"], [200, "twoHundred"]]) if (st.runs < n && st.runs + runs >= n) achUnlock(id);
       for (const [n, c] of [[50, "cFifties"], [100, "cHundreds"], [200, "cDoubles200"]]) if (st.runs < n && st.runs + runs >= n) achCount(c, 1);
-      achBest("cBestScore", st.runs + runs);
+      achBest("cBestScore", st.runs + runs); if (hard) achBest("cBestScoreHard", st.runs + runs);
       if (st.runs < 100 && st.runs + runs >= 100 && hard) achUnlock("hundredHard");
     }
     if (bowlKind() === "human") {
