@@ -235,6 +235,15 @@
   .ach .prog { height: 5px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; margin: 6px 8px 0; }
   .ach .prog i { display: block; height: 100%; background: #fbbf24; border-radius: 99px; }
   .ach .pn { font-weight: 700; }
+  /* tiers: a tab for each, and a coloured label on every achievement */
+  .actiers { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 0 0 12px; }
+  .actiers button { padding: 8px 4px; border-radius: 12px; border: 1px solid var(--line); background: var(--surf); color: var(--text, #fff); cursor: pointer; }
+  .actiers button b { display: block; font-size: 13px; } .actiers button small { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .actiers button.on { border-color: currentColor; background: rgba(255,255,255,.08); }
+  .actiers .t0.on, .tierpill.t0 { color: #a3e635; } .actiers .t1.on, .tierpill.t1 { color: #38bdf8; } .actiers .t2.on, .tierpill.t2 { color: #c084fc; }
+  .actiers .t3.on, .tierpill.t3 { color: #fb923c; } .actiers .t4.on, .tierpill.t4 { color: #fbbf24; }
+  .tierpill { display: inline-block; padding: 2px 8px; border-radius: 99px; border: 1px solid currentColor; font-size: 10.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+  .ach.off .tierpill { filter: grayscale(.6); }
   .achbar { height: 6px; border-radius: 6px; background: var(--line); overflow: hidden; margin: 6px 0 10px; } .achbar i { display: block; height: 100%; background: linear-gradient(90deg, #f59e0b, #fbbf24); }
   /* ---------- timing bar (after each swing) ---------- */
   #timebar { position: fixed; top: calc(54% + 34px); left: 50%; transform: translateX(-50%); width: 300px; opacity: 0; pointer-events: none; color: #fff; }
@@ -647,6 +656,7 @@
     <div id="acProfile"></div>
     <div class="label">Achievements <span class="muted" id="acCount"></span></div>
     <div class="achbar"><i id="acBar"></i></div>
+    <div class="actiers" id="acTiers"></div>
     <div class="achgrid" id="acList"></div>
   </div>
 
@@ -2710,19 +2720,35 @@
     if (winner !== null && !S.scenario) recordMatch(S.teams[winner].key, S.teams[1 - winner].key); // feeds the win-probability model (not from scenarios)
     const meIdx = S.teams.findIndex((t) => t.kind === "human");
     if (!S.tutorial) {
-      achUnlock("firstMatch");
-      if (S.scenario) { achUnlock("scenarioPlay"); if (winner !== null && winner === meIdx) achUnlock("scenarioWin"); }
-      else for (const inn of [a, b]) if (inn.bowl === meIdx && S.cfg.wkts >= 5 && inn.wkts >= S.cfg.wkts) achUnlock("allOut");
+      achUnlock("firstMatch"); achCount("cMatches", 1);
+      if (S.scenario) { achUnlock("scenarioPlay"); achCount("cScenPlayed", 1); if (winner !== null && winner === meIdx) { achUnlock("scenarioWin"); achCount("cScenWins", 1); } }
+      else {
+        for (const inn of [a, b]) {
+          if (inn.bowl === meIdx && S.cfg.wkts >= 5 && inn.wkts >= S.cfg.wkts) { achUnlock("allOut"); achCount("cAllOut", 1); }
+          if (inn.bat === meIdx) { achBest("cBestTotal", inn.runs); achBest("cBestSixesInn", inn.sixes || 0); achBest("cBestFoursInn", inn.fours || 0); }
+          if (inn.bowl === meIdx) achBest("cBestWktsInn", inn.wkts);
+        }
+        if (b.runs === S.target - 1) achCount("cTies", 1);
+        if (winner !== null && meIdx >= 0) achStreak(winner === meIdx);
+      }
     }
     if (winner !== null && winner === meIdx && !S.tutorial && !S.scenario) {
       achCount("cWins", 1);
-      if (S.mode === "online") achUnlock("winOnline");
-      else { achUnlock("winCpu"); if (S.cfg.diff !== "easy") achUnlock("winMedium"); if (S.cfg.diff === "hard") achUnlock("winHard"); }
-      if (S.seasonMatch) achUnlock("seasonWin");
-      if (b.bat === meIdx && b.balls === S.cfg.overs * 6) achUnlock("lastBall");
-      if (b.bowl === meIdx) { achUnlock("defendWin"); if (S.target - 1 - b.runs >= 50) achUnlock("thrash"); }
+      if (S.mode === "online") { achUnlock("winOnline"); achCount("cOnlineWins", 1); }
+      else {
+        achUnlock("winCpu"); if (S.cfg.diff !== "easy") achUnlock("winMedium"); if (S.cfg.diff === "hard") achUnlock("winHard");
+        achCount(S.cfg.diff === "hard" ? "cWinsHard" : S.cfg.diff === "easy" ? "cWinsEasy" : "cWinsMed", 1);
+      }
+      if (S.seasonMatch) { achUnlock("seasonWin"); achCount("cSeasonWins", 1); }
+      if (b.bat === meIdx && b.balls === S.cfg.overs * 6) { achUnlock("lastBall"); achCount("cLastBall", 1); }
+      if (b.bowl === meIdx) {
+        const margin = S.target - 1 - b.runs;
+        achUnlock("defendWin"); achCount("cDefWins", 1); achBest("cBestMargin", margin);
+        if (margin >= 50) { achUnlock("thrash"); achCount("cBigWins", 1); }
+      }
+      if (b.bat === meIdx) { achCount("cChaseWins", 1); achBest("cBestChase", S.target); achBest("cBestMarginW", S.cfg.wkts - b.wkts); }
       if (b.bat === meIdx && S.target >= 150) achUnlock("chase150");
-      if (b.bat === meIdx && b.wkts === 0) achUnlock("tenWkts");
+      if (b.bat === meIdx && b.wkts === 0) { achUnlock("tenWkts"); achCount("cPerfChase", 1); }
     }
     const row = (inn) => {
       const top = inn.batters.slice().sort((x, y) => y.runs - x.runs)[0];
@@ -3154,7 +3180,7 @@
       else showTiming(q === "perfect" ? "PERFECT" : q === "good" ? "GOOD" : early ? "EARLY" : "LATE",
         q === "perfect" ? "#34d399" : q === "good" ? "#a3e635" : "#fbbf24");
       if (opt("timeBar")) showTimeBar(scoop ? err - SCOOP_IDEAL : err, m, scoop, q, t < 0);
-      if (q === "perfect") achUnlock("perfect");
+      if (q === "perfect") { achUnlock("perfect"); achCount("cPerfect", 1); }
     }
     const a = fitAngle(shot, raw);
     // when the timing is close, start the stroke so the bat meets the ball just as it arrives
@@ -4061,7 +4087,7 @@
         const overRuns = S.thisOver.reduce((s, b) => s + (typeof b === "number" ? b : b === "Wd" ? 1 : String(b).startsWith("Nb") ? 1 + (+String(b).split("+")[1] || 0) : 0), 0);
         const wx = weatherTick(inn.balls / 6);
         showToast(`End of over ${inn.balls / 6} · ${overRuns} run${overRuns === 1 ? "" : "s"}${wx ? " · " + wx : ""}`);
-        if (overRuns === 0 && bowlKind() === "human") { achUnlock("maiden"); if ((S.maidens = (S.maidens || 0) + 1) >= 3) achUnlock("maidens3"); }
+        if (overRuns === 0 && bowlKind() === "human") { achUnlock("maiden"); achCount("cMaidens", 1); if ((S.maidens = (S.maidens || 0) + 1) >= 3) achUnlock("maidens3"); }
       }
       nextBall();
     };
@@ -4531,7 +4557,7 @@
       const tr = ap.track, uc = R.lbw && tr.out && tr.wickets === "umpire's call";
       R.final = R.runout ? ap.truth : R.lbw ? (uc ? ap.given : tr.out) : ap.truth && ap.carried !== false; // out only if it hit the bat and carried
       R.how = uc ? "Umpire's call · decision stands" : R.final === ap.given ? "Decision stands" : "Decision overturned!";
-      if (!uc && R.final !== ap.given && S.teams[ap.side].kind === "human") achUnlock("review");
+      if (!uc && R.final !== ap.given && S.teams[ap.side].kind === "human") { achUnlock("review"); achCount("cReviews", 1); }
       if (R.final === ap.given && !uc) S.inn.drs[ap.side]--; // an unsuccessful review is lost; overturned or umpire's call, it's kept
       $("rvPips").innerHTML = pips(S.inn.drs[ap.side]);
       const v = $("rvVerdict"), left = S.inn.drs[ap.side];
@@ -5682,7 +5708,7 @@
     fx.res = { winner: S.teams[winnerIdx].key, inns: S.innings.map(inn), text, played: true };
     addPlayedStats(SEASON);
     seasonAdvance(SEASON);
-    if (SEASON.champion && SEASON.champion === SEASON.team) achUnlock("champion");
+    if (SEASON.champion && SEASON.champion === SEASON.team) { achUnlock("champion"); achCount("cTitles", 1); }
     seasonSave();
   }
   function backToSeason() { S.seasonMatch = null; toMenu(); renderSeason(); }
@@ -5750,6 +5776,91 @@
     ["twoHundred", "🌟", "Double century", "Score 200 with one batter"],
     ["sixSixes", "🎇", "Six sixes", "Hit six sixes in one over"],
   ];
+  // Every achievement has a tier. The original ones above go by their place in the list (easiest first).
+  const TIERS = ["Beginner", "Intermediate", "Expert", "Pro", "Master"];
+  ACH.forEach((d, i) => { d[6] = i < 17 ? 0 : i < 30 ? 1 : i < 42 ? 2 : i < 51 ? 3 : 4; });
+  // ...and 500 more, as ladders: one counter, a list of targets, and the tier of each target
+  // (b Beginner, i Intermediate, e Expert, p Pro, m Master). Counters starting "cBest" keep a best (highest) value,
+  // the rest a running total. [counter, name, tiers, targets, how]
+  const fmtN = (n) => n.toLocaleString("en-US");
+  const ROMAN = (n) => [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]].reduce((s, [v, r]) => { while (n >= v) { s += r; n -= v; } return s; }, "");
+  const LADDERS = [
+    // batting, over all your matches
+    ["cRuns", "Run Scorer", "bbbiiiieeeeppppmmmmm", [50, 100, 250, 750, 1000, 1500, 2500, 3000, 4000, 5000, 6000, 7500, 10000, 12500, 15000, 20000, 25000, 30000, 40000, 50000], (n) => `Score ${fmtN(n)} runs`],
+    ["cFours", "Boundary Rider", "bbiiieeepppmmm", [5, 25, 75, 100, 150, 200, 300, 400, 500, 750, 1000, 1500, 2000, 3000], (n) => `Hit ${fmtN(n)} fours`],
+    ["cSixes", "Sky Hitter", "bbiiieeepppmm", [5, 25, 75, 100, 150, 200, 300, 400, 500, 750, 1000, 1500, 2000], (n) => `Hit ${fmtN(n)} sixes`],
+    ["cBounds", "Fence Finder", "biieeppmm", [20, 50, 100, 250, 500, 1000, 2000, 3000, 5000], (n) => `Hit ${fmtN(n)} boundaries (fours and sixes)`],
+    ["cSingles", "Strike Rotator", "biieeppmm", [10, 50, 100, 250, 500, 1000, 2000, 3500, 5000], (n) => `Take ${fmtN(n)} singles`],
+    ["cTwos", "Quick Between the Wickets", "biieppm", [5, 25, 50, 100, 250, 500, 1000], (n) => `Run ${fmtN(n)} twos`],
+    ["cThrees", "All the Way", "biieepm", [5, 10, 25, 50, 100, 200, 300], (n) => `Run ${fmtN(n)} threes`],
+    ["cFaced", "Time at the Crease", "bbiieeppm", [50, 100, 250, 500, 1000, 2500, 5000, 10000, 20000], (n) => `Face ${fmtN(n)} balls`],
+    ["cPerfect", "Timing Is Everything", "biieeppmm", [10, 25, 50, 100, 250, 500, 1000, 2500, 5000], (n) => `Time ${fmtN(n)} shots perfectly`],
+    ["cDefends", "The Wall", "biiepm", [10, 50, 100, 250, 500, 1000], (n) => `Block ${fmtN(n)} balls with a defensive shot`],
+    ["cFifties", "Half-Century Collector", "iieeppmm", [3, 5, 10, 15, 25, 50, 75, 100], (n) => `Score ${fmtN(n)} fifties`],
+    ["cHundreds", "Century Maker", "ieeppmm", [2, 3, 5, 10, 15, 25, 50], (n) => `Score ${fmtN(n)} centuries`],
+    ["cDoubles200", "Double Trouble", "ppmm", [2, 3, 5, 10], (n) => `Score ${fmtN(n)} double centuries`],
+    ["cRunsMed", "Medium Run Scorer", "biepm", [100, 500, 1000, 2500, 5000], (n) => `Score ${fmtN(n)} runs against the computer on Medium`],
+    ["cRunsHard", "Hard Run Scorer", "ieeppmm", [100, 250, 500, 1000, 2500, 5000, 10000], (n) => `Score ${fmtN(n)} runs against the computer on Hard`],
+    ["cFoursHard", "Hard Boundaries", "ieepmm", [25, 50, 100, 250, 500, 1000], (n) => `Hit ${fmtN(n)} fours against the computer on Hard`],
+    ["cSixesHard", "Hard Hitting", "ieepmm", [10, 25, 50, 100, 250, 500], (n) => `Hit ${fmtN(n)} sixes against the computer on Hard`],
+    ["cRunsOnline", "Online Run Scorer", "iiepmm", [100, 250, 500, 1000, 2500, 5000], (n) => `Score ${fmtN(n)} runs in online matches`],
+    ["cSixesOnline", "Online Six Hitter", "ieepm", [10, 25, 50, 100, 250], (n) => `Hit ${fmtN(n)} sixes in online matches`],
+    // bowling and fielding, over all your matches
+    ["cWkts", "Wicket Hunter", "biieeepppmmmm", [5, 25, 75, 100, 200, 250, 300, 400, 500, 750, 1000, 1500, 2000], (n) => `Take ${fmtN(n)} wickets`],
+    ["cBowled", "Stump Breaker", "biieeppm", [5, 10, 25, 50, 100, 200, 300, 500], (n) => `Bowl ${fmtN(n)} batters`],
+    ["cCaught", "Catches Win Matches", "biieeppm", [5, 10, 25, 50, 100, 200, 300, 500], (n) => `Have ${fmtN(n)} batters caught off your bowling`],
+    ["cLbw", "In Front", "biieppm", [3, 5, 10, 25, 50, 100, 200], (n) => `Get ${fmtN(n)} batters out LBW`],
+    ["cRunOuts", "Sharp Fielder", "bieepm", [3, 5, 10, 25, 50, 100], (n) => `Run out ${fmtN(n)} batters while you're fielding`],
+    ["cBallsBowled", "Workhorse", "bbiieeppm", [60, 120, 300, 600, 1200, 3000, 6000, 12000, 24000], (n) => `Bowl ${fmtN(n)} balls`],
+    ["cDots", "Dot Ball Machine", "bbiieeppm", [25, 50, 100, 250, 500, 1000, 2500, 5000, 10000], (n) => `Bowl ${fmtN(n)} dot balls`],
+    ["cMaidens", "Maiden Collector", "biieppm", [3, 5, 10, 25, 50, 100, 200], (n) => `Bowl ${fmtN(n)} maiden overs`],
+    ["cThreeFors", "Three-For", "iieeppm", [1, 3, 5, 10, 25, 50, 100], (n) => n === 1 ? "Take three wickets with one bowler in an innings" : `Take three wickets with one bowler in an innings ${fmtN(n)} times`],
+    ["cFiveFors", "Five-Wicket Haul", "eeppmm", [2, 3, 5, 10, 25, 50], (n) => `Take five wickets with one bowler in an innings ${fmtN(n)} times`],
+    ["cHatTricks", "Hat-Trick Hero", "ppmm", [2, 3, 5, 10], (n) => `Take ${fmtN(n)} hat-tricks`],
+    ["cTwoInOver", "Double Strike Specialist", "iieepm", [3, 5, 10, 25, 50, 100], (n) => `Take two wickets in one over ${fmtN(n)} times`],
+    ["cWktsMed", "Medium Wicket Taker", "biepm", [10, 50, 100, 250, 500], (n) => `Take ${fmtN(n)} wickets against the computer on Medium`],
+    ["cWktsHard", "Hard Wicket Taker", "ieepmm", [10, 25, 50, 100, 250, 500], (n) => `Take ${fmtN(n)} wickets against the computer on Hard`],
+    ["cWktsOnline", "Online Wicket Taker", "ieepm", [10, 25, 50, 100, 250], (n) => `Take ${fmtN(n)} wickets in online matches`],
+    // matches and wins
+    ["cMatches", "Regular", "bbbiiieeepppmmm", [3, 5, 10, 20, 30, 50, 75, 100, 150, 200, 300, 400, 500, 750, 1000], (n) => `Finish ${fmtN(n)} matches`],
+    ["cWins", "Match Winner", "bbiiieeeppppmmmm", [2, 3, 15, 20, 30, 40, 75, 100, 150, 200, 250, 300, 400, 500, 750, 1000], (n) => `Win ${fmtN(n)} matches`],
+    ["cWinsEasy", "Easy Wins", "bbiiep", [3, 5, 10, 25, 50, 100], (n) => `Beat the computer on Easy ${fmtN(n)} times`],
+    ["cWinsMed", "Medium Wins", "iiieepm", [3, 5, 10, 25, 50, 100, 250], (n) => `Beat the computer on Medium ${fmtN(n)} times`],
+    ["cWinsHard", "Hard Wins", "eeepppmm", [2, 3, 5, 10, 25, 50, 100, 250], (n) => `Beat the computer on Hard ${fmtN(n)} times`],
+    ["cOnlineWins", "Online Champion", "iiieepppmmm", [2, 3, 10, 15, 50, 75, 100, 150, 200, 300, 500], (n) => `Win ${fmtN(n)} online matches`],
+    ["cSeasonWins", "Season Campaigner", "biieepm", [3, 5, 10, 25, 50, 100, 200], (n) => `Win ${fmtN(n)} IPL season matches`],
+    ["cTitles", "Dynasty", "eppmmm", [2, 3, 5, 10, 15, 25], (n) => `Win ${fmtN(n)} IPL seasons`],
+    ["cScenPlayed", "Scenario Player", "bbiiep", [3, 5, 10, 25, 50, 100], (n) => `Finish ${fmtN(n)} match scenarios`],
+    ["cScenWins", "Scenario Specialist", "biiepm", [3, 5, 10, 25, 50, 100], (n) => `Win ${fmtN(n)} match scenarios`],
+    ["cChaseWins", "Chaser", "biieepm", [3, 5, 10, 25, 50, 100, 250], (n) => `Win ${fmtN(n)} matches batting second`],
+    ["cDefWins", "Defender", "biieepm", [3, 5, 10, 25, 50, 100, 250], (n) => `Win ${fmtN(n)} matches bowling second`],
+    ["cLastBall", "Nerves of Steel", "eppmm", [2, 3, 5, 10, 25], (n) => `Win a chase off the final ball ${fmtN(n)} times`],
+    ["cAllOut", "Clean Sweep", "iieeppm", [2, 3, 5, 10, 25, 50, 100], (n) => `Bowl a side out (5 or more wickets) ${fmtN(n)} times`],
+    ["cPerfChase", "Untouchable", "eepmm", [2, 3, 5, 10, 25], (n) => `Win a chase without losing a wicket ${fmtN(n)} times`],
+    ["cBigWins", "Demolition", "ieepmm", [2, 3, 5, 10, 25, 50], (n) => `Win by 50 runs or more ${fmtN(n)} times`],
+    ["cReviews", "Third Umpire's Friend", "biiepm", [3, 5, 10, 25, 50, 100], (n) => `Win ${fmtN(n)} DRS reviews`],
+    ["cTies", "Honours Even", "iepm", [1, 3, 5, 10], (n) => n === 1 ? "Tie a match" : `Tie ${fmtN(n)} matches`],
+    // bests in a single match or innings
+    ["cBestScore", "Big Innings", "bbbiiieeppmm", [10, 20, 30, 40, 60, 75, 90, 125, 150, 175, 250, 300], (n) => `Score ${fmtN(n)} with one batter`],
+    ["cBestSixesMe", "Six-Hitting Spree", "bieepm", [3, 5, 7, 10, 12, 15], (n) => `Hit ${fmtN(n)} sixes with one batter in an innings`],
+    ["cBestFoursMe", "Boundary Spree", "biepm", [5, 8, 10, 15, 20], (n) => `Hit ${fmtN(n)} fours with one batter in an innings`],
+    ["cBestTotal", "Big Total", "bbbiiieeppmm", [50, 75, 100, 125, 150, 175, 200, 225, 250, 275, 300, 350], (n) => `Make ${fmtN(n)} as a team in one innings`],
+    ["cBestSixesInn", "Six Fest", "biieeppm", [3, 5, 8, 10, 12, 15, 20, 25], (n) => `Hit ${fmtN(n)} sixes as a team in one innings`],
+    ["cBestFoursInn", "Four Fest", "biieeppm", [5, 8, 10, 15, 20, 25, 30, 40], (n) => `Hit ${fmtN(n)} fours as a team in one innings`],
+    ["cBestOverRuns", "Expensive Over", "biieepmm", [10, 12, 15, 18, 20, 24, 28, 30], (n) => `Hit ${fmtN(n)} runs off one over`],
+    ["cBestWktsInn", "Rip Through", "bbie", [3, 5, 7, 10], (n) => `Take ${fmtN(n)} wickets as a team in one innings`],
+    ["cBestFig", "Spell of the Match", "biipmm", [2, 3, 4, 6, 7, 8], (n) => `Take ${fmtN(n)} wickets with one bowler in an innings`],
+    ["cBestMargin", "Big Margin", "bbiieepm", [10, 20, 30, 40, 60, 75, 100, 150], (n) => `Win by ${fmtN(n)} runs or more`],
+    ["cBestMarginW", "Cruise Home", "biepm", [3, 5, 7, 9, 10], (n) => `Win by ${fmtN(n)} wickets or more`],
+    ["cBestChase", "Run Chase", "bbiieppm", [50, 75, 100, 125, 175, 200, 225, 250], (n) => `Chase down a target of ${fmtN(n)} or more`],
+    ["cBestStreak", "Winning Streak", "bbiieeppmmmm", [2, 3, 4, 5, 7, 10, 15, 20, 25, 30, 40, 50], (n) => `Win ${fmtN(n)} matches in a row`],
+  ];
+  const TIER_OF = { b: 0, i: 1, e: 2, p: 3, m: 4 };
+  for (const [counter, name, tiers, targets, how] of LADDERS) {
+    if (tiers.length !== targets.length) console.warn("achievement ladder", counter, "tiers and targets don't match");
+    targets.forEach((n, k) => ACH.push([`a${counter.slice(1)}${n}`, "", targets.length > 1 ? `${name} ${ROMAN(k + 1)}` : name, how(n), counter, n, TIER_OF[tiers[k]]]));
+  }
+  const ACH_BY = Object.fromEntries(ACH.map((d) => [d[0], d]));
   // Kept on this computer separately for each account (and for playing as a guest), so switching accounts never mixes
   // them up. Signed in, they're also kept on the account, so they follow the player to any computer.
   const achKey = () => {
@@ -5762,16 +5873,38 @@
   function achUnlock(id) {
     if (S.tutorial && id !== "tutorial") return; // (the practice match doesn't count)
     const a = achGet(); if (a[id]) return;
-    const def = ACH.find((x) => x[0] === id); if (!def) return;
+    const def = ACH_BY[id]; if (!def) return;
     a[id] = Date.now(); achPut(a);
-    showToast(`🏅 Achievement unlocked: ${def[2]}`); sfx.bounce();
+    achToastQ.push(def); clearTimeout(achToastT); achToastT = setTimeout(achToastFlush, 60);
     achSync();
   }
-  // a running total (fours, sixes, runs, wickets, wins): unlocks every achievement on that counter it has reached
+  // several at once (a big total can pass a few targets together) make one message, not a stack of them
+  let achToastQ = [], achToastT = 0;
+  function achToastFlush() {
+    const q = achToastQ; achToastQ = []; if (!q.length) return;
+    const top = q.reduce((p, d) => (d[6] > p[6] ? d : p), q[0]);
+    showToast(q.length === 1 ? `Achievement unlocked: ${top[2]} (${TIERS[top[6]]})` : `${q.length} achievements unlocked, including ${top[2]} (${TIERS[top[6]]})`);
+    sfx.bounce();
+  }
+  const achReach = (a, counter) => { for (const d of ACH) if (d[4] === counter && a[counter] >= d[5] && !a[d[0]]) achUnlock(d[0]); };
+  // a running total (fours, sixes, runs, wickets, wins...): unlocks every achievement on that counter it has reached
   function achCount(counter, add) {
     if (S.tutorial || !add) return;
     const a = achGet(); a[counter] = (a[counter] || 0) + add; achPut(a);
-    for (const d of ACH) if (d[4] === counter && a[counter] >= d[5]) achUnlock(d[0]);
+    achReach(a, counter);
+  }
+  // a best (highest score, biggest win...): kept if it beats the old one
+  function achBest(counter, value) {
+    if (S.tutorial || !(value > 0)) return;
+    const a = achGet(); if (value <= (a[counter] || 0)) return;
+    a[counter] = value; achPut(a); achReach(a, counter);
+  }
+  // the current winning run (on this computer; the best run is the synced cBestStreak)
+  const streakKey = () => `${achKey()}_streak`;
+  function achStreak(won) {
+    if (S.tutorial || S.scenario) return;
+    const n = won ? (+store.get(streakKey()) || 0) + 1 : 0;
+    store.set(streakKey(), String(n)); if (won) achBest("cBestStreak", n);
   }
   let achSyncing = null, achAgain = false;
   function achSync() { // merge this computer's achievements with the account's (both ways; totals take the higher)
@@ -5794,6 +5927,7 @@
     if (S.me) await achSync();
     renderAccount();
   }
+  let acTier = -1; // the tier tab being shown (-1 until picked: then the first one not finished)
   function renderAccount() {
     const me = S.me, a = achGet(), got = ACH.filter((x) => a[x[0]]).length;
     if (me) {
@@ -5810,11 +5944,18 @@
     }
     $("acCount").textContent = `${got} of ${ACH.length}`;
     $("acBar").style.width = `${Math.round((100 * got) / ACH.length)}%`;
-    $("acList").innerHTML = ACH.map(([id, icon, name, desc, counter, target]) => {
+    // a tab per tier (with how many are done), then that tier's achievements: unlocked first, then the closest to done
+    const per = TIERS.map((_, t) => ACH.filter((d) => d[6] === t)), done = per.map((l) => l.filter((d) => a[d[0]]).length);
+    if (acTier < 0) { acTier = per.findIndex((l, t) => done[t] < l.length); if (acTier < 0) acTier = 4; }
+    $("acTiers").innerHTML = TIERS.map((n, t) => `<button class="${t === acTier ? "on" : ""} t${t}" data-tier="${t}"><b>${n}</b><small>${done[t]} / ${per[t].length}</small></button>`).join("");
+    $("acTiers").querySelectorAll("button").forEach((b) => (b.onclick = () => { acTier = +b.dataset.tier; renderAccount(); }));
+    const prog = (d) => (a[d[0]] ? 2 : d[4] ? Math.min(1, (a[d[4]] || 0) / d[5]) : 0);
+    const list = per[acTier].map((d, k) => ({ d, k })).sort((p, q) => prog(q.d) - prog(p.d) || p.k - q.k);
+    $("acList").innerHTML = list.map(({ d: [id, , name, desc, counter, target, tier] }) => {
       const when = a[id], have = counter ? Math.min(target, a[counter] || 0) : 0;
-      return `<div class="ach ${when ? "on" : "off"}"><div class="ai">${when ? icon : "🔒"}</div><b>${name}</b><small>${desc}</small>` +
-        (when ? `<small class="when">${new Date(when).toLocaleDateString()}</small>`
-          : counter ? `<small class="prog"><i style="width:${Math.round((100 * have) / target)}%"></i></small><small class="pn">${have.toLocaleString()} / ${target.toLocaleString()}</small>` : "") + `</div>`;
+      return `<div class="ach ${when ? "on" : "off"}"><span class="tierpill t${tier}">${TIERS[tier]}</span><b>${esc(name)}</b><small>${esc(desc)}</small>` +
+        (when ? `<small class="when">Unlocked ${new Date(when).toLocaleDateString()}</small>`
+          : counter ? `<small class="prog"><i style="width:${Math.round((100 * have) / target)}%"></i></small><small class="pn">${have.toLocaleString()} / ${target.toLocaleString()}</small>` : `<small class="pn">Locked</small>`) + `</div>`;
     }).join("");
   }
 
@@ -5842,26 +5983,47 @@
       const p = S.hit.P1 || S.hit.P0, d = p ? clamp(Math.hypot(p.x, p.z - ZH) / BOUNDARY, 0.12, 1) : 0.5;
       (inn.wheel || (inn.wheel = [])).push({ a: +S.hit.o.a.toFixed(3), d: +d.toFixed(2), runs: r.out ? 0 : runs });
     }
+    const hard = S.mode === "cpu" && S.cfg.diff === "hard", med = S.mode === "cpu" && S.cfg.diff === "medium", online = S.mode === "online";
+    if (batKind() === "human" && !r.wide) achCount("cFaced", 1);
     if (batKind() === "human" && !r.out && !r.wide) {
       const sixesBefore = S.thisOver.filter((x) => x === 6 || x === "Nb+6").length;
-      if (runs > 0) { achUnlock("firstRun"); achCount("cRuns", runs); }
-      if (runs === 2) achUnlock("two");
-      if (runs === 3) achUnlock("three");
-      if (runs === 4) { achUnlock("four"); achCount("cFours", 1); }
-      if (runs === 6) { achUnlock("six"); achCount("cSixes", 1); if (sixesBefore >= 2) achUnlock("sixes3"); if (sixesBefore >= 5) achUnlock("sixSixes"); }
-      if (S.hit && S.hit.o && S.hit.o.defend) achUnlock("defended");
+      if (runs > 0) {
+        achUnlock("firstRun"); achCount("cRuns", runs);
+        if (hard) achCount("cRunsHard", runs); if (med) achCount("cRunsMed", runs); if (online) achCount("cRunsOnline", runs);
+        // runs off the bat in this over so far (the over's record doesn't have this ball yet)
+        const before = S.thisOver.reduce((s, x) => s + (typeof x === "number" ? x : /^Nb\+\d/.test(x) ? +x.slice(3) : 0), 0);
+        achBest("cBestOverRuns", before + runs);
+      }
+      if (runs === 1) achCount("cSingles", 1);
+      if (runs === 2) { achUnlock("two"); achCount("cTwos", 1); }
+      if (runs === 3) { achUnlock("three"); achCount("cThrees", 1); }
+      if (runs === 4) { achUnlock("four"); achCount("cFours", 1); achCount("cBounds", 1); if (hard) achCount("cFoursHard", 1); achBest("cBestFoursMe", st.fours || 0); }
+      if (runs === 6) {
+        achUnlock("six"); achCount("cSixes", 1); achCount("cBounds", 1); if (sixesBefore >= 2) achUnlock("sixes3"); if (sixesBefore >= 5) achUnlock("sixSixes");
+        if (hard) achCount("cSixesHard", 1); if (online) achCount("cSixesOnline", 1); achBest("cBestSixesMe", st.sixes || 0);
+      }
+      if (S.hit && S.hit.o && S.hit.o.defend) { achUnlock("defended"); achCount("cDefends", 1); }
       for (const [n, id] of [[25, "runs25"], [50, "fifty"], [100, "hundred"], [200, "twoHundred"]]) if (st.runs < n && st.runs + runs >= n) achUnlock(id);
-      if (st.runs < 100 && st.runs + runs >= 100 && S.mode === "cpu" && S.cfg.diff === "hard") achUnlock("hundredHard");
+      for (const [n, c] of [[50, "cFifties"], [100, "cHundreds"], [200, "cDoubles200"]]) if (st.runs < n && st.runs + runs >= n) achCount(c, 1);
+      achBest("cBestScore", st.runs + runs);
+      if (st.runs < 100 && st.runs + runs >= 100 && hard) achUnlock("hundredHard");
     }
     if (bowlKind() === "human") {
       const bi = bowlerIdx(inn), hb = S.hatBy || (S.hatBy = {});
-      if (r.out === "run out") achUnlock("runout");
+      if (!r.wide && !nb) { achCount("cBallsBowled", 1); if (!r.out && !runs) achCount("cDots", 1); }
+      if (r.out === "run out") { achUnlock("runout"); achCount("cRunOuts", 1); }
       else if (r.out) {
         achUnlock("wicket"); achCount("cWkts", 1);
-        if (r.out === "bowled") achUnlock("bowled"); else if (r.out === "caught") achUnlock("caughtOff"); else if (r.out === "lbw") achUnlock("lbw");
-        if (S.thisOver.includes("W")) achUnlock("double");
-        if (((inn.bowling[bi] || {}).wkts || 0) + 1 >= 5) achUnlock("fiveFor");
-        hb[bi] = (hb[bi] || 0) + 1; if (hb[bi] >= 3) achUnlock("hattrick");
+        if (hard) achCount("cWktsHard", 1); if (med) achCount("cWktsMed", 1); if (online) achCount("cWktsOnline", 1);
+        if (r.out === "bowled") { achUnlock("bowled"); achCount("cBowled", 1); }
+        else if (r.out === "caught") { achUnlock("caughtOff"); achCount("cCaught", 1); }
+        else if (r.out === "lbw") { achUnlock("lbw"); achCount("cLbw", 1); }
+        if (S.thisOver.includes("W")) { achUnlock("double"); achCount("cTwoInOver", 1); }
+        const w = ((inn.bowling[bi] || {}).wkts || 0) + 1; // (this bowler's wickets with this one)
+        if (w >= 5) achUnlock("fiveFor");
+        if (w === 3) achCount("cThreeFors", 1); if (w === 5) achCount("cFiveFors", 1);
+        achBest("cBestFig", w);
+        hb[bi] = (hb[bi] || 0) + 1; if (hb[bi] >= 3) achUnlock("hattrick"); if (hb[bi] === 3) achCount("cHatTricks", 1);
       } else if (!r.wide && !nb) hb[bi] = 0;
     }
   }

@@ -13,7 +13,7 @@ The game sends requests through a small bridge component on the Cricket Live Hub
 the Streamlit app, so anyone who can open the app, anywhere, can create or join a room.
 
 Permanent accounts: when Turso is set up (see turso_store.py), users, sessions and seasons are kept on Turso
-so they survive restarts, while rooms and match messages stay in the local file (they're only needed during a
+so they survive restarts, while rooms  and match messages stay in the local file (they're only needed during a
 match, and online play needs them fast).
 """
 
@@ -468,7 +468,7 @@ def op_ach_sync(conn, d, rid):
         elif k not in have:
             have[k] = int(v)
             changed = True
-    if len(have) > 200:
+    if len(have) > 1000:  # (557 achievements and about 60 counters)
         raise ApiError(413, "Too many achievements.")
     if changed:
         conn.execute("insert into achievements (user_id, data, updated) values (?, ?, ?) "
