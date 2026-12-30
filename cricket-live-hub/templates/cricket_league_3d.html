@@ -424,6 +424,16 @@
     box-shadow: 0 2px 4px rgba(0,0,0,.3); transition: transform .2s; }
   .switch:checked { background: var(--accent); } .switch:checked::after { transform: translateX(22px); }
   .switch:focus-visible { outline: 2px solid #fbbf24; outline-offset: 2px; }
+  /* the settings: a heading per section, then a row per setting (a switch, or a slider through its levels) */
+  #scrOptions { max-height: calc(100vh - 40px); overflow-y: auto; }
+  .optsec { margin: 24px 0 0; padding-bottom: 6px; font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #6ee7b7;
+    border-bottom: 1px solid rgba(110,231,183,.25); }
+  .opt.lv { cursor: default; }
+  .optrange { flex: none; width: 200px; display: flex; flex-direction: column; gap: 6px; }
+  .optrange input[type=range] { width: 100%; margin: 0; accent-color: var(--accent); cursor: pointer; }
+  .optrange .ticks { display: flex; justify-content: space-between; gap: 4px; font-size: 11px; color: var(--muted); }
+  .optrange .ticks span { cursor: pointer; } .optrange .ticks span.on { color: #fff; font-weight: 800; }
+  .opt .chg { color: #fbbf24; font-size: 12px; font-weight: 700; margin-left: 6px; }
   .optwarn { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(251,191,36,.14); border: 1px solid rgba(251,191,36,.4);
     color: #fde68a; font-size: 13px; line-height: 1.5; }
   /* pop-ups: buttons side by side (a grid of tiles for choices like the over's bowling) */
@@ -509,6 +519,10 @@
 
   <div class="card hidden" id="scrOptions">
     <div class="head"><button class="back" data-back="scrHome">←</button><h2>Options</h2></div>
+    <p class="muted small">Saved on this computer. Bowling, batting, running, fielding, umpiring and match settings are for games
+      against the computer: online matches always use the standard rules, so both players play the same game.</p>
+    <div id="optSections"></div>
+    <div class="optsec">✨ Graphics</div>
     <label class="opt"><span class="grow"><b>✨ Advanced graphics</b>
         <small>A sharper picture, a smooth rolled pitch, finer grass, bigger and crisper shadows, the full detailed crowd all round the ground, and a city skyline of glass towers beyond the stadium.</small>
         <small class="warnline">⚠️ Needs a fast computer: this may cause more lag.</small></span>
@@ -517,7 +531,8 @@
     <label class="opt"><span class="grow"><b>🚀 Reduce lag</b>
         <small>Removes about 40% of the crowd and the extras (shadows, clouds, flags, half the rain, the stadium detail), and draws the game at a lower resolution.</small></span>
       <input type="checkbox" class="switch" id="optLite"></label>
-    <p class="muted small">Saved on this computer. Only one of the two can be on at a time; with both off you get the standard look.</p>
+    <p class="muted small">Only one of the two can be on at a time; with both off you get the standard look.</p>
+    <button class="ghost" id="optReset" style="margin-top:12px;width:100%">↺ Put every setting back to normal</button>
   </div>
 
   <div class="card wide hidden" id="scrAdmin">
@@ -768,6 +783,71 @@
   // Graphics options (saved on this computer): advanced graphics draws more pixels and finer detail; reduce lag draws
   // fewer, with part of the crowd and the extras left out (see applyGraphics). Neither on = the standard look.
   const GFX = { hq: store.get("cl3d_hq") === "1", lite: store.get("cl3d_lite") === "1" };
+  // ---------------- settings (Options): everything that can be switched or adjusted, by section, each written as a
+  // statement of what happens. [key, "on" (a switch) or levels (a slider through them), default, statement, detail]
+  // Gameplay settings (play: true) are for games against the computer: online matches (and the tutorial) always use
+  // the standard rules, so both players play exactly the same game.
+  const LV3 = (a, b, c) => [a, b, c];
+  const SETTINGS = [
+    { sec: "🎯 Bowling", play: true, items: [
+      ["oneTypePerOver", "on", true, "You bowl one type of ball for the whole over", "Switched off, you pick the bowler and the swing or spin again before every ball (the computer mixes it up ball by ball too)."],
+      ["paceSpeed", LV3("Slower", "Normal", "Faster"), 1, "Pace bowling speed", "How quickly fast and medium-pace deliveries reach the batter."],
+      ["spinSpeed", LV3("Slower", "Normal", "Faster"), 1, "Spin bowling speed", "How quickly spin deliveries reach the batter."],
+      ["swing", LV3("Less", "Normal", "More"), 1, "Swing in the air", "How far the quicks' deliveries swing (and reverse swing)."],
+      ["turn", LV3("Less", "Normal", "More"), 1, "Spin off the pitch", "How sharply spin deliveries turn and drift."],
+      ["noBalls", "on", true, "Bowlers sometimes overstep for a no-ball", "One extra run, and the ball doesn't count."],
+      ["freeHit", "on", true, "The ball after a no-ball is a free hit", "The batter can't be out off it (except run out)."],
+      ["wides", "on", true, "A ball too wide of the batter is called wide", "One extra run, and it's bowled again."],
+      ["cpuField", "on", true, "The computer changes its field each over", "Attacking, balanced or defensive, depending on the match. Switched off, it always bowls to a balanced field."],
+    ] },
+    { sec: "🏏 Batting", play: true, items: [
+      ["timingWindow", LV3("Strict", "Normal", "Forgiving"), 1, "Timing window for your shots", "How early or late you can be and still hit it well."],
+      ["timingText", "on", true, "Your timing pops up after every shot", "Perfect, Good, Early or Late."],
+      ["timeBar", "on", true, "The timing bar shows how early or late you were", "In milliseconds, against the timing windows for that ball."],
+      ["pitchMarker", "on", true, "A marker shows where each ball will pitch", "The spot on the pitch the bowler is aiming at, as the ball is bowled."],
+      ["celebrate", "on", true, "Batters celebrate fifties and hundreds", "The bat goes up, the crowd stands and the big screen shows it."],
+    ] },
+    { sec: "🏃 Running", play: true, items: [
+      ["runSpeed", LV3("Slower", "Normal", "Faster"), 1, "Running speed between the wickets", "How long each run takes the batters."],
+      ["cpuRuns", "on", true, "The computer's batters run their own runs", "Judging each one, so you can run them out. Switched off, their runs are worked out for them."],
+      ["dives", "on", true, "Batters dive for the crease when it's close", "A full-length dive with the bat stretched out."],
+    ] },
+    { sec: "🧤 Fielding", play: true, items: [
+      ["catching", LV3("Butterfingers", "Normal", "Safe hands"), 1, "Catching", "How often the fielders hold on to their chances (both sides)."],
+      ["fieldDives", "on", true, "Fielders dive for catches and to save boundaries", ""],
+      ["ropeCatches", "on", true, "Fielders on the rope leap to catch sixes", "Now and then a six is plucked out of the air."],
+      ["bowlerFields", "on", true, "The bowler fields balls hit back at them", "Return catches (caught and bowled) and stops off their own bowling."],
+      ["directHits", LV3("Rare", "Normal", "Often"), 1, "Direct hits on the stumps", "How often a throw hits the stumps on its own."],
+    ] },
+    { sec: "📺 Umpiring and DRS", play: true, items: [
+      ["reviews", ["None", "1", "2", "3"], 2, "Reviews each side gets per innings", "Kept when a review succeeds, lost when it fails."],
+      ["umpire", LV3("Shaky", "Normal", "Sharp"), 1, "Umpire accuracy", "How often the on-field umpire gets LBWs, edges and close run outs right."],
+      ["closeRunOuts", "on", true, "Close run outs are given by the umpire, and can be reviewed", "Switched off, a run out is decided straight away."],
+    ] },
+    { sec: "🏟️ Match", play: true, items: [
+      ["superOver", "on", false, "A tied quick match goes to a Super Over", "IPL season matches always need a winner."],
+      ["weather", "on", true, "The weather changes during a match", "Cloud, drizzle and snow (which change the swing, the bounce and the outfield). Switched off, it's always sunny."],
+    ] },
+    { sec: "🎥 Camera and screen", items: [
+      ["followBall", "on", true, "The camera follows the ball after a hit", "Switched off, it stays behind the bowler."],
+      ["fieldToasts", "on", true, "A message pops up when the computer changes its field", ""],
+      ["winProb", "on", true, "The scoreboard shows the win probability", ""],
+    ] },
+    { sec: "🔊 Sound", items: [
+      ["sound", "on", true, "Sound effects and the crowd are on", ""],
+      ["volume", LV3("Quiet", "Normal", "Loud"), 1, "Volume", ""],
+    ] },
+  ];
+  const SET_DEF = {}, SET_PLAY = new Set();
+  for (const s of SETTINGS) for (const [k, , d] of s.items) { SET_DEF[k] = d; if (s.play) SET_PLAY.add(k); }
+  const SET = (() => { try { return Object.assign({}, SET_DEF, JSON.parse(store.get("cl3d_settings") || "{}")); } catch (e) { return Object.assign({}, SET_DEF); } })();
+  const saveSettings = () => { const diff = {}; for (const k in SET_DEF) if (SET[k] !== SET_DEF[k]) diff[k] = SET[k]; store.set("cl3d_settings", Object.keys(diff).length ? JSON.stringify(diff) : null); };
+  // A setting's value for the game being played: the standard value online and in the tutorial (gameplay settings only).
+  function opt(k) {
+    if (SET_PLAY.has(k) && typeof S !== "undefined" && (S.mode === "online" || S.tutorial)) return SET_DEF[k];
+    return k in SET ? SET[k] : SET_DEF[k];
+  }
+  const lvl = (k, values) => values[opt(k)] ?? values[SET_DEF[k]]; // a level setting picks one of these values
   if (GFX.hq && GFX.lite) GFX.lite = false;
   const pixelRatio = () => (GFX.hq ? Math.min(Math.max(window.devicePixelRatio, 1.5), 2.5) : GFX.lite ? Math.min(window.devicePixelRatio, 1) * 0.85
     : Math.min(window.devicePixelRatio, 2)) * Math.min(1, window.__viewScale || 1);
@@ -1409,7 +1489,7 @@
   function pickConditions(homeKey) {
     const odds = VENUES[homeKey][2], total = Object.values(odds).reduce((a, b) => a + b, 0);
     let r = Math.random() * total, weather = "sunny";
-    for (const [k, w] of Object.entries(odds)) { if ((r -= w) < 0) { weather = k; break; } }
+    if (opt("weather")) for (const [k, w] of Object.entries(odds)) { if ((r -= w) < 0) { weather = k; break; } } // (Options: off = always sunny)
     const t = WEATHER[weather].temp;
     return { venue: homeKey, weather, temp: Math.round(rand(t[0], t[1])), seed: Math.floor(Math.random() * 1e9), cold: weather === "snow" };
   }
@@ -1420,7 +1500,7 @@
   const COLD_TEMP = [-2, 5];
   function seeded(n) { let x = Math.imul((n | 0) ^ 0x9e3779b9, 0x85ebca6b); x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); x ^= x >>> 16; return (x >>> 0) / 4294967296; }
   function weatherTick(over) { // returns a message when the sky changes
-    const c = S.conditions; if (!c) return "";
+    const c = S.conditions; if (!c || !opt("weather")) return "";
     const key = (c.seed || 1) + S.cur * 9973 + over * 131, odds = VENUES[c.venue][2];
     let weather = c.weather;
     // about one or two changes a match, however many overs it is
@@ -2226,12 +2306,15 @@
     if (AC && AC.state === "suspended") AC.resume();
     return AC;
   }
+  function applyVolume() { if (MIX && MIX.master) MIX.master.gain.value = opt("sound") ? lvl("volume", [0.45, 1, 1.6]) : 0; }
   function setupMix() {
     const c = AC, out = c.createDynamicsCompressor();
-    out.threshold.value = -16; out.knee.value = 10; out.ratio.value = 4; out.connect(c.destination);
+    // everything goes through one master volume (Options: sound on / off, and the volume)
+    const master = c.createGain(); master.connect(c.destination);
+    out.threshold.value = -16; out.knee.value = 10; out.ratio.value = 4; out.connect(master);
     const verb = c.createConvolver(), wet = c.createGain();
     verb.buffer = stadiumEcho(c, 1.7); wet.gain.value = 0.9; verb.connect(wet); wet.connect(out);
-    MIX = { out, verb };
+    MIX = { out, verb, master }; applyVolume();
   }
   // impulse response for a little stadium echo: a dense, darkening decay with a couple of slap-backs off the stands
   function stadiumEcho(c, dur) {
@@ -2272,7 +2355,7 @@
       if (!type || !f) continue;
       const bq = c.createBiquadFilter(); bq.type = type; bq.frequency.value = f; bq.Q.value = 0.6; node.connect(bq); node = bq;
     }
-    node.connect(g); g.connect(direct ? c.destination : MIX.out);
+    node.connect(g); g.connect(direct ? MIX.master : MIX.out);
     if (wet) { const w = c.createGain(); w.gain.value = wet; g.connect(w); w.connect(MIX.verb); } // a touch of stadium echo
     g.gain.setValueAtTime(gain, t0);
     s.start(t0, offset);
@@ -2438,6 +2521,7 @@
     $("rbBowl").innerHTML = `<div class="n">${esc(bowlerName(inn, bi))}</div><div><b>${f.wkts}-${f.runs}</b><small>(${oversStr(f.balls)})</small></div>`;
     $("rbOver").innerHTML = S.thisOver.map((b) => `<span class="b b${b}">${b === 0 ? "•" : b}</span>`).join("") || '<span class="empty">This over</span>';
     const wp = Math.round(clamp(winProbability(), 0.01, 0.99) * 100), bw = S.teams[inn.bowl], tb = IPL[bw.key] || IPL.MI;
+    $("rbWin").classList.toggle("hidden", !opt("winProb")); // (Options)
     $("rbWin").innerHTML = `<div class="lbl">Win probability</div><div class="bar"><span style="width:${wp}%;background:${hex(t.c1)}"></span>` +
       `<span style="width:${100 - wp}%;background:${hex(tb.c1)}"></span></div><div class="pc"><b>${bt.key} ${wp}%</b><b>${100 - wp}% ${bw.key}</b></div>`;
     const crr = inn.balls ? (inn.runs / inn.balls * 6).toFixed(2) : "0.00";
@@ -2592,7 +2676,8 @@
     S.aim.over = null; S.choosing = false; S.cpuPlan = null; S.aim.field = null; setField("balanced"); // (a new innings: the bowling is picked again)
     S.hatBy = {};
     S.delN = 0; S.netQ = []; S.pendingDrs = null;
-    S.inn.drs = [2, 2]; // each side gets two reviews an innings (kept when a review succeeds)
+    const nRev = opt("reviews"); S.inn.drs = [nRev, nRev]; S.drsMax = nRev; // reviews each side gets an innings (Options; kept when a review succeeds)
+    RUN_T = lvl("runSpeed", [1.45, 1.25, 1.1]); UMPIRE_ACC = lvl("umpire", [0.7, 0.85, 0.96]); // (Options: the standard values online)
     applyColors(); screen(null); $("hud").classList.remove("hidden"); $("speed").innerHTML = "";
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     updateHUD(); nextBall();
@@ -2619,7 +2704,7 @@
     if (b.runs >= S.target) { const w = S.cfg.wkts - b.wkts; winner = b.bat; plain = `${S.teams[b.bat].key} won by ${w} wicket${w === 1 ? "" : "s"}`; }
     else if (b.runs === S.target - 1) title = "🤝 Match tied!";
     else { const r = S.target - 1 - b.runs; winner = a.bat; plain = `${S.teams[a.bat].key} won by ${r} run${r === 1 ? "" : "s"}`; }
-    if (winner === null && S.seasonMatch) { // a season match needs a winner: Super Over
+    if (winner === null && (S.seasonMatch || (opt("superOver") && !S.scenario))) { // a season match needs a winner (Options: a quick match too): Super Over
       winner = Math.random() < 0.5 ? 0 : 1; plain = `${S.teams[winner].key} won the Super Over`; title = `🤝 Tied! ${esc(plain)}`;
     } else if (winner !== null) title = `🏆 ${esc(plain)}`;
     if (winner !== null && !S.scenario) recordMatch(S.teams[winner].key, S.teams[1 - winner].key); // feeds the win-probability model (not from scenarios)
@@ -2725,13 +2810,14 @@
   function resolveSpec(spec, mul) {
     const kind = BOWL_KINDS[spec.kind] ? spec.kind : spec.type === "spin" ? "spin" : "fast", K = BOWL_KINDS[kind];
     const vary = K.vary.includes(spec.vary) ? spec.vary : pick(K.vary), Vr = VARY[vary];
-    const kmh = lerp(K.kmh[0], K.kmh[1], rand(spec.top || 0, 1)) * mul; // (top: how near the bowler's top speed)
+    const spF = kind === "spin" ? lvl("spinSpeed", [0.86, 1, 1.12]) : lvl("paceSpeed", [0.88, 1, 1.1]); // (Options)
+    const kmh = lerp(K.kmh[0], K.kmh[1], rand(spec.top || 0, 1)) * mul * spF; // (top: how near the bowler's top speed)
     // how old the ball is (0 = new, 1 = after about 12 overs): new balls swing conventionally, old ones reverse
     const age = S.inn ? clamp(S.inn.balls / 72, 0, 1) : 0.3;
     let swing = 0, swingPow = 2, turn = 0;
     if (kind === "spin") {
-      turn = Vr.turn * rand(0.05, 0.1) * (Vr.rip || 1);
-      swing = Vr.drift * rand(0.05, 0.12); // drift in the air before it turns
+      turn = Vr.turn * rand(0.05, 0.1) * (Vr.rip || 1) * lvl("turn", [0.5, 1, 1.6]);
+      swing = Vr.drift * rand(0.05, 0.12) * lvl("turn", [0.6, 1, 1.4]); // drift in the air before it turns
     } else if (Vr.rev) {
       swingPow = 4; // late: almost all of the movement in the last third
       swing = Vr.swing * rand(0.15, 0.27) * lerp(0.3, 1.2, age) * (kind === "fast" ? 1.1 : 0.85);
@@ -2741,14 +2827,15 @@
       turn = rand(-0.015, 0.015);
     }
     const L = kind === "fast" ? clamp(spec.L, FAST_L[0], FAST_L[1]) : clamp(spec.L, 1.6, 10.5), aimX = clamp(spec.aimX, -1.4, 1.4);
+    if (kind !== "spin") swing *= lvl("swing", [0.5, 1, 1.6]);
     let speed = (kmh / 3.6) * SPEED_SCALE[kind];
     if (kind === "fast") { // the speed that gets it to the batter in the time set by FAST_T (see makeDelivery)
-      const T = lerp(FAST_T[0], FAST_T[1], clamp((kmh / mul - K.kmh[0]) / (K.kmh[1] - K.kmh[0]), 0, 1));
+      const T = lerp(FAST_T[0], FAST_T[1], clamp((kmh / mul / spF - K.kmh[0]) / (K.kmh[1] - K.kmh[0]), 0, 1)) / spF;
       speed = (Math.hypot(aimX + 0.5, 19.4 - L) + (L + ZH) / 0.86) / T;
     }
     return { type: kind === "spin" ? "spin" : "fast", kind, vary, aimX, L,
       speed, kmh: Math.round(kmh), turn, swing, swingPow,
-      nb: Math.random() < NB_RATE }; // overstepped: a no-ball (decided with the delivery, so both computers agree online)
+      nb: opt("noBalls") && Math.random() < NB_RATE }; // overstepped: a no-ball (decided with the delivery, so both computers agree online)
   }
   // The flight: from the hand to where it pitches it follows a curve that ends exactly on the spot the bowler aimed at
   // (swing: it starts outside that line and bends in to it, or the other way), then off the pitch it carries on at
@@ -2762,7 +2849,7 @@
     const hT = clamp((0.22 + (s.L - 1.6) * 0.13) * (kind === "fast" ? 1.08 : kind === "spin" ? 0.94 : 1) * (Vr.bounce || 1), 0.2, 1.6);
     const vy2 = Math.min(kind === "fast" ? 16 : 6, (hT - 0.04 + 0.5 * G * tH * tH) / tH); // (real pace: steep bounce)
     const xH = B.x + vx2 * tH;
-    return { type: s.type, kind, vary: s.vary, L: s.L, R, B, t1, v0y, vz2, vx2, vy2, tH, T: t1 + tH, xH, wide: Math.abs(xH) > 1.1,
+    return { type: s.type, kind, vary: s.vary, L: s.L, R, B, t1, v0y, vz2, vx2, vy2, tH, T: t1 + tH, xH, wide: opt("wides") && Math.abs(xH) > 1.1,
       sw, sn, turn: s.turn, kmh: s.kmh || Math.round(s.speed * (kind === "spin" ? 4.6 : 4.9)), nb: !!s.nb };
   }
   function ballPos(d, t, out) {
@@ -2785,7 +2872,7 @@
   // and the spinners bowling their mystery ball (the googly or the doosra).
   function cpuSpec() {
     const diff = S.cfg.diff, hard = diff === "hard", inn = S.inn;
-    const key = `${S.cur}:${Math.floor(inn.balls / 6)}`;
+    const key = opt("oneTypePerOver") ? `${S.cur}:${Math.floor(inn.balls / 6)}` : `${S.cur}:d${S.delN}`; // (Options: or ball by ball)
     if (!S.cpuPlan || S.cpuPlan.key !== key) {
       // each over the computer picks at random whether it's pace or spin (and never the same kind three overs running)
       const last = S.cpuPlan && S.cpuPlan.kinds ? S.cpuPlan.kinds : [];
@@ -2797,7 +2884,7 @@
         : old && Math.random() < (hard ? 0.85 : 0.45) ? pick(["revOutswing", "revInswing"]) : pick(mix);
       const field = cpuFieldPick(), was = S.cpuPlan && S.cpuPlan.field;
       S.cpuPlan = { key, kind, vary, field, kinds: [kind, ...last].slice(0, 2) };
-      if (field !== (was || "balanced")) { const F = FIELD_SETS[field]; showToast(`${F.icon} ${S.teams[inn.bowl].key} set ${field === "attacking" ? "an" : "a"} ${F.label.toLowerCase()} field`); }
+      if (field !== (was || "balanced") && opt("fieldToasts")) { const F = FIELD_SETS[field]; showToast(`${F.icon} ${S.teams[inn.bowl].key} set ${field === "attacking" ? "an" : "a"} ${F.label.toLowerCase()} field`); }
     }
     const kind = S.cpuPlan.kind;
     const r = Math.random();
@@ -2815,6 +2902,7 @@
   // The computer's field for the over, picked at random but weighted by the game situation: attacking with the new ball
   // or when the batters are nearly out of wickets (or need very little), defensive at the death or when they need a lot.
   function cpuFieldPick() {
+    if (!opt("cpuField")) return "balanced";
     const inn = S.inn, total = S.cfg.overs * 6, left = total - inn.balls, wktsLeft = S.cfg.wkts - inn.wkts;
     const w = { attacking: 0.25, balanced: 0.5, defensive: 0.25 };
     if (inn.balls < Math.max(6, Math.min(36, total * 0.3))) w.attacking += 0.25; // the powerplay / new ball
@@ -2832,33 +2920,36 @@
     S.delN = (S.delN || 0) + 1; // (both computers count the same deliveries: online messages about a ball carry this)
     S.del.freeHit = !!S.freeHitNext; S.freeHitNext = false; // the ball after a no-ball is a free hit
     aimMarker.visible = false;
-    pitchMarker.position.set(S.del.B.x, 0.026, S.del.B.z); pitchMarker.visible = true;
+    pitchMarker.position.set(S.del.B.x, 0.026, S.del.B.z); pitchMarker.visible = opt("pitchMarker");
     updateHUD();
   }
   // At the start of each of the player's overs: what kind of bowler (fast, medium pace or spin), then which swing or spin.
   // Both stay the same for the whole over, as for a real bowler.
   function chooseOverPlan(force) {
-    const key = `${S.cur}:${Math.floor(S.inn.balls / 6)}`;
+    // (Options: the same ball for the whole over, or picked again before every ball, keeping the field for the over)
+    const perOver = opt("oneTypePerOver"), overKey = `${S.cur}:${Math.floor(S.inn.balls / 6)}`, key = perOver ? overKey : `${overKey}:d${S.delN}`;
     if (!force && S.aim.over === key) return;
     S.aim.over = key; S.choosing = true;
-    const n = Math.floor(S.inn.balls / 6) + 1, old = S.inn.balls >= 60;
+    const n = Math.floor(S.inn.balls / 6) + 1, old = S.inn.balls >= 60, keep = perOver ? "Kept for the whole over." : "Just for this ball.";
+    const fieldSet = !perOver && S.aim.fieldOver === overKey && S.aim.field;
     const pickVary = (kind) => {
       const K = BOWL_KINDS[kind], spin = kind === "spin";
       const rev = old ? "late, sharp" : "old ball only";
       const SUB = { outswing: "away", inswing: "into the batter", revOutswing: `away · ${rev}`, revInswing: `in · ${rev}`,
         offSpin: "turns in", legSpin: "turns away", googly: "surprise: turns in", doosra: "surprise: turns away" };
       const tip = spin ? "For a right-handed batter." : old ? "Old ball: <b>reverse swing works now.</b>" : "New ball: conventional swing works best.";
-      showMsg(`${K.icon} ${K.label}: which ${spin ? "spin" : "swing"}?`, `<p class="muted small">${tip} Kept for the whole over.</p>`,
+      showMsg(`${K.icon} ${K.label}: which ${spin ? "spin" : "swing"}?`, `<p class="muted small">${tip} ${keep}</p>`,
         K.vary.map((v) => ({ label: VARY[v].name, sub: SUB[v], fn: () => {
-          Object.assign(S.aim, { kind, type: spin ? "spin" : "fast", vary: v }); pickField();
+          Object.assign(S.aim, { kind, type: spin ? "spin" : "fast", vary: v });
+          if (fieldSet) { S.choosing = false; updateStatus(); } else pickField(); // (ball by ball: the field stays set for the over)
         } })), { tiles: true });
     };
     const pickField = () => showMsg("Set your field", `<p class="muted small">Attacking takes more catches, defensive saves more boundaries. Kept for the whole over.</p>`,
       Object.keys(FIELD_SETS).map((k) => ({ icon: FIELD_SETS[k].icon, label: FIELD_SETS[k].label, sub: FIELD_SETS[k].sub, fn: () => {
-        S.aim.field = k; setField(k); S.choosing = false; updateStatus();
+        S.aim.field = k; S.aim.fieldOver = overKey; setField(k); S.choosing = false; updateStatus();
       } })), { tiles: true });
     const SUB = { fast: "138-152 km/h · no yorkers", medium: "118-132 km/h · most swing", spin: "78-94 km/h · turns" };
-    showMsg(`Over ${n}: what will you bowl?`, `<p class="muted small">Press a number or click.</p>`,
+    showMsg(perOver ? `Over ${n}: what will you bowl?` : `Over ${n}, ball ${S.inn.balls % 6 + 1}: what will you bowl?`, `<p class="muted small">Press a number or click.</p>`,
       Object.keys(BOWL_KINDS).map((k) => ({ icon: BOWL_KINDS[k].icon, label: BOWL_KINDS[k].label, sub: SUB[k], fn: () => pickVary(k) })), { tiles: true });
   }
   function bowlHuman() {
@@ -3055,12 +3146,14 @@
     const early = err < 0, ae = scoop ? Math.abs(err - SCOOP_IDEAL) : Math.abs(err);
     const W = scoop ? [0.02, 0.035, 0.055] : early ? [0.06, 0.12, 0.2] : [0.035, 0.065, 0.1];
     let q = null;
+    if (batKind() === "human") m *= lvl("timingWindow", [0.75, 1, 1.35]); // (Options)
     if (Math.abs(rel.xH) <= 1.15) { if (ae <= W[0] * m) q = "perfect"; else if (ae <= W[1] * m) q = "good"; else if (ae <= W[2] * m) q = "edge"; }
     if (batKind() === "human") {
-      if (t < 0) showTiming("TOO EARLY", "#f87171");
+      if (!opt("timingText")) { /* (Options: no timing pop-up) */ }
+      else if (t < 0) showTiming("TOO EARLY", "#f87171");
       else showTiming(q === "perfect" ? "PERFECT" : q === "good" ? "GOOD" : early ? "EARLY" : "LATE",
         q === "perfect" ? "#34d399" : q === "good" ? "#a3e635" : "#fbbf24");
-      showTimeBar(scoop ? err - SCOOP_IDEAL : err, m, scoop, q, t < 0);
+      if (opt("timeBar")) showTimeBar(scoop ? err - SCOOP_IDEAL : err, m, scoop, q, t < 0);
       if (q === "perfect") achUnlock("perfect");
     }
     const a = fitAngle(shot, raw);
@@ -3307,6 +3400,7 @@
       for (let j = -1; j <= fielders.length; j++) {
         const idx = j === fielders.length ? -2 : j; // (the bowler last: a fielder who can get there as well takes it)
         if (exclude && exclude.has(idx)) continue;
+        if (idx === -2 && !opt("bowlerFields")) continue; // (Options)
         if (mode === "gdive" && idx < 0) continue; // (the keeper has their own job; the bowler isn't chasing to the rope)
         const h = fieldHome(idx);
         // (the bowler is still finishing the follow-through: slower to react, and only gets to what's within a few
@@ -3365,7 +3459,7 @@
     if (o.aerial) {
       const to = ev.land >= 0 ? ev.land + 1 : pts.length;
       let c = findFielder(pts, 1, to, "catch");
-      if (!c && Math.random() < DIVE_RATE) { c = findFielder(pts, 1, to, "dive"); if (c) o.dive = true; }
+      if (!c && opt("fieldDives") && Math.random() < DIVE_RATE) { c = findFielder(pts, 1, to, "dive"); if (c) o.dive = true; }
       else if (c && c.idx >= 0 && Math.random() < 0.15) { // sometimes the fielder takes it late, running in, down by the grass
         const h = fielders[c.idx].userData.home;
         for (let i = Math.min(to, pts.length) - 1; i > c.i; i--) {
@@ -3375,7 +3469,7 @@
       }
       if (c) {
         who = c.idx; eventI = c.i;
-        const rate = o.dive ? DIVE_CATCH_RATE : pts[c.i][1] < 0.35 ? LOW_CATCH_RATE : CATCH_RATE;
+        const rate = Math.min(0.98, (o.dive ? DIVE_CATCH_RATE : pts[c.i][1] < 0.35 ? LOW_CATCH_RATE : CATCH_RATE) * lvl("catching", [0.78, 1, 1.12]));
         if (Math.random() < rate) { o.out = "caught"; o.catcher = c.idx; pts = pts.slice(0, c.i + 1); }
         else {
           o.dropped = true; o.dropper = c.idx; o.runs = pick([0, 1, 1]);
@@ -3387,7 +3481,7 @@
     // six = it crossed the rope on the full; if it bounced inside the rope first (even into the stands) it's four
     let six = !o.out && !o.dropped && ev.rope >= 0 && (ev.land < 0 || ev.land > ev.rope);
     // once in a while a fielder on the rope leaps and plucks a six out of the air
-    if (six && Math.random() < SCREAMER_RATE) {
+    if (six && opt("ropeCatches") && Math.random() < SCREAMER_RATE) {
       const c = boundaryCatch(pts, ev.rope);
       if (c) {
         six = false; o.out = "caught"; o.catcher = c.idx; o.screamer = true; who = c.idx; eventI = c.i;
@@ -3421,7 +3515,7 @@
       // still heading for the rope: a fielder close enough throws in a full-length dive to keep it in
       if (!o.stopped && ev.rope >= 0) {
         const f = findFielder(pts, from0, pts.length, "gdive");
-        if (f && Math.random() < (o.fast ? 0.5 : 0.75)) { who = f.idx; eventI = f.i; o.stopped = true; o.gdive = true; o.stopper = f.idx; pts = pts.slice(0, f.i + 1); }
+        if (f && opt("fieldDives") && Math.random() < (o.fast ? 0.5 : 0.75)) { who = f.idx; eventI = f.i; o.stopped = true; o.gdive = true; o.stopper = f.idx; pts = pts.slice(0, f.i + 1); }
       }
     }
     const end = pts[pts.length - 1], depth = Math.hypot(end[0] - P0.x, end[2] - P0.z);
@@ -3501,7 +3595,7 @@
     // hit it isn't, so the catcher throws it in like any other ball and the runs count)
     // Online, a player batting calls their runs the same way: their computer is in charge (see runningStep) and the
     // bowler's computer follows what it's told: each run, the throw and the result.
-    if ((batKind() === "human" || batKind() === "remote" || batKind() === "cpu") && !o.appeal && o.runs !== 4 && o.runs !== 6) { // (the computer's batters run the same way: see cpuRunThink)
+    if ((batKind() === "human" || batKind() === "remote" || (batKind() === "cpu" && opt("cpuRuns"))) && !o.appeal && o.runs !== 4 && o.runs !== 6) { // (the computer's batters run the same way: see cpuRunThink)
       if (!o.stopped && !o.dropped && !o.out) {
         const toKeeper = endP.distanceTo(keeper.userData.home), toBowler = endP.distanceTo(V(-0.35, 0, -18.5));
         if (Math.min(toKeeper, toBowler) < 9) {
@@ -3522,7 +3616,7 @@
   // ---------------- running between the wickets (when you're batting)
   // Each press of RUN (or Space) runs one run, up to four, one at a time. The fielder gathers the ball and throws it
   // to the nearer end: if a batter is still short of that crease when it arrives, it's very likely a run out.
-  const RUN_T = 1.25;
+  let RUN_T = 1.25; // seconds a run takes (Options: set at the start of each innings)
   // Which ball an online message is about (both computers count the deliveries of each innings the same way).
   const ballKey = () => (S.cur || 0) * 10000 + (S.delN || 0);
   // Online, the batting player's computer is in charge of the running ("leads"); the bowler's computer follows.
@@ -3603,7 +3697,7 @@
         let direct;
         if (runLead()) {
           const from = ball.position, dist = Math.hypot(from.x, from.z - e.z);
-          direct = Math.random() < clamp(0.6 - dist / 50, 0.15, 0.55);
+          direct = Math.random() < clamp(0.6 - dist / 50, 0.15, 0.55) * lvl("directHits", [0.45, 1, 1.6]);
           if (S.mode === "online") send({ t: "throw", key: R.key, direct, end: R.end });
         } else if (R.net.throw) { direct = R.net.throw.direct; R.end = R.net.throw.end; }
         else if (R.net.final || NOW - R.at > 6) direct = false; // (never told about a throw: just return it)
@@ -3705,7 +3799,7 @@
   const _dqa = new THREE.Quaternion(), _dqb = new THREE.Quaternion(), _deb = new THREE.Euler();
   function runnerDive(R, i, moving) {
     const legEnd = R.legs[i] + RUN_T, threat = R.stage === "pickup" || R.stage === "throw" || R.stage === "gathered";
-    if (moving && (!R.dive || R.dive.leg !== i) && threat && legEnd - NOW < DIVE_WIN) {
+    if (moving && opt("dives") && (!R.dive || R.dive.leg !== i) && threat && legEnd - NOW < DIVE_WIN) {
       const strikerTo = i % 2 === 0 ? 1 : 0; // the striker is heading for end 1 on runs 1 and 3, end 0 on runs 2 and 4
       // the end that's in danger: the one being thrown to, or (still being picked up) the one nearer the fielder
       const end = R.end ?? (R.f ? (Math.abs(R.f.position.z) < Math.abs(R.f.position.z - BOWL_STUMPS) ? 0 : 1) : strikerTo);
@@ -3826,13 +3920,13 @@
     stumpsSound();
     const nf = runLead() ? null : R.net.final; // (following online: the result the batting player's computer reached)
     const mm = nf ? null : runMargin(end, i);
-    if (nf ? nf.tv : mm && Math.abs(mm.m) < TV_CLOSE) {
+    if (nf ? nf.tv : mm && opt("closeRunOuts") && Math.abs(mm.m) < TV_CLOSE) {
       // A close one: the on-field umpire gives it out or not out (the closer it is, the likelier they get it wrong),
       // and the side it goes against can review it. Online, the batting player's computer makes the umpire's call
       // and sends it with the result, so both screens show the same decision.
       let tv = nf && nf.tv;
       if (!tv) {
-        const truth = mm.m > 0, acc = 0.6 + 0.35 * clamp(Math.abs(mm.m) / TV_CLOSE, 0, 1);
+        const truth = mm.m > 0, acc = clamp(0.6 + 0.35 * clamp(Math.abs(mm.m) / TV_CLOSE, 0, 1) + (UMPIRE_ACC - 0.85), 0.3, 0.99);
         tv = { m: mm.m, end, outNon: mm.outNon, leg: i, truth, given: Math.random() < acc ? truth : !truth,
           direct: !!direct, from: R.from ? R.from.toArray().map((v) => Math.round(v * 100) / 100) : null }; // (for the replay)
       }
@@ -3931,7 +4025,7 @@
     // a run out: either batter can be the one out; runs completed before it still count
     const victim = r.out ? (r.outNon ? inn.non : inn.striker) : -1;
     const outBatter = () => { inn.wkts++; inn.batters[victim].out = r.out; };
-    S.freeHitNext = nb || (fh && !!r.wide); // a no-ball earns a free hit; a wide on a free hit keeps it
+    S.freeHitNext = opt("freeHit") && (nb || (fh && !!r.wide)); // a no-ball earns a free hit; a wide on a free hit keeps it
     if (r.wide) { inn.runs += 1; inn.extras += 1; S.thisOver.push("Wd"); }
     else if (nb) { // one extra, plus whatever was scored off the bat; the ball doesn't count in the over
       const runs = r.runs || 0;
@@ -3978,6 +4072,7 @@
   }
   const MILESTONE_TITLE = { 50: "FIFTY!", 100: "HUNDRED!", 150: "150!", 200: "DOUBLE HUNDRED!", 300: "TRIPLE HUNDRED!" };
   function celebrateMilestone(batter, runs, then) {
+    if (!opt("celebrate")) { boardEvent(`${runs}!`, `${batter.name} reaches ${runs}`, "#fbbf24"); return then(); } // (Options: no celebration)
     S.phase = "celebrate"; S.milestone = { batter, runs, start: NOW, end: NOW + 4.4, then };
     resetField(); ball.visible = false; crowdCheer = 1; sfx.milestone();
     updateHUD();
@@ -4005,7 +4100,7 @@
   // - caught behind: a slow-motion close-up of bat and ball with an UltraEdge trace: a spike = it touched the bat = out
   // - LBW: ball tracking. Pitching outside leg or impact outside the line is not out; projected path missing the
   //   stumps = not out, hitting them = out, just clipping the bails = umpire's call (the on-field decision stands).
-  const UMPIRE_ACC = 0.85, NB_RATE = 0.04, STEP = 1.5;
+  let UMPIRE_ACC = 0.85; const NB_RATE = 0.04, STEP = 1.5; // (UMPIRE_ACC: Options, set each innings)
   const PAD_X = [-0.03, 0.32], PAD_TOP = 0.62;            // the line the batter's legs cover, and the top of the pads
   const STUMP_HALF = 0.114 + 0.036, STUMP_TOP = 0.71 + 0.036, BAIL_LINE = 0.69; // wicket size, allowing for the ball
   // Does the ball touch the batter's legs between times t0 and t1? Each leg is two capsules, thigh and shin (with the
@@ -4278,7 +4373,7 @@
     undo.push(() => blades.forEach((c) => { c.visible = true; }));
     REVIEW.restore.push(() => { for (let i = undo.length - 1; i >= 0; i--) undo[i](); made.forEach((nm) => nm.dispose()); });
   }
-  const pips = (left) => [0, 1].map((i) => `<i class="${i < left ? "" : "used"}"></i>`).join("");
+  const pips = (left) => Array.from({ length: Math.max(1, S.drsMax ?? 2) }, (_, i) => i).map((i) => `<i class="${i < left ? "" : "used"}"></i>`).join("");
   function startReview() {
     const ap = S.appeal; if (!ap || S.phase !== "appeal" || ap.side === null || S.inn.drs[ap.side] <= 0) return;
     if (S.mode === "online" && S.teams[ap.side].kind === "human") send({ t: "drs", key: ap.key, review: true }); // (the other computer plays it too)
@@ -5067,7 +5162,7 @@
     const TV = S.phase === "review" && S.review && S.review.runout && S.review.cam ? S.review.cam : null;
     if (TV) { // the run-out replay
       pos = TV.pos; look = TV.look; speed = 60; lookSpeed = 60; // (the bowler's view, straight down the pitch at those stumps)
-    } else if (S.phase === "hit" && S.hit) {
+    } else if (S.phase === "hit" && S.hit && opt("followBall")) {
       // The camera turns to follow the ball straight away, but it moves off gently (so the batter's stroke stays in
       // view as it pulls away) and picks up pace over the first second.
       const b = ball.position, H = S.hit, k = smooth(clamp((NOW - S.hit.start) / SHOT_HOLD, 0, 1));
@@ -5991,7 +6086,36 @@
       { label: "Abandon it", fn: async () => { try { await call("season_reset"); SEASON = null; newSeasonScreen(); } catch (e) { screen("scrSeason"); formMsg("snMsg", e.message); } } }]);
   function renderOptions() {
     $("optHq").checked = GFX.hq; $("optLite").checked = GFX.lite; $("optHqWarn").classList.toggle("hidden", !GFX.hq);
+    // every setting, by section: a switch for the on/off ones, a slider through the levels for the rest
+    const chg = (k) => (SET[k] !== SET_DEF[k] ? `<span class="chg">changed</span>` : "");
+    $("optSections").innerHTML = SETTINGS.map((sec) => `<div class="optsec">${sec.sec}</div>` + sec.items.map(([k, kind, , text, sub]) => {
+      const info = `<span class="grow"><b>${esc(text)}${chg(k)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span>`;
+      if (kind === "on") return `<label class="opt">${info}<input type="checkbox" class="switch" data-set="${k}"${SET[k] ? " checked" : ""}></label>`;
+      return `<div class="opt lv">${info}<div class="optrange"><input type="range" min="0" max="${kind.length - 1}" step="1" value="${SET[k]}" data-set="${k}" aria-label="${esc(text)}">` +
+        `<div class="ticks">${kind.map((l, i) => `<span data-lv="${i}" class="${i === SET[k] ? "on" : ""}">${esc(l)}</span>`).join("")}</div></div></div>`;
+    }).join("")).join("");
+    $("optSections").querySelectorAll("[data-set]").forEach((el) => {
+      el.addEventListener(el.type === "range" ? "input" : "change", () => setSetting(el.dataset.set, el.type === "range" ? +el.value : el.checked));
+    });
+    $("optSections").querySelectorAll(".ticks span").forEach((sp) => sp.addEventListener("click", () => {
+      setSetting(sp.closest(".optrange").querySelector("input").dataset.set, +sp.dataset.lv);
+    }));
   }
+  function setSetting(k, v) {
+    SET[k] = v; saveSettings();
+    if (k === "sound" || k === "volume") { applyVolume(); if (SET.sound) { ac(); sfx.bounce && sfx.bounce(); } } // (a click to hear the new volume)
+    // just this row (redrawing the list would break a slider being dragged): its level labels and the "changed" tag
+    const el = $("optSections").querySelector(`[data-set="${k}"]`); if (!el) return;
+    const row = el.closest(".opt"), b = row.querySelector("b");
+    if (el.type === "range") { el.value = v; row.querySelectorAll(".ticks span").forEach((sp) => sp.classList.toggle("on", +sp.dataset.lv === v)); }
+    else el.checked = !!v;
+    const tag = b.querySelector(".chg");
+    if (SET[k] !== SET_DEF[k] && !tag) b.insertAdjacentHTML("beforeend", `<span class="chg">changed</span>`); else if (SET[k] === SET_DEF[k] && tag) tag.remove();
+  }
+  $("optReset").onclick = () => {
+    for (const k in SET_DEF) SET[k] = SET_DEF[k];
+    saveSettings(); applyVolume(); setGraphics("lite", false); setGraphics("hq", false);
+  };
   function setGraphics(key, on) { // (only one of the two at a time)
     GFX[key] = on; if (on) GFX[key === "hq" ? "lite" : "hq"] = false;
     store.set("cl3d_hq", GFX.hq ? "1" : null); store.set("cl3d_lite", GFX.lite ? "1" : null);

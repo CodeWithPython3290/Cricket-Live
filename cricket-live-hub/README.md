@@ -88,7 +88,20 @@ In online matches the field you pick is sent with each ball, so both players see
 
 The game's **📖 How to play** screen on the main menu lists every control and rule.
 
-**⚙️ Options** (on the main menu, saved on each computer), with only one of these on at a time:
+**⚙️ Options** (on the main menu, saved on each computer) lists every setting by section. Each is written as a statement, with a switch, or a slider from one end to the other (for example Slower / Normal / Faster). A changed setting is tagged "changed", and **Put every setting back to normal** resets them all.
+
+- **Bowling:** one type of ball for the whole over (off means you choose before every ball), pace speed, spin speed, swing, turn, no-balls, free hits, wides, and the computer setting its field.
+- **Batting:** timing window (Strict / Normal / Forgiving), the timing text, the timing bar, the pitch marker, and milestone celebrations.
+- **Running:** running speed, the computer's batters running, and batters diving for the crease.
+- **Fielding:** catching skill, fielders diving, catches on the rope, the bowler fielding, and direct hits.
+- **Umpiring and DRS:** reviews per innings (None to 3), umpire accuracy, and close run-outs going to the on-field umpire.
+- **Match:** super over on a tie, and changing weather.
+- **Camera and screen:** the camera following the ball, field-change messages, and the win probability bar.
+- **Sound:** on/off and volume.
+
+Bowling, batting, running, fielding, umpiring and match settings only apply to games against the computer. Online matches and the tutorial always use the standard rules.
+
+**Graphics**, with only one of these on at a time:
 
 - **Advanced graphics:** a sharper picture, a smooth rolled pitch, finer grass, bigger shadows and the detailed crowd everywhere. It needs a fast computer and may cause lag.
 - **The stadium (standard and Advanced graphics):**
