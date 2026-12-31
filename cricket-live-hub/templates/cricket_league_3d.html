@@ -436,15 +436,31 @@
   .switch:checked { background: var(--accent); } .switch:checked::after { transform: translateX(22px); }
   .switch:focus-visible { outline: 2px solid #fbbf24; outline-offset: 2px; }
   /* the settings: a heading per section, then a row per setting (a switch, or a slider through its levels) */
-  #scrOptions { max-height: calc(100vh - 40px); overflow-y: auto; }
-  .optsec { margin: 24px 0 0; padding-bottom: 6px; font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #6ee7b7;
-    border-bottom: 1px solid rgba(110,231,183,.25); }
+  /* (a wide card with each section as its own panel: two columns side by side, one on a narrow screen) */
+  #scrOptions { width: min(920px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; padding: 20px 22px; }
+  #scrOptions .opthead { margin-bottom: 6px; } #scrOptions .opthead h2 { flex: 1; font-size: 20px; }
+  #scrOptions .opthead .ghost { width: auto; margin: 0; padding: 0 14px; height: 34px; font-size: 12.5px; }
+  .optnote { margin: 0 0 14px; font-size: 12px; line-height: 1.45; color: var(--muted); }
+  .optgrid { column-width: 380px; column-gap: 12px; } /* (panels stack down each column with no gaps under the short ones) */
+  .optcard { background: var(--surf); border: 1px solid var(--line); border-radius: 14px; padding: 2px 14px 4px; margin: 0 0 12px; break-inside: avoid; }
+  #scrOptions .optsec { margin: 0; padding: 11px 0 8px; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #6ee7b7;
+    border-bottom: 1px solid rgba(110,231,183,.22); }
+  #scrOptions .opt { gap: 12px; padding: 9px 0; }
+  #scrOptions .optcard .opt:last-child { border-bottom: 0; }
+  #scrOptions .opt .grow { gap: 2px; }
+  #scrOptions .opt b { font-size: 13px; font-weight: 700; line-height: 1.3; }
+  #scrOptions .opt small { font-size: 11px; line-height: 1.35; }
+  #scrOptions .switch { width: 38px; height: 22px; } #scrOptions .switch::after { top: 3px; left: 3px; width: 16px; height: 16px; }
+  #scrOptions .switch:checked::after { transform: translateX(16px); }
+  #scrOptions .optwarn { margin: 2px 0 6px; padding: 7px 10px; font-size: 11.5px; }
+  .optfoot { margin: 2px 0 8px; font-size: 11px; color: var(--muted); }
   .opt.lv { cursor: default; }
-  .optrange { flex: none; width: 200px; display: flex; flex-direction: column; gap: 6px; }
-  .optrange input[type=range] { width: 100%; margin: 0; accent-color: var(--accent); cursor: pointer; }
-  .optrange .ticks { display: flex; justify-content: space-between; gap: 4px; font-size: 11px; color: var(--muted); }
+  .optrange { flex: none; width: 148px; display: flex; flex-direction: column; gap: 3px; }
+  .optrange input[type=range] { width: 100%; margin: 0; accent-color: var(--accent); cursor: pointer; height: 16px; }
+  .optrange .ticks { display: flex; justify-content: space-between; gap: 4px; font-size: 10px; color: var(--muted); white-space: nowrap; }
   .optrange .ticks span { cursor: pointer; } .optrange .ticks span.on { color: #fff; font-weight: 800; }
-  .opt .chg { color: #fbbf24; font-size: 12px; font-weight: 700; margin-left: 6px; }
+  .opt .chg { display: inline-block; vertical-align: 1px; margin-left: 6px; padding: 0 6px; border-radius: 99px; background: rgba(251,191,36,.16);
+    color: #fbbf24; font-size: 9.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; line-height: 15px; }
   .optwarn { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(251,191,36,.14); border: 1px solid rgba(251,191,36,.4);
     color: #fde68a; font-size: 13px; line-height: 1.5; }
   /* pop-ups: buttons side by side (a grid of tiles for choices like the over's bowling) */
@@ -529,21 +545,25 @@
   </div>
 
   <div class="card hidden" id="scrOptions">
-    <div class="head"><button class="back" data-back="scrHome">←</button><h2>Options</h2></div>
-    <p class="muted small">Saved on this computer. Bowling, batting, running, fielding, umpiring and match settings are for games
-      against the computer: online matches always use the standard rules, so both players play the same game.</p>
-    <div id="optSections"></div>
-    <div class="optsec">✨ Graphics</div>
-    <label class="opt"><span class="grow"><b>✨ Advanced graphics</b>
-        <small>A sharper picture, a smooth rolled pitch, finer grass, bigger and crisper shadows, the full detailed crowd all round the ground, and a city skyline of glass towers beyond the stadium.</small>
-        <small class="warnline">⚠️ Needs a fast computer: this may cause more lag.</small></span>
-      <input type="checkbox" class="switch" id="optHq"></label>
-    <div class="optwarn hidden" id="optHqWarn">⚠️ <b>Advanced graphics is on.</b> If the game starts to lag or stutter, turn it off (or switch on Reduce lag).</div>
-    <label class="opt"><span class="grow"><b>🚀 Reduce lag</b>
-        <small>Removes about 40% of the crowd and the extras (shadows, clouds, flags, half the rain, the stadium detail), and draws the game at a lower resolution.</small></span>
-      <input type="checkbox" class="switch" id="optLite"></label>
-    <p class="muted small">Only one of the two can be on at a time; with both off you get the standard look.</p>
-    <button class="ghost" id="optReset" style="margin-top:12px;width:100%">↺ Put every setting back to normal</button>
+    <div class="head opthead"><button class="back" data-back="scrHome">←</button><h2>Options</h2>
+      <button class="ghost" id="optReset" title="Put every setting back to normal">↺ Reset all</button></div>
+    <p class="optnote">Saved on this computer. The gameplay sections apply to games against the computer: online matches always use
+      the standard rules, so both players play the same game.</p>
+    <div class="optgrid">
+      <div id="optSections" style="display:contents"></div>
+      <section class="optcard">
+        <div class="optsec">✨ Graphics</div>
+        <label class="opt"><span class="grow"><b>Advanced graphics</b>
+            <small>A sharper picture, a smooth rolled pitch, finer grass, crisper shadows, the full crowd and a city skyline beyond the stadium.</small>
+            <small class="warnline">Needs a fast computer: this may cause more lag.</small></span>
+          <input type="checkbox" class="switch" id="optHq"></label>
+        <div class="optwarn hidden" id="optHqWarn">⚠️ <b>Advanced graphics is on.</b> If the game starts to lag or stutter, turn it off (or switch on Reduce lag).</div>
+        <label class="opt"><span class="grow"><b>Reduce lag</b>
+            <small>About 40% less crowd, no shadows, clouds or flags, half the rain, and a lower resolution.</small></span>
+          <input type="checkbox" class="switch" id="optLite"></label>
+        <p class="optfoot">Only one of the two can be on at a time. With both off you get the standard look.</p>
+      </section>
+    </div>
   </div>
 
   <div class="card wide hidden" id="scrAdmin">
@@ -825,7 +845,7 @@
       ["dives", "on", true, "Batters dive for the crease when it's close", "A full-length dive with the bat stretched out."],
     ] },
     { sec: "🧤 Fielding", play: true, items: [
-      ["catching", LV3("Butterfingers", "Normal", "Safe hands"), 1, "Catching", "How often the fielders hold on to their chances (both sides)."],
+      ["catching", LV3("Clumsy", "Normal", "Safe"), 1, "Catching", "How often the fielders hold on to their chances (both sides)."],
       ["fieldDives", "on", true, "Fielders dive for catches and to save boundaries", ""],
       ["ropeCatches", "on", true, "Fielders on the rope leap to catch sixes", "Now and then a six is plucked out of the air."],
       ["bowlerFields", "on", true, "The bowler fields balls hit back at them", "Return catches (caught and bowled) and stops off their own bowling."],
@@ -1905,6 +1925,109 @@
   const FACE = { white: T(0xffffff), black: new THREE.MeshBasicMaterial({ color: 0x111111 }), brow: T(0x3b2a1a), mouth: T(0x7a2e2e),
     shine: new THREE.MeshBasicMaterial({ color: 0xffffff }), metal: T(0x9aa4b2) };
 
+  // ---- faces: painted onto a thin shell over the front of the head (a slice of a slightly bigger sphere), so they
+  // can have real detail: almond eyes with a coloured iris, lids and lashes, shaped eyebrows, a shaded nose with
+  // nostrils, lips and a little blush, and on some players stubble, a moustache or a beard. The paint is mostly
+  // see-through shading, so the player's own skin tone shows through. A dozen faces, shared out at random.
+  // The canvas is 1 px per mm of head: 512 px across 1.9 radians of the head (centred on the front, -z) and 660 down
+  // from 0.7 radians below the crown to the chin.
+  const FACE_PHI = 1.9, FACE_TH0 = 0.7, FACE_TH = Math.PI - 0.7;
+  GEO.faceShell = new THREE.SphereGeometry(0.2725, 40, 32, 1.5 * Math.PI - FACE_PHI / 2, FACE_PHI, FACE_TH0, FACE_TH);
+  const FACE_MATS = [];
+  function faceMat(seed) {
+    if (FACE_MATS[seed]) return FACE_MATS[seed];
+    let s = seed * 7919 + 104729; const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+    const iris = ["#4a2c17", "#3a2312", "#5c3b1e", "#6b4f2a", "#2f1b0e", "#3e6b8f", "#4f6b3a"][Math.floor(r() ** 1.7 * 7)];
+    const hairC = ["#1a1410", "#22180f", "#2e2015", "#3b2a1a", "#141414"][Math.floor(r() * 5)];
+    const browW = 7 + r() * 5, arch = 3 + r() * 7, smile = 1 + r() * 4, lips = 0.55 + r() * 0.3;
+    const facial = ["none", "none", "none", "stubble", "stubble", "moustache", "beard", "goatee"][seed % 8];
+    const tex = canvasTex(512, 660, (g) => {
+      const EY = 214, EX = 86, BY = 176, NY = 282, MY = 366, C = 256;
+      g.translate(C, 262); g.scale(1.3, 1.3); g.translate(-C, -262); // (the features a size up: these are big cartoon heads)
+      const blob = (x, y, rad, col) => { const gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, col); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); };
+      // cheeks, eye sockets, the shadow down the sides of the nose and under the lower lip
+      blob(C - 92, 300, 62, "rgba(225,95,85,0.16)"); blob(C + 92, 300, 62, "rgba(225,95,85,0.16)");
+      for (const sd of [-1, 1]) blob(C + sd * EX, EY - 6, 62, "rgba(90,45,25,0.14)");
+      g.lineCap = "round";
+      blob(C, MY + 30, 22, "rgba(100,50,30,0.16)");
+      // the eyes (sd: which side; the outer corner is the one further from the middle)
+      for (const sd of [-1, 1]) {
+        const cx = C + sd * EX, a = 33, out = cx + sd * a, inn = cx - sd * a;
+        const eyePath = () => { g.beginPath(); g.moveTo(inn, EY + 1); g.quadraticCurveTo(cx - sd * 6, EY - 36, out, EY - 3); g.quadraticCurveTo(cx + sd * 2, EY + 24, inn, EY + 1); };
+        eyePath(); g.fillStyle = "#f5f0e8"; g.fill();
+        g.save(); eyePath(); g.clip();
+        const ir = g.createRadialGradient(cx - 3, EY - 3, 2, cx, EY, 16); ir.addColorStop(0, "#ffffff"); ir.addColorStop(0.18, iris); ir.addColorStop(1, "#120a05");
+        g.fillStyle = ir; g.beginPath(); g.arc(cx, EY, 15.5, 0, 7); g.fill();
+        g.fillStyle = "#0a0705"; g.beginPath(); g.arc(cx, EY, 6.5, 0, 7); g.fill();
+        g.fillStyle = "#ffffff"; g.beginPath(); g.arc(cx - 5, EY - 6, 3.6, 0, 7); g.fill(); g.beginPath(); g.arc(cx + 5, EY + 4, 1.7, 0, 7); g.fill();
+        const lid = g.createLinearGradient(0, EY - 20, 0, EY - 2); lid.addColorStop(0, "rgba(60,30,18,0.55)"); lid.addColorStop(1, "rgba(60,30,18,0)");
+        g.fillStyle = lid; g.fillRect(cx - 40, EY - 22, 80, 22);
+        g.restore();
+        // the upper lid line with a flick of lashes at the outer corner, the crease above it, the lower lid
+        g.strokeStyle = "#1c120c"; g.lineWidth = 4.5; g.lineCap = "round";
+        g.beginPath(); g.moveTo(inn, EY + 1); g.quadraticCurveTo(cx - sd * 6, EY - 36, out, EY - 3); g.lineTo(out + sd * 6, EY - 8); g.stroke();
+        g.lineWidth = 2; g.beginPath(); g.moveTo(out - sd * 4, EY - 6); g.lineTo(out + sd * 3, EY - 13); g.stroke();
+        g.strokeStyle = "rgba(90,50,30,0.38)"; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(inn + sd * 4, EY - 8); g.quadraticCurveTo(cx - sd * 4, EY - 40, out - sd * 2, EY - 12); g.stroke();
+        g.strokeStyle = "rgba(90,50,30,0.32)"; g.lineWidth = 1.6;
+        g.beginPath(); g.moveTo(inn + sd * 3, EY + 3); g.quadraticCurveTo(cx + sd * 2, EY + 22, out - sd * 2, EY); g.stroke();
+        // the eyebrow: thick at the inner end, tapering to the outer, with a few hairs
+        const P0 = [cx - sd * 32, BY + 4], P1 = [cx + sd * 4, BY - arch * 2], P2 = [cx + sd * 42, BY + 6], top = [], bot = [];
+        for (let i = 0; i <= 16; i++) {
+          const t = i / 16, u = 1 - t, x = u * u * P0[0] + 2 * u * t * P1[0] + t * t * P2[0], y = u * u * P0[1] + 2 * u * t * P1[1] + t * t * P2[1];
+          const th = lerp(browW, 2.2, t ** 1.3); top.push([x, y - th / 2]); bot.unshift([x, y + th / 2]);
+        }
+        g.fillStyle = hairC; g.beginPath(); [...top, ...bot].forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill();
+        g.strokeStyle = hairC; g.lineWidth = 1; g.globalAlpha = 0.5;
+        for (let i = 0; i < 14; i++) { const [x, y] = top[Math.floor(r() * 14)]; g.beginPath(); g.moveTo(x, y + 3); g.lineTo(x + sd * 5, y - 2); g.stroke(); }
+        g.globalAlpha = 1;
+      }
+      // the nose: a highlight on the tip, the wings, the nostrils and the shadow under it
+      g.fillStyle = "rgba(255,255,255,0.16)"; g.beginPath(); g.ellipse(C, NY - 12, 8, 6, 0, 0, 7); g.fill();
+      g.strokeStyle = "rgba(110,60,40,0.42)"; g.lineWidth = 2.6;
+      for (const sd of [-1, 1]) { g.beginPath(); g.arc(C + sd * 15, NY + 2, 8, sd < 0 ? Math.PI * 0.55 : -Math.PI * 0.25, sd < 0 ? Math.PI * 1.25 : Math.PI * 0.45); g.stroke(); }
+      g.fillStyle = "rgba(50,25,15,0.62)"; for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(C + sd * 8, NY + 7, 5, 2.8, sd * 0.35, 0, 7); g.fill(); }
+      blob(C, NY + 14, 20, "rgba(100,50,30,0.16)");
+      // the lips: a cupid's bow on top, a fuller lower lip with a highlight, and the line between
+      const mw = 31;
+      g.fillStyle = `rgba(150,62,55,${lips + 0.15})`; g.beginPath(); g.moveTo(C - mw, MY);
+      g.bezierCurveTo(C - 20, MY - 8, C - 9, MY - 12, C, MY - 7); g.bezierCurveTo(C + 9, MY - 12, C + 20, MY - 8, C + mw, MY);
+      g.quadraticCurveTo(C, MY + 4 + smile, C - mw, MY); g.fill();
+      g.fillStyle = `rgba(185,90,80,${lips})`; g.beginPath(); g.moveTo(C - mw + 3, MY + 1);
+      g.quadraticCurveTo(C, MY + 4 + smile, C + mw - 3, MY + 1); g.quadraticCurveTo(C, MY + 22 + smile * 0.4, C - mw + 3, MY + 1); g.fill();
+      g.fillStyle = "rgba(255,255,255,0.22)"; g.beginPath(); g.ellipse(C, MY + 11, 9, 2.4, 0, 0, 7); g.fill();
+      g.strokeStyle = "#55231d"; g.lineWidth = 2.6; g.beginPath(); g.moveTo(C - mw - 2, MY - 1 - smile * 0.4); g.quadraticCurveTo(C, MY + 4 + smile, C + mw + 2, MY - 1 - smile * 0.4); g.stroke();
+      // facial hair
+      const moustache = () => {
+        g.fillStyle = hairC; g.beginPath(); g.moveTo(C - mw - 6, MY + 3); g.quadraticCurveTo(C - 18, MY - 22, C, MY - 14);
+        g.quadraticCurveTo(C + 18, MY - 22, C + mw + 6, MY + 3); g.quadraticCurveTo(C + 14, MY - 9, C, MY - 8); g.quadraticCurveTo(C - 14, MY - 9, C - mw - 6, MY + 3); g.fill();
+      };
+      const stubble = (n, alpha, inBeard) => {
+        g.fillStyle = `rgba(25,18,12,${alpha})`;
+        for (let i = 0; i < n; i++) {
+          const x = C + (r() * 2 - 1) * 175, y = 300 + r() * 360, e = ((x - C) / 175) ** 2 + ((y - 470) / 190) ** 2;
+          if (e > 1 || (Math.abs(x - C) < mw + 4 && Math.abs(y - MY - 4) < 15) || (y < 330 && Math.abs(x - C) < 40) || (inBeard && !inBeard(x, y))) continue;
+          g.fillRect(x, y, 1.6, 1.6);
+        }
+      };
+      if (facial === "stubble") stubble(5200, 0.2);
+      else if (facial === "moustache") { stubble(1800, 0.12); moustache(); }
+      else if (facial === "beard") {
+        g.fillStyle = hairC; g.globalAlpha = 0.9; g.beginPath();
+        g.moveTo(C - 172, 300); g.quadraticCurveTo(C - 170, 560, C, 660); g.quadraticCurveTo(C + 170, 560, C + 172, 300);
+        g.lineTo(C + 150, 300); g.quadraticCurveTo(C + 120, 430, C, 405); g.quadraticCurveTo(C - 120, 430, C - 150, 300); g.closePath(); g.fill();
+        g.globalAlpha = 1; stubble(3000, 0.35, (x, y) => y > 390); moustache();
+      } else if (facial === "goatee") {
+        // a patch of short hair on the chin (dense stubble, so it reads as hair and not as a dark hole)
+        stubble(1500, 0.1); stubble(9000, 0.55, (x, y) => ((x - C) / 38) ** 2 + ((y - MY - 46) / 36) ** 2 < 1); moustache();
+      }
+    });
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return (FACE_MATS[seed] = new THREE.MeshToonMaterial({ map: tex, gradientMap: toonRamp, transparent: true, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }));
+  }
+  const FACE_COUNT = 12;
+
   function addPart(parent, geo, m, x, y, z, sx = 1, sy = 1, sz = 1, outline = true) {
     const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.scale.set(sx, sy, sz); me.castShadow = true; parent.add(me);
     if (outline) {
@@ -2093,15 +2216,11 @@
     u.headG = group(u.spine, 0, 0.6, 0);
     const face = group(u.headG, 0, 0.25, 0);
     addPart(face, GEO.head, skinM, 0, 0, 0, 1, 0.96, 1);
-    for (const s of [-1, 1]) {
-      addPart(face, GEO.ear, skinM, s * 0.265, -0.01, 0.01, 0.7, 1, 1);
-      addPart(face, GEO.eye, FACE.white, s * 0.095, 0.02, -0.25, 0.85, 1.05, 0.55, false);
-      addPart(face, GEO.pupil, FACE.black, s * 0.09, 0.012, -0.278, 1, 1.25, 0.6, false);
-      addPart(face, GEO.shine, FACE.shine, s * 0.083, 0.03, -0.296, 1, 1, 1, false);
-      addPart(face, GEO.brow, FACE.brow, s * 0.1, 0.11, -0.25, 1, 1, 1, false).rotation.z = -s * 0.15;
-    }
-    addPart(face, GEO.nose, skinM, 0, -0.04, -0.265, 1, 1, 1, false);
-    addPart(face, GEO.mouth, FACE.mouth, 0, -0.12, -0.245, 1, 1, 1, false);
+    for (const s of [-1, 1]) addPart(face, GEO.ear, skinM, s * 0.265, -0.01, 0.01, 0.62, 1, 0.85);
+    // the painted face (eyes, brows, nose shading, lips, facial hair), then a small sculpted nose over it
+    const fm = faceMat(o.face ?? Math.floor(Math.random() * FACE_COUNT));
+    const shell = new THREE.Mesh(GEO.faceShell, fm); shell.scale.set(1, 0.96, 1); shell.renderOrder = 1; face.add(shell);
+    addPart(face, GEO.nose, skinM, 0, -0.035, -0.262, 0.72, 1.15, 0.85, false);
     if (o.head === "helmet") {
       addPart(face, GEO.helmet, u.capM, 0, 0, 0, 1, 1, 1.04);
       addPart(face, GEO.peak, u.capM, 0, 0.035, -0.32).rotation.x = -0.18;
@@ -2204,6 +2323,7 @@
   const batBlade = makeBat(); batPivot.add(batBlade); // its own y-rotation sets which way the face points
   const nonStriker = makePlayer(kit("MI", { head: "helmet", pads: true, gloves: true, sleeves: true }));
   const nsBat = makeBat(); nsBat.position.y = -ARM.fore - 0.02; nsBat.rotation.x = 0.15; nonStriker.userData.elR.add(nsBat);
+  const NS_BAT_P = nsBat.position.clone(), NS_BAT_Q = nsBat.quaternion.clone(); // (how it's carried: a dive blends from and back to this)
   const bowler = makePlayer(kit("CSK"));
   const umpire = makePlayer({ shirt: 0x374151, trousers: 0x1f2937, cap: 0xffffff, accent: 0x111827, head: "umpire", sleeves: true });
   umpire.position.set(1.2, 0, -22.4); umpire.rotation.y = Math.PI;
@@ -2786,8 +2906,9 @@
   }
 
   function resetField() {
+    nsBat.position.copy(NS_BAT_P); nsBat.quaternion.copy(NS_BAT_Q); // (back in the hand as carried, after any dive)
     S.del = null; S.swung = false; S.shot = null; S.lift = 0; S.pendingHit = null; S.crossed = false; S.bounced = false; S.frozen = false;
-    S.cpuSwing = null; S.hit = null; S.result = null; S.stumpFx = null; S.catchFx = null; S.chaser = null; S.runners = null; S.celebrate = null; S.netResult = null;
+    S.cpuSwing = null; S.hit = null; S.result = null; S.stumpFx = null; S.catchFx = null; S.chaser = null; S.backups = null; S.runners = null; S.celebrate = null; S.netResult = null;
     S.foot = null; S.footFor = null; S.footLocked = false; S.moveX = 0; S.padDone = false; S.padFx = null; S.loose = null; S.missTick = false; S.shuffleX = S.shuffleXk = 0.5; S.shuffleSet = false; S.appeal = null;
     S.prevT = null; S.running = null; S.holdBatters = false; if ($("runBtn")) $("runBtn").classList.add("hidden");
     clearReview(); umpireFinger(false);
@@ -3418,6 +3539,24 @@
   // above-head height, "stop" = along the ground. Fielders react, then run at RUN_SPEED.
   // "dive" = like a catch but with a full-length dive on the end of the run (low to waist height).
   const DIVE_LEN = 2.4, DIVE_T = 0.35, DIVE_RATE = 0.35, LOW_CATCH_RATE = 0.7, DIVE_CATCH_RATE = 0.75;
+  // More than one fielder goes for the ball: besides the one chasing it, the nearest other fielder runs to back up
+  // behind them on the line the ball's travelling (in case it gets past), and the next one closes in and waits a few
+  // metres off, ready for a throw or a fumble. If the ball beats the chaser, the backer-up is now nearest, so they're
+  // the one who picks it up. (Worked out from the hit alone, with nothing random, so it's the same on both screens online.)
+  function setBackups(o, dir) {
+    S.backups = null;
+    const c = S.chaser; if (!c || (o.out && !o.dropped)) return; // (a clean catch: nothing to back up)
+    const tgt = c.target, busy = [c.f, S.catchFx && S.catchFx.f];
+    const near = fielders.filter((f) => !busy.includes(f)).map((f) => ({ f, d: f.position.distanceTo(tgt) })).sort((a, b) => a.d - b.d);
+    const inField = (p) => { const off = p.clone().sub(CENTER).setY(0); if (off.length() > BOUNDARY - 1.5) p.copy(CENTER).add(off.setLength(BOUNDARY - 1.5)); return p.setY(0); };
+    const out = [];
+    if (near[0] && near[0].d < 38) out.push({ f: near[0].f, target: inField(tgt.clone().addScaledVector(V(dir.x, 0, dir.z).normalize(), 6)), speed: 6, start: NOW + REACT + 0.15 });
+    if (near[1] && near[1].d < 30) {
+      const off = near[1].f.position.clone().sub(tgt).setY(0);
+      out.push({ f: near[1].f, target: inField(tgt.clone().add(off.setLength(Math.min(near[1].d, 5)))), speed: 5, start: NOW + REACT + 0.3 });
+    }
+    S.backups = out.length ? out : null;
+  }
   function findFielder(pts, from, to, mode, exclude) {
     for (let i = Math.max(1, from); i < Math.min(to, pts.length); i++) {
       const [x, y, z] = pts[i], t = i * SIM_DT;
@@ -3635,6 +3774,7 @@
         diveAt: o.gdive ? NOW + h.eventT : 0, key: ballKey(), net: {} };
       S.runners = null;
     } else S.runners = !o.out && o.runs >= 1 && o.runs <= 3 ? { start: NOW + 0.25, runs: o.runs } : null; // the CPU runs its own
+    setBackups(o, dirVec(o.a));
     S.hit = { path: h.path, n, pdt: h.pdt, start: NOW, o, dirV: dirVec(o.a), P0, P1: endP, flashT: h.flashT, flashed: false };
     S.phase = "hit"; ball.visible = true;
     if (S.running && S.mode === "online") drainNetQ(); // (runs and throws that arrived before this computer got here)
@@ -3860,18 +4000,33 @@
     U.hips.position.y = lerp(U.hips.position.y, HIP_Y, w);
     // (a positive shoulder angle swings the arm up in front: the arms reach forward over the head, not up behind it)
     mix(U.shL, 2.6 * k); U.shL.rotation.z = lerp(U.shL.rotation.z, -0.14 - 0.2 * k, w); mix(U.elL, 0.15 + 0.2 * k);
+    // The bat hand: the arm out at full stretch ahead and a little down, and the bat running on from the glove in the
+    // direction of the dive, its toe on the grass and sliding along it (face down), so it's the bat that reaches the line.
+    p.updateMatrixWorld(true);
+    const wb = smooth(Math.min(1, k * 1.6)); // (from however it was carried, early in the dive)
+    const F = V(-Math.sin(p.rotation.y), 0, -Math.cos(p.rotation.y)); // the way they're diving (they face local -z)
+    const shW = U.shR.getWorldPosition(V()), R = ARM_REACH * 0.96;
+    const G = shW.clone().addScaledVector(F, R * 0.94).add(V(0, -R * 0.34, 0)); // the glove (about 20 degrees below level)
+    const L = 0.69, dy = clamp(G.y - 0.025, 0, L * 0.97); // the grip to the toe, and the drop from the glove to the grass
+    const dir = F.clone().multiplyScalar(Math.sqrt(L * L - dy * dy)).add(V(0, -dy, 0)).normalize();
+    // the bat's frame: its -y down the blade, its face (-z) turned to the ground
+    const yA = dir.clone().negate(), zA = V(0, 1, 0).addScaledVector(yA, -yA.y).normalize(), xA = V().crossVectors(yA, zA);
+    _dqb.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xA, yA, zA));
     if (p === batsman) {
-      // the bat out at full stretch ahead of the head, face down, its toe skimming the turf
-      p.updateMatrixWorld(true);
-      // (it swings straight out in front early in the dive: blended as a rotation, so it never flips up over the head)
-      const sh = p.worldToLocal(U.shR.getWorldPosition(V())), wb = smooth(Math.min(1, k * 1.6));
-      batPivot.position.lerp(V(sh.x - 0.04, sh.y + ARM_REACH * 0.94, sh.z - 0.06), wb);
-      _dqa.copy(batPivot.quaternion); _dqb.setFromEuler(_deb.set(Math.PI - 0.22, 0, 0, "YZX"));
-      batPivot.quaternion.slerpQuaternions(_dqa, _dqb, wb);
+      batBlade.rotation.set(0, 0, 0);
+      const pq = p.getWorldQuaternion(new THREE.Quaternion()).invert();
+      _dqa.copy(batPivot.quaternion); batPivot.quaternion.slerpQuaternions(_dqa, pq.multiply(_dqb), wb);
+      // the handle top sits just above the glove, back along the blade
+      batPivot.position.lerp(p.worldToLocal(G.clone().addScaledVector(dir, GRIP_TOP.y)), wb);
       p.updateMatrixWorld(true);
       solveArm(U, "R", batBlade.localToWorld(GRIP_TOP.clone()), V(1, 0, 0.3));
     } else {
-      mix(U.shR, 2.95 * k); U.shR.rotation.z = lerp(U.shR.rotation.z, 0.14 + 0.05 * k, w); mix(U.elR, 0.15 - 0.1 * k); // (the bat's in that hand)
+      // the arm first (from wherever the hand was, onto the glove point), then the bat in that hand, set to the same frame
+      if (wb > 0) solveArm(U, "R", U.elR.localToWorld(V(0, -ARM.fore - 0.04, 0)).lerp(G, wb), V(1, 0, 0.3));
+      p.updateMatrixWorld(true);
+      const eq = U.elR.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(_dqb);
+      nsBat.quaternion.slerpQuaternions(NS_BAT_Q, eq, wb);
+      nsBat.position.lerpVectors(NS_BAT_P, U.elR.worldToLocal(G.clone().addScaledVector(dir, GRIP_TOP.y)), wb);
     }
   }
   // ---------------- a close run out: the on-field umpire's decision, which the side it goes against can review
@@ -4716,10 +4871,19 @@
     }
     // fielders crouch as the bowler runs in; the nearest one chases the ball
     const set = S.phase === "runup" || S.phase === "delivery";
+    const backing = (f) => S.backups && S.backups.some((c) => c.f === f);
     fielders.forEach((f) => {
-      if (S.chaser && S.chaser.f === f) return;
+      if ((S.chaser && S.chaser.f === f) || backing(f)) return;
       f.userData.ready = lerp(f.userData.ready, set ? 1 : 0, 1 - Math.exp(-dt * 5)); animReady(f, f.userData.ready);
     });
+    // the backers-up: off after the ball a moment after the chaser, then waiting, watching it
+    if (S.backups) for (const c of S.backups) {
+      const f = c.f; if ((S.chaser && S.chaser.f === f) || (S.catchFx && S.catchFx.f === f) || (S.running && S.running.f === f)) continue; // (now fielding it themselves)
+      const to = c.target.clone().sub(f.position).setY(0), dist = to.length();
+      if (NOW < c.start) face(f, ball.position.x, ball.position.z);
+      else if (dist > 0.3) { f.position.addScaledVector(to.normalize(), Math.min(dist, c.speed * dt)); face(f, c.target.x, c.target.z); animRun(f, NOW * 13 + 2, 1); }
+      else { stand(f); face(f, ball.position.x, ball.position.z); }
+    }
     if (S.chaser) {
       const c = S.chaser, f = c.f, to = c.target.clone().sub(f.position).setY(0), dist = to.length();
       if (c.start && NOW < c.start) face(f, c.target.x, c.target.z); // reacting to the shot
@@ -6253,12 +6417,12 @@
     $("optHq").checked = GFX.hq; $("optLite").checked = GFX.lite; $("optHqWarn").classList.toggle("hidden", !GFX.hq);
     // every setting, by section: a switch for the on/off ones, a slider through the levels for the rest
     const chg = (k) => (SET[k] !== SET_DEF[k] ? `<span class="chg">changed</span>` : "");
-    $("optSections").innerHTML = SETTINGS.map((sec) => `<div class="optsec">${sec.sec}</div>` + sec.items.map(([k, kind, , text, sub]) => {
+    $("optSections").innerHTML = SETTINGS.map((sec) => `<section class="optcard"><div class="optsec">${sec.sec}</div>` + sec.items.map(([k, kind, , text, sub]) => {
       const info = `<span class="grow"><b>${esc(text)}${chg(k)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span>`;
       if (kind === "on") return `<label class="opt">${info}<input type="checkbox" class="switch" data-set="${k}"${SET[k] ? " checked" : ""}></label>`;
       return `<div class="opt lv">${info}<div class="optrange"><input type="range" min="0" max="${kind.length - 1}" step="1" value="${SET[k]}" data-set="${k}" aria-label="${esc(text)}">` +
         `<div class="ticks">${kind.map((l, i) => `<span data-lv="${i}" class="${i === SET[k] ? "on" : ""}">${esc(l)}</span>`).join("")}</div></div></div>`;
-    }).join("")).join("");
+    }).join("") + `</section>`).join("");
     $("optSections").querySelectorAll("[data-set]").forEach((el) => {
       el.addEventListener(el.type === "range" ? "input" : "change", () => setSetting(el.dataset.set, el.type === "range" ? +el.value : el.checked));
     });
