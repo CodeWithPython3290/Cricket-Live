@@ -1956,22 +1956,22 @@
       // the eyes (sd: which side; the outer corner is the one further from the middle)
       for (const sd of [-1, 1]) {
         const cx = C + sd * EX, a = 36, out = cx + sd * a, inn = cx - sd * a;
-        const eyePath = () => { g.beginPath(); g.moveTo(inn, EY + 1); g.quadraticCurveTo(cx - sd * 6, EY - 40, out, EY - 3); g.quadraticCurveTo(cx + sd * 2, EY + 27, inn, EY + 1); };
+        const eyePath = () => { g.beginPath(); g.moveTo(inn, EY + 1); g.quadraticCurveTo(cx - sd * 6, EY - 29, out, EY - 3); g.quadraticCurveTo(cx + sd * 2, EY + 19, inn, EY + 1); };
         eyePath(); g.fillStyle = "#ffffff"; g.fill();
         g.save(); eyePath(); g.clip();
         const ir = g.createRadialGradient(cx - 3, EY - 3, 2, cx, EY, 16); ir.addColorStop(0, "#ffffff"); ir.addColorStop(0.18, iris); ir.addColorStop(1, "#120a05");
-        g.fillStyle = ir; g.beginPath(); g.arc(cx, EY, 17, 0, 7); g.fill();
-        g.fillStyle = "#0a0705"; g.beginPath(); g.arc(cx, EY, 7, 0, 7); g.fill();
+        g.fillStyle = ir; g.beginPath(); g.arc(cx, EY + 1, 16.5, 0, 7); g.fill();
+        g.fillStyle = "#0a0705"; g.beginPath(); g.arc(cx, EY + 1, 6.8, 0, 7); g.fill();
         g.fillStyle = "#ffffff"; g.beginPath(); g.arc(cx - 5, EY - 6, 3.6, 0, 7); g.fill(); g.beginPath(); g.arc(cx + 5, EY + 4, 1.7, 0, 7); g.fill();
-        const lid = g.createLinearGradient(0, EY - 24, 0, EY - 14); lid.addColorStop(0, "rgba(60,30,18,0.22)"); lid.addColorStop(1, "rgba(60,30,18,0)");
+        const lid = g.createLinearGradient(0, EY - 17, 0, EY - 8); lid.addColorStop(0, "rgba(60,30,18,0.3)"); lid.addColorStop(1, "rgba(60,30,18,0)");
         g.fillStyle = lid; g.fillRect(cx - 40, EY - 22, 80, 22);
         g.restore();
         // the upper lid line with a flick of lashes at the outer corner, the crease above it, the lower lid
         g.strokeStyle = "#140c08"; g.lineWidth = 5.5; g.lineCap = "round";
-        g.beginPath(); g.moveTo(inn, EY + 1); g.quadraticCurveTo(cx - sd * 6, EY - 40, out, EY - 3); g.lineTo(out + sd * 6, EY - 8); g.stroke();
+        g.beginPath(); g.moveTo(inn, EY + 1); g.quadraticCurveTo(cx - sd * 6, EY - 29, out, EY - 3); g.lineTo(out + sd * 6, EY - 8); g.stroke();
         g.lineWidth = 2; g.beginPath(); g.moveTo(out - sd * 4, EY - 6); g.lineTo(out + sd * 3, EY - 13); g.stroke();
         g.strokeStyle = "rgba(90,50,30,0.38)"; g.lineWidth = 2;
-        g.beginPath(); g.moveTo(inn + sd * 4, EY - 8); g.quadraticCurveTo(cx - sd * 4, EY - 40, out - sd * 2, EY - 12); g.stroke();
+        g.beginPath(); g.moveTo(inn + sd * 4, EY - 8); g.quadraticCurveTo(cx - sd * 4, EY - 29, out - sd * 2, EY - 12); g.stroke();
         g.strokeStyle = "rgba(90,50,30,0.32)"; g.lineWidth = 1.6;
         g.beginPath(); g.moveTo(inn + sd * 3, EY + 3); g.quadraticCurveTo(cx + sd * 2, EY + 22, out - sd * 2, EY); g.stroke();
         // the eyebrow: thick at the inner end, tapering to the outer, with a few hairs
@@ -2031,8 +2031,8 @@
       g.translate(256, 262); g.scale(1.3, 1.3); g.translate(-256, -262);
       g.fillStyle = "#ffffff";
       for (const sd of [-1, 1]) { const cx = 256 + sd * 86, out = cx + sd * 36, inn = cx - sd * 36, EY = 214;
-        g.beginPath(); g.moveTo(inn, EY + 1); g.quadraticCurveTo(cx - sd * 6, EY - 40, out, EY - 3); g.quadraticCurveTo(cx + sd * 2, EY + 27, inn, EY + 1); g.fill();
-        g.fillStyle = "#000000"; g.beginPath(); g.arc(cx, EY, 17, 0, 7); g.fill(); g.fillStyle = "#ffffff"; }
+        g.beginPath(); g.moveTo(inn, EY + 1); g.quadraticCurveTo(cx - sd * 6, EY - 29, out, EY - 3); g.quadraticCurveTo(cx + sd * 2, EY + 19, inn, EY + 1); g.fill();
+        g.fillStyle = "#000000"; g.beginPath(); g.arc(cx, EY + 1, 16.5, 0, 7); g.fill(); g.fillStyle = "#ffffff"; }
     });
     eyeTex.colorSpace = THREE.SRGBColorSpace;
     return (FACE_MATS[seed] = new THREE.MeshToonMaterial({ map: tex, gradientMap: skinRamp, emissive: 0xffffff, emissiveMap: eyeTex, emissiveIntensity: 0.55, transparent: true, depthWrite: false,
@@ -2043,27 +2043,27 @@
   // ---- the batting helmet: a glossy shell that comes down over the ears at the sides and the back, a curved peak, a
   // small badge, and a steel grille whose bars all meet: three bars round the face, three down the front and a strut
   // down each side, a little ball at every joint, and bolted to the shell at both sides.
-  const HELM_OPEN = 1.12; // half the width of the opening for the face (radians either side of straight ahead)
-  GEO.helmet = new THREE.SphereGeometry(0.3, 48, 14, 0, Math.PI * 2, 0, Math.PI * 0.36);
-  GEO.helmBand = new THREE.SphereGeometry(0.3, 48, 10, 1.5 * Math.PI + HELM_OPEN, 2 * Math.PI - 2 * HELM_OPEN, Math.PI * 0.36, Math.PI * 0.35); // (down to the jaw, where the grille is bolted on)
-  GEO.peak = new THREE.CylinderGeometry(0.266, 0.375, 0.036, 40, 1, true, Math.PI - 1.2, 2.4);
-  GEO.badge = new THREE.CylinderGeometry(0.042, 0.042, 0.01, 24);
-  GEO.grille = (() => {
-    const A = HELM_OPEN, rows = [[-0.005, 0.3, 0.345], [-0.095, 0.29, 0.34], [-0.185, 0.255, 0.3]]; // height, side and front radius
-    const at = (row, a) => new THREE.Vector3(row[1] * Math.sin(a), row[0], -row[2] * Math.cos(a));
-    const cols = [-A, -0.42, 0, 0.42, A], R = 0.0085, parts = [];
-    for (const row of rows) { // the bars round the face
-      const pts = []; for (let i = 0; i <= 20; i++) pts.push(at(row, -A + (2 * A * i) / 20));
-      parts.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, R, 8));
-    }
-    for (const a of cols) { // the bars down the front and the struts at the sides, through all three
-      parts.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rows.map((row) => at(row, a))), 16, R, 8));
-      for (const row of rows) { const j = new THREE.SphereGeometry(R * 1.45, 10, 8); const p = at(row, a); j.translate(p.x, p.y, p.z); parts.push(j); }
-    }
-    for (const sd of [-1, 1]) for (const row of rows) { // the bolts holding it to the shell
-      const n = new THREE.Vector3(sd * Math.sin(A), 0, -Math.cos(A)), b = new THREE.CylinderGeometry(0.0135, 0.0135, 0.012, 16);
+  // It is fitted close to the head (only a couple of centimetres of padding), and the grille sits just in front of the
+  // nose, so it looks worn rather than stuffed on.
+  const HELM_OPEN = 1.0, HELM_R = 0.288; // the opening for the face (radians either side of straight ahead); the shell's size
+  GEO.helmet = new THREE.SphereGeometry(HELM_R, 48, 14, 0, Math.PI * 2, 0, Math.PI * 0.36);
+  GEO.helmBand = new THREE.SphereGeometry(HELM_R, 48, 10, 1.5 * Math.PI + HELM_OPEN, 2 * Math.PI - 2 * HELM_OPEN, Math.PI * 0.36, Math.PI * 0.32); // (over the ears, down to the jaw)
+  GEO.peak = new THREE.CylinderGeometry(0.262, 0.335, 0.028, 40, 1, true, Math.PI - 1.15, 2.3);
+  GEO.badge = new THREE.CylinderGeometry(0.036, 0.036, 0.008, 24);
+  // rows: [height, distance in front of the middle of the head]; the front bars only run through the rows from vFrom down
+  function buildGrille(rows, vFrom) {
+    const A = HELM_OPEN, side = (y) => Math.sqrt(HELM_R * HELM_R - y * y) + 0.004;
+    const at = (row, a) => new THREE.Vector3(side(row[0]) * Math.sin(a), row[0], -row[1] * Math.cos(a));
+    const R = 0.0068, parts = [], joint = (p) => { const j = new THREE.SphereGeometry(R * 1.35, 10, 8); j.translate(p.x, p.y, p.z); parts.push(j); };
+    const bar = (pts, n) => parts.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n, R, 8));
+    for (const row of rows) { const pts = []; for (let i = 0; i <= 20; i++) pts.push(at(row, -A + (2 * A * i) / 20)); bar(pts, 48); } // the bars round the face
+    for (const a of [-A, A]) { bar(rows.map((row) => at(row, a)), 20); rows.forEach((row) => joint(at(row, a))); } // the side struts, through every bar
+    for (const a of [-0.33, 0, 0.33]) { const rs = rows.slice(vFrom); bar(rs.map((row) => at(row, a)), 16); rs.forEach((row) => joint(at(row, a))); } // the front bars
+    for (const sd of [-1, 1]) for (const row of rows) { // the bolts holding it to the shell (where the shell is beside it)
+      if (row[0] < -0.12) continue;
+      const n = new THREE.Vector3(sd * Math.sin(A), 0, -Math.cos(A)), b = new THREE.CylinderGeometry(0.0105, 0.0105, 0.009, 16);
       b.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n));
-      const p = at(row, sd * A); b.translate(p.x + n.x * 0.004, p.y, p.z + n.z * 0.004); parts.push(b);
+      const p = at(row, sd * A); b.translate(p.x + n.x * 0.003, p.y, p.z + n.z * 0.003); parts.push(b);
     }
     // join the pieces into one mesh
     let nv = 0, ni = 0; for (const g of parts) { nv += g.attributes.position.count; ni += g.index.count; }
@@ -2076,15 +2076,19 @@
     const out = new THREE.BufferGeometry();
     out.setAttribute("position", new THREE.BufferAttribute(pos, 3)); out.setAttribute("normal", new THREE.BufferAttribute(nor, 3)); out.setIndex(new THREE.BufferAttribute(idx, 1));
     return out;
-  })();
+  }
+  // in play: the top bar just under the eyes. In the UltraEdge close-up (seen from low down) a bar runs across the eyes
+  // too, so the eyes are seen through the grille.
+  GEO.grille = buildGrille([[0.0, 0.298], [-0.085, 0.294], [-0.17, 0.262]], 0);
+  GEO.grillePro = buildGrille([[0.045, 0.298], [-0.02, 0.298], [-0.095, 0.292], [-0.17, 0.262]], 1);
   const GRILLE_M = new THREE.MeshPhongMaterial({ color: 0xbcc4cf, specular: 0xffffff, shininess: 110 });
   function makeHelmet(face, u) {
     const hg = group(face, 0, 0, 0); hg.scale.set(1, 1, 1.04);
     addPart(hg, GEO.helmet, u.capM, 0, 0, 0);
     addPart(hg, GEO.helmBand, u.capM, 0, 0, 0);
-    addPart(hg, GEO.peak, u.capM, 0, 0.112, 0, 1, 1, 1, false);
-    const badge = addPart(hg, GEO.badge, u.accentM, 0, 0.198 * 1.01, -0.227 * 1.01, 1, 1, 1, false);
-    badge.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0.66, -0.757));
+    addPart(hg, GEO.peak, u.capM, 0, 0.108, 0, 1, 1, 1, false);
+    const badge = addPart(hg, GEO.badge, u.accentM, 0, 0.193, -0.219, 1, 1, 1, false);
+    badge.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0.66, -0.75).normalize());
     addPart(hg, GEO.grille, GRILLE_M, 0, 0, 0, 1, 1, 1, false);
     hg.traverse((m) => { m.userData.helm = true; });
     return hg;
@@ -2277,7 +2281,7 @@
     u.headG = group(u.spine, 0, 0.6, 0);
     const face = group(u.headG, 0, 0.25, 0);
     addPart(face, GEO.head, skinM, 0, 0, 0, 1, 0.96, 1);
-    for (const s of [-1, 1]) addPart(face, GEO.ear, skinM, s * 0.265, -0.01, 0.01, 0.62, 1, 0.85);
+    if (o.head !== "helmet") for (const s of [-1, 1]) addPart(face, GEO.ear, skinM, s * 0.265, -0.01, 0.01, 0.62, 1, 0.85); // (a helmet covers the ears)
     // the painted face (eyes, brows, nose shading, lips, facial hair), then a small sculpted nose over it
     const fm = faceMat(o.face ?? Math.floor(Math.random() * FACE_COUNT));
     const shell = new THREE.Mesh(GEO.faceShell, fm); shell.scale.set(1, 0.96, 1); shell.renderOrder = 1; face.add(shell);
@@ -4581,6 +4585,7 @@
       if (m.geometry === GEO.pad) pads.push(m);
       if (m.geometry === GEO.shoe) shoes.push(m);
       if (m.geometry === GEO.sole) { m.visible = false; undo.push(() => { m.visible = true; }); return; } // (the detailed shoe has its own)
+      if (m.geometry === GEO.grille) { m.geometry = GEO.grillePro; undo.push(() => { m.geometry = GEO.grille; }); return; }
       if (m.userData.helm || m.geometry === GEO.faceShell) return; // the helmet stays on as it is (it is already glossy), and so does the painted face
       if (m.geometry === GEO.glove) gloves.push(m);
       const om = m.material, og = m.geometry;
