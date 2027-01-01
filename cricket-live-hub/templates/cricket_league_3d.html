@@ -1934,10 +1934,11 @@
     const W = 1024, H = 320, thY = (th) => ((th - HAIR_TH0) / HAIR_TH) * H;
     const sm = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
     const edge = (d) => { // the hairline (as an angle down from the crown), d = how far round from the front (0) to the back (pi)
-      let th = Math.PI * 0.33; // the fringe
-      th = lerp(th, Math.PI * 0.53, sm(0.9, 1.05, d)); // the sideburn
-      th = lerp(th, Math.PI * 0.455, sm(1.2, 1.38, d)); // up over the ear
-      th = lerp(th, Math.PI * 0.7, sm(1.75, 2.4, d)); // down behind it to the nape
+      // (the cap's rim is at about 0.39 pi, so only a little shows below it)
+      let th = Math.PI * 0.385; // the fringe (under the peak)
+      th = lerp(th, Math.PI * 0.49, sm(0.92, 1.06, d)); // a short sideburn
+      th = lerp(th, Math.PI * 0.425, sm(1.2, 1.36, d)); // just over the ear
+      th = lerp(th, Math.PI * 0.54, sm(1.8, 2.4, d)); // a little lower at the nape
       return th;
     };
     let rs = 12345; const r = () => ((rs = (rs * 9301 + 49297) % 233280) / 233280);
@@ -2113,7 +2114,7 @@
   // too, so the eyes are seen through the grille.
   GEO.grille = buildGrille([[0.0, 0.285, 0.298], [-0.085, 0.272, 0.294], [-0.165, 0.235, 0.262]], 0);
   GEO.grillePro = buildGrille([[0.045, 0.283, 0.298], [-0.02, 0.285, 0.298], [-0.095, 0.27, 0.292], [-0.165, 0.235, 0.262]], 1);
-  const GRILLE_M = new THREE.MeshPhongMaterial({ color: 0xbcc4cf, specular: 0xffffff, shininess: 110 });
+  const GRILLE_M = new THREE.MeshPhongMaterial({ color: 0xb4bcc7, specular: 0x777777, shininess: 45 });
   function makeHelmet(face, u) {
     const hg = group(face, 0, 0, 0); hg.scale.set(1, 1, 1.03);
     addPart(hg, GEO.helmet, u.capM, 0, HELM_Y, 0);
@@ -2291,7 +2292,8 @@
 
   function makePlayer(o) {
     const u = {}, root = new THREE.Group();
-    u.shirtM = T(o.shirt); u.trouserM = T(o.trousers); u.capM = o.head === "helmet" ? new THREE.MeshPhongMaterial({ color: o.cap, specular: 0x444444, shininess: 60, side: THREE.DoubleSide }) : T(o.cap); u.accentM = T(o.accent);
+    u.shirtM = T(o.shirt); u.trouserM = T(o.trousers); u.capM = T(o.cap); u.accentM = T(o.accent);
+    if (o.head === "helmet") u.capM.side = THREE.DoubleSide; // (a helmet is matt, like a cap)
     const skinM = TS(o.skin || pick(SKIN)), white = T(0xf8fafc), shoeM = T(0xf1f5f9);
 
     u.hips = group(root, 0, HIP_Y, 0);
@@ -2803,7 +2805,7 @@
     const set = (p, key, helmet) => {
       const t = IPL[key], u = p.userData;
       u.shirtM.color.setHex(t.c1); u.trouserM.color.setHex(darken(t.c1, 0.62)); u.accentM.color.setHex(t.c2); setKitText(u, key);
-      u.capM.color.setHex(helmet ? darken(t.c1, 0.6) : t.c1);
+      u.capM.color.setHex(helmet ? darken(t.c1, 0.85) : t.c1);
     };
     const bk = S.teams[S.inn.bat].key, fk = S.teams[S.inn.bowl].key;
     set(batsman, bk, true); set(nonStriker, bk, true);
@@ -4609,7 +4611,7 @@
       if (made.has(om)) return made.get(om);
       const cloth = om === U.shirtM || om === U.trouserM, helmet = om === U.capM;
       const nm = new THREE.MeshStandardMaterial({ color: om.color.clone(), map: cloth ? fabric : null,
-        roughness: cloth ? 0.85 : helmet ? 0.22 : 0.55, metalness: helmet ? 0.15 : 0 });
+        roughness: cloth ? 0.85 : 0.6, metalness: 0 });
       made.set(om, nm); return nm;
     };
     const inBat = (m) => { for (let p = m; p; p = p.parent) if (p === batBlade) return true; return false; };
