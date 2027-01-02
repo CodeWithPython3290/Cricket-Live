@@ -454,6 +454,43 @@
   #scrOptions .switch:checked::after { transform: translateX(16px); }
   #scrOptions .optwarn { margin: 2px 0 6px; padding: 7px 10px; font-size: 11.5px; }
   .optfoot { margin: 2px 0 8px; font-size: 11px; color: var(--muted); }
+  /* match highlights */
+  #hlView { position: fixed; inset: 0; z-index: 40; background: rgba(3,7,18,.97); color: #e2e8f0; display: flex; flex-direction: column; gap: 10px; padding: 14px 18px; }
+  #hlView.hidden { display: none; }
+  .hlTop, .hlBar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .hlTop h3 { margin: 0; font-size: 18px; letter-spacing: .02em; }
+  .hlTop .sub { color: #94a3b8; font-size: 13px; }
+  .hlpills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .hlpills button { background: #1e293b; color: #cbd5e1; border: 1px solid #334155; border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .hlpills button.on { background: #10b981; border-color: #10b981; color: #04130d; }
+  .hlpills button small { opacity: .7; margin-left: 4px; }
+  .hlStage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background: #000; border-radius: 12px; overflow: hidden; }
+  .hlStage video { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .hlcap { position: absolute; left: 18px; bottom: 18px; display: flex; align-items: stretch; border-radius: 8px; overflow: hidden; box-shadow: 0 6px 24px rgba(0,0,0,.5); max-width: calc(100% - 36px); }
+  .hlcap .tm { padding: 8px 12px; font-weight: 900; font-size: 15px; color: #fff; display: flex; align-items: center; }
+  .hlcap .tx { background: rgba(15,23,42,.92); padding: 6px 14px; display: flex; flex-direction: column; justify-content: center; }
+  .hlcap .tx b { font-size: 16px; letter-spacing: .03em; }
+  .hlcap .tx small { color: #94a3b8; font-size: 12px; }
+  .hlcap.k-six .tx b { color: #c084fc; } .hlcap.k-four .tx b { color: #60a5fa; } .hlcap.k-wicket .tx b { color: #f87171; }
+  .hlcount { position: absolute; top: 14px; right: 16px; background: rgba(15,23,42,.8); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .hlbug { position: absolute; top: 14px; left: 16px; background: #ef4444; color: #fff; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 900; letter-spacing: .08em; }
+  .hlempty { color: #94a3b8; font-size: 14px; }
+  .hlList { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+  .hlList button { flex: none; background: #0f172a; border: 1px solid #1e293b; color: #cbd5e1; border-radius: 8px; padding: 6px 10px; font-size: 12px; cursor: pointer; text-align: left; }
+  .hlList button b { display: block; font-size: 12px; }
+  .hlList button.on { border-color: #10b981; background: #064e3b; color: #fff; }
+  .hlList button.k-six b { color: #c084fc; } .hlList button.k-four b { color: #60a5fa; } .hlList button.k-wicket b { color: #f87171; }
+  #hlView button { width: auto; margin: 0; display: inline-flex; align-items: center; justify-content: center; gap: 4px; box-shadow: none; }
+  #hlView .grow { flex: 1; }
+  #hlView .hlTop > button, .hlBar button { padding: 8px 14px; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer; min-width: 46px; }
+  #hlView button.ghost { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; }
+  #hlView button.ghost:hover { background: #273449; }
+  #hlView button.primary { background: #10b981; color: #04130d; border: 1px solid #10b981; }
+  #hlView .hlList button { display: block; padding: 6px 10px; font-size: 12px; font-weight: 600; }
+  .hlsaving { position: absolute; inset: 0; background: rgba(3,7,18,.85); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; font-size: 15px; z-index: 2; }
+  .hlsaving.hidden { display: none; }
+  .hlsaving .barw { width: min(360px, 80%); height: 8px; background: #1e293b; border-radius: 999px; overflow: hidden; }
+  .hlsaving .barw i { display: block; height: 100%; width: 0; background: #10b981; transition: width .3s; }
   .opt.lv { cursor: default; }
   .optrange { flex: none; width: 148px; display: flex; flex-direction: column; gap: 3px; }
   .optrange input[type=range] { width: 100%; margin: 0; accent-color: var(--accent); cursor: pointer; height: 16px; }
@@ -562,6 +599,12 @@
             <small>About 40% less crowd, no shadows, clouds or flags, half the rain, and a lower resolution.</small></span>
           <input type="checkbox" class="switch" id="optLite"></label>
         <p class="optfoot">Only one of the two can be on at a time. With both off you get the standard look.</p>
+      </section>
+      <section class="optcard">
+        <div class="optsec">🎬 Highlights</div>
+        <label class="opt"><span class="grow"><b>Record match highlights</b>
+            <small>Every shot is filmed as it's played, and after the match you can watch them all back and save them as a video. Turn it off if the game lags.</small></span>
+          <input type="checkbox" class="switch" id="optHl"></label>
       </section>
     </div>
   </div>
@@ -722,6 +765,18 @@
   </div>
 </div>
 
+<div id="hlView" class="hidden">
+  <div class="hlTop"><div><h3 id="hlTitle">Match highlights</h3><div class="sub" id="hlSub"></div></div><span class="grow"></span>
+    <div class="hlpills" id="hlFilters"></div><button class="ghost" id="hlClose">✕ Close</button></div>
+  <div class="hlStage"><video id="hlVideo" playsinline muted></video><div class="hlbug">HIGHLIGHTS</div>
+    <div class="hlcap" id="hlCap"></div><div class="hlcount" id="hlCount"></div><div class="hlempty hidden" id="hlEmpty">No clips to show.</div>
+    <div class="hlsaving hidden" id="hlSaving"><div id="hlSavTxt">Making your video…</div><div class="barw"><i id="hlSavBar"></i></div>
+      <small class="muted">It plays through once to record it. Keep this tab open.</small><button class="ghost" id="hlSavCancel">Cancel</button></div></div>
+  <div class="hlBar"><button class="ghost" id="hlPrev" title="Previous shot">⏮</button><button class="primary" id="hlPlay" title="Play / pause">⏸</button>
+    <button class="ghost" id="hlNext" title="Next shot">⏭</button><span class="grow"></span>
+    <button class="ghost" id="hlSaveClip">⬇ Save this shot</button><button class="primary" id="hlSaveAll">⬇ Save highlights video</button></div>
+  <div class="hlList" id="hlList"></div>
+</div>
 <div id="msg" class="overlay hidden">
   <div class="card">
     <div id="msgTitle" class="msg-title"></div>
@@ -2780,6 +2835,7 @@
   function resetMatchState() {
     S.token++; S.target = null; S.cur = 0; S.inn = null; S.innings = []; S.pendingBowl = null; S.netResult = null; S.milestone = null; boardMsg = null;
     S.freeHitNext = false; S.appeal = null; S.review = null; S.delN = 0; S.netQ = []; S.pendingDrs = null; S.scenario = null; S.maidens = 0;
+    hlClear(); // (a new match: the last one's highlights go)
     S.phase = "paused"; screen(null); hideMsg(); $("hud").classList.add("hidden");
   }
   function startOffline() { // quick match: a random opponent at one of the two teams' home grounds
@@ -2944,29 +3000,185 @@
         `<div style="text-align:right"><b style="font-size:20px">${inn.runs}/${inn.wkts}</b><br><small>${oversStr(inn.balls)} ov</small></div></div>`;
     };
     $("hud").classList.add("hidden");
+    hlStop(false); // (the last ball has been filed already)
+    HL.summary = { result: plain || "Match tied", lines: [a, b].map((inn) => `${S.teams[inn.bat].key} ${inn.runs}/${inn.wkts} (${oversStr(inn.balls)} ov)`) };
+    // the result, with a Highlights button first when there are any (it comes back here afterwards)
+    const showRes = (t, body, btns, o) => showMsg(t, body, HL.clips.length ? [{ label: "🎬 Highlights", fn: () => openHighlights(() => showRes(t, body, btns, o)) }, ...btns] : btns, o);
     const card = `<div class="scorecard">${row(a)}${row(b)}</div>` + scorecardDetails([a, b]);
     if (S.mode === "online") {
       recordResult(winner);
       if (S.net) S.net.inMatch = false;
       const host = S.net && S.net.isHost;
-      showMsg(title, card + (host ? "" : `<p class="muted small center">The host can start a rematch.</p>`),
+      showRes(title, card + (host ? "" : `<p class="muted small center">The host can start a rematch.</p>`),
         host ? [{ label: "🔁 Rematch", fn: () => { if (S.net && S.net.peer) hostStart(); else showMsg("Opponent left", "", [{ label: "Back to lobby", fn: leaveRoom }]); } },
           { label: "Leave room", fn: leaveRoom }]
           : [{ label: "Leave room", fn: leaveRoom }], { centerTitle: true });
     } else if (S.seasonMatch) {
       recordSeasonResult(winner, plain);
-      showMsg(title, card + `<p class="muted small center">Saved to your season.</p>`, [{ label: "🏆 Back to the season", fn: backToSeason }], { centerTitle: true });
+      showRes(title, card + `<p class="muted small center">Saved to your season.</p>`, [{ label: "🏆 Back to the season", fn: backToSeason }], { centerTitle: true });
     } else if (S.scenario) {
       const sc = S.scenario, won = winner !== null && winner === meIdx;
-      showMsg(won ? `🎉 Scenario won! ${esc(plain)}` : title, `<p class="muted small center">🎲 ${scenarioText(sc)}</p>` + card,
+      showRes(won ? `🎉 Scenario won! ${esc(plain)}` : title, `<p class="muted small center">🎲 ${scenarioText(sc)}</p>` + card,
         [{ label: "🔁 Try it again", fn: () => startScenario(sc) }, { label: "🎲 New scenario", fn: () => openScenario() }, { label: "Main menu", fn: toMenu }], { centerTitle: true });
     } else {
-      showMsg(title, card, [{ label: "🔁 Rematch", fn: startOffline }, { label: "Main menu", fn: toMenu }], { centerTitle: true });
+      showRes(title, card, [{ label: "🔁 Rematch", fn: startOffline }, { label: "Main menu", fn: toMenu }], { centerTitle: true });
     }
   }
+  // ---- Match highlights. Every shot is filmed as it happens (just the 3D view, no scoreboard): one short clip a ball,
+  // from the run-up to the end of the ball, with DRS reviews and milestone celebrations left out. Balls with no shot
+  // (leaves, misses, wides) are thrown away. After the match they play back to back like a TV package, with a caption on
+  // each, and can be saved: one shot, or the whole reel as one video (made by playing it through once, with a title card).
+  const HL = { clips: [], rec: null, stream: null, mime: null, on: store.get("cl3d_nohl") !== "1", max: 180, summary: null };
+  function hlMime() {
+    if (HL.mime !== null) return HL.mime;
+    const MR = window.MediaRecorder;
+    HL.mime = (MR && MR.isTypeSupported && ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4"].find((t) => MR.isTypeSupported(t))) || "";
+    return HL.mime;
+  }
+  const hlExt = () => (HL.mime.includes("mp4") ? "mp4" : "webm");
+  function hlClear() { hlStop(false); HL.clips.forEach((c) => URL.revokeObjectURL(c.url)); HL.clips = []; HL.summary = null; }
+  function hlStart() { // the bowler starts his run-up
+    hlStop(false);
+    if (!HL.on || S.tutorial || !hlMime() || !renderer.domElement.captureStream) return;
+    try {
+      HL.stream = HL.stream || renderer.domElement.captureStream(30);
+      const rec = new MediaRecorder(HL.stream, { mimeType: HL.mime, videoBitsPerSecond: 2500000 }), chunks = [];
+      rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+      HL.rec = { rec, chunks };
+      rec.start(500);
+    } catch (e) { HL.rec = null; }
+  }
+  function hlStop(keep, meta) {
+    const R = HL.rec; if (!R) return; HL.rec = null;
+    R.rec.onstop = () => {
+      if (!keep || !R.chunks.length) return;
+      const blob = new Blob(R.chunks, { type: HL.mime.split(";")[0] });
+      HL.clips.push(Object.assign({}, meta, { blob, url: URL.createObjectURL(blob) }));
+      if (HL.clips.length > HL.max) { // too many (a very long match): drop the least interesting one
+        let j = HL.clips.findIndex((c) => c.kind === "run" && !c.runs); if (j < 0) j = HL.clips.findIndex((c) => c.kind === "run"); if (j < 0) j = 0;
+        URL.revokeObjectURL(HL.clips[j].url); HL.clips.splice(j, 1);
+      }
+    };
+    try { if (R.rec.state === "paused") R.rec.resume(); if (R.rec.state !== "inactive") R.rec.stop(); } catch (e) { /* already stopped */ }
+  }
+  function hlPause(p) {
+    const r = HL.rec && HL.rec.rec; if (!r) return;
+    try { if (p && r.state === "recording") r.pause(); else if (!p && r.state === "paused") r.resume(); } catch (e) { /* not supported */ }
+  }
+  function hlBall(r) { // the ball's over: keep the clip if a shot was played (or someone was out)
+    if (!HL.rec) return;
+    const inn = S.inn; if (!inn || (!S.hit && !r.out) || r.wide) return hlStop(false);
+    const st = inn.batters[inn.striker], nb = !!(S.del && S.del.nb), runs = r.runs || 0;
+    const kind = r.out ? "wicket" : runs === 6 ? "six" : runs === 4 ? "four" : "run";
+    const who = r.out ? (r.outNon ? inn.batters[inn.non].name : st.name) : "";
+    const label = r.out ? `WICKET · ${who} ${r.out}` : runs === 6 ? "SIX!" : runs === 4 ? "FOUR!" : runs ? `${runs} RUN${runs > 1 ? "S" : ""}` : (S.hit && S.hit.o && S.hit.o.defend ? "DEFENDED" : "NO RUN");
+    const legal = !nb, balls = inn.balls + (legal ? 1 : 0);
+    hlStop(true, { team: S.teams[inn.bat].key, inn: S.cur, over: `${Math.floor(inn.balls / 6)}.${(inn.balls % 6) + 1}`, batter: st.name, kind, runs, label,
+      score: `${inn.runs + runs + (nb ? 1 : 0)}/${inn.wkts + (r.out ? 1 : 0)} (${oversStr(balls)})` });
+  }
+  const HV = { list: [], i: 0, filter: "all", back: null, saving: null };
+  const HL_FILTERS = () => [["all", "All shots", () => true], ...S.teams.map((t) => [t.key, t.key, (c) => c.team === t.key]),
+    ["bound", "Fours & sixes", (c) => c.kind === "four" || c.kind === "six"], ["wkts", "Wickets", (c) => c.kind === "wicket"]];
+  function openHighlights(back) {
+    HV.back = back; HV.filter = "all"; $("hlView").classList.remove("hidden");
+    $("hlTitle").textContent = `${S.teams[0].key} v ${S.teams[1].key} · Highlights`;
+    $("hlSub").textContent = HL.summary ? `${HL.summary.lines.join("  ·  ")}  —  ${HL.summary.result}` : "";
+    hlApply();
+  }
+  function hlApply() {
+    const fs = HL_FILTERS(), f = fs.find((x) => x[0] === HV.filter) || fs[0];
+    $("hlFilters").innerHTML = fs.map(([k, l, fn]) => `<button data-f="${k}" class="${k === HV.filter ? "on" : ""}">${esc(l)}<small>${HL.clips.filter(fn).length}</small></button>`).join("");
+    HV.list = HL.clips.filter(f[2]);
+    $("hlList").innerHTML = HV.list.map((c, i) => `<button data-i="${i}" class="k-${c.kind}"><b>${esc(c.label)}</b>${esc(c.team)} · ${c.over}</button>`).join("");
+    $("hlEmpty").classList.toggle("hidden", HV.list.length > 0);
+    hlPlayAt(0);
+  }
+  function hlPlayAt(i) {
+    const v = $("hlVideo");
+    if (!HV.list.length) { v.pause(); v.removeAttribute("src"); v.load(); $("hlCap").style.display = "none"; $("hlCount").textContent = ""; return; }
+    HV.i = Math.max(0, Math.min(HV.list.length - 1, i));
+    const c = HV.list[HV.i], col = IPL[c.team] ? hex(IPL[c.team].c1) : "#334155";
+    v.src = c.url; v.play().catch(() => {}); $("hlPlay").textContent = "⏸";
+    const cap = $("hlCap"); cap.style.display = ""; cap.className = `hlcap k-${c.kind}`;
+    cap.innerHTML = `<div class="tm" style="background:${col}">${esc(c.team)}</div><div class="tx"><b>${esc(c.label)}</b><small>${esc(c.batter)} · over ${c.over} · ${esc(c.score)}</small></div>`;
+    $("hlCount").textContent = `${HV.i + 1} / ${HV.list.length}`;
+    $("hlList").querySelectorAll("button").forEach((b) => b.classList.toggle("on", +b.dataset.i === HV.i));
+    const on = $("hlList").querySelector("button.on"); if (on) on.scrollIntoView({ block: "nearest", inline: "center" });
+  }
+  function hlClose() {
+    if (HV.saving) HV.saving.cancel = true;
+    const v = $("hlVideo"); v.pause(); v.removeAttribute("src"); v.load();
+    $("hlView").classList.add("hidden"); if (HV.back) HV.back();
+  }
+  function saveBlob(blob, name) {
+    const a = document.createElement("a"), url = URL.createObjectURL(blob);
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+  const hlBase = () => `${S.teams[0].key}-v-${S.teams[1].key}-highlights`.toLowerCase();
+  // The whole reel as one video: a title card, then each clip with its caption drawn on, then the result.
+  async function hlSaveReel() {
+    if (HV.saving || !HV.list.length) return;
+    const list = HV.list.slice(), job = (HV.saving = { cancel: false });
+    $("hlVideo").pause(); $("hlSaving").classList.remove("hidden"); $("hlSavBar").style.width = "0";
+    const W = 1280, H = 720, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
+    const vid = document.createElement("video"); vid.muted = true; vid.playsInline = true;
+    const chunks = [], rec = new MediaRecorder(cv.captureStream(30), { mimeType: HL.mime, videoBitsPerSecond: 5000000 });
+    rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    const stopped = new Promise((res) => { rec.onstop = res; });
+    const frame = () => new Promise((res) => requestAnimationFrame(res));
+    const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+    const card = (big, lines) => {
+      const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, "#0b1220"); gr.addColorStop(1, "#064e3b"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      g.textAlign = "center"; g.fillStyle = "#10b981"; g.font = "900 26px Arial, sans-serif"; g.fillText("CRICKET LEAGUE 3D", W / 2, 230);
+      g.fillStyle = "#fff"; g.font = "900 64px Arial Black, Arial, sans-serif"; g.fillText(big, W / 2, 320);
+      g.fillStyle = "#cbd5e1"; g.font = "700 30px Arial, sans-serif"; lines.forEach((l, i) => g.fillText(l, W / 2, 400 + i * 46));
+      g.textAlign = "left";
+    };
+    const hold = async (secs, draw) => { const t0 = performance.now(); while (!job.cancel && performance.now() - t0 < secs * 1000) { draw(); await frame(); } };
+    const caption = (c) => {
+      g.fillStyle = "#ef4444"; rr(24, 22, 150, 34, 6); g.fill(); g.fillStyle = "#fff"; g.font = "900 18px Arial, sans-serif"; g.fillText("HIGHLIGHTS", 40, 46);
+      g.font = "900 30px Arial, sans-serif"; const lw = Math.max(g.measureText(c.label).width, 260); g.font = "600 20px Arial, sans-serif";
+      const sub = `${c.batter} · over ${c.over} · ${c.score}`, w = 110 + Math.max(lw, g.measureText(sub).width) + 30, y = H - 118;
+      g.fillStyle = "rgba(15,23,42,.92)"; rr(24, y, w, 86, 10); g.fill();
+      g.fillStyle = IPL[c.team] ? hex(IPL[c.team].c1) : "#334155"; rr(24, y, 100, 86, 10); g.fill();
+      g.fillStyle = "#fff"; g.font = "900 28px Arial, sans-serif"; g.textAlign = "center"; g.fillText(c.team, 74, y + 54); g.textAlign = "left";
+      g.fillStyle = { six: "#c084fc", four: "#60a5fa", wicket: "#f87171" }[c.kind] || "#f8fafc"; g.font = "900 30px Arial, sans-serif"; g.fillText(c.label, 140, y + 40);
+      g.fillStyle = "#94a3b8"; g.font = "600 20px Arial, sans-serif"; g.fillText(sub, 140, y + 70);
+    };
+    rec.start(1000);
+    const sm = HL.summary;
+    await hold(2.6, () => card(`${S.teams[0].key} v ${S.teams[1].key}`, sm ? sm.lines : []));
+    for (let k = 0; k < list.length && !job.cancel; k++) {
+      $("hlSavTxt").textContent = `Making your video… shot ${k + 1} of ${list.length}`; $("hlSavBar").style.width = `${(k / list.length) * 100}%`;
+      vid.src = list[k].url;
+      try { await vid.play(); } catch (e) { continue; }
+      while (!job.cancel && !vid.ended) {
+        g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
+        const vw = vid.videoWidth || W, vh = vid.videoHeight || H, sc = Math.min(W / vw, H / vh);
+        g.drawImage(vid, (W - vw * sc) / 2, (H - vh * sc) / 2, vw * sc, vh * sc); caption(list[k]);
+        await frame();
+      }
+    }
+    if (!job.cancel && sm) await hold(2.4, () => card(sm.result, sm.lines));
+    rec.stop(); await stopped;
+    $("hlSaving").classList.add("hidden"); HV.saving = null;
+    if (!job.cancel) { saveBlob(new Blob(chunks, { type: HL.mime.split(";")[0] }), `${hlBase()}.${hlExt()}`); showToast("🎬 Highlights video saved"); }
+  }
+  $("hlVideo").addEventListener("ended", () => { if (HV.i < HV.list.length - 1) hlPlayAt(HV.i + 1); else $("hlPlay").textContent = "▶"; });
+  $("hlPlay").onclick = () => { const v = $("hlVideo"); if (!HV.list.length) return; if (v.paused) { if (v.ended && HV.i === HV.list.length - 1) return hlPlayAt(0); v.play().catch(() => {}); $("hlPlay").textContent = "⏸"; } else { v.pause(); $("hlPlay").textContent = "▶"; } };
+  $("hlPrev").onclick = () => hlPlayAt(HV.i - 1);
+  $("hlNext").onclick = () => hlPlayAt(HV.i + 1);
+  $("hlClose").onclick = hlClose;
+  $("hlFilters").onclick = (e) => { const b = e.target.closest("button"); if (b) { HV.filter = b.dataset.f; hlApply(); } };
+  $("hlList").onclick = (e) => { const b = e.target.closest("button"); if (b) hlPlayAt(+b.dataset.i); };
+  $("hlSaveClip").onclick = () => { const c = HV.list[HV.i]; if (c) saveBlob(c.blob, `${hlBase()}-${c.team}-${c.over}-${c.kind}.${hlExt()}`.toLowerCase()); };
+  $("hlSaveAll").onclick = hlSaveReel;
+  $("hlSavCancel").onclick = () => { if (HV.saving) HV.saving.cancel = true; };
+
   function toMenu() {
     if (S.tutorial) tutClose(); // (leaving the practice match counts as skipping the tutorial)
-    S.token++; S.phase = "menu"; S.inn = null; S.mode = null; S.scenario = null; S.milestone = null; boardMsg = null; resetField(); drawBoard();
+    S.token++; S.phase = "menu"; S.inn = null; S.mode = null; S.scenario = null; S.milestone = null; boardMsg = null; hlStop(false); resetField(); drawBoard();
     $("hud").classList.add("hidden"); hideMsg(); renderHome(); screen("scrHome");
   }
 
@@ -3130,7 +3342,7 @@
   function startDelivery(spec) {
     if (S.overDone) { S.thisOver = []; S.overDone = false; }
     setField(spec.field || "balanced");
-    S.del = makeDelivery(spec); S.phase = "runup"; S.runupStart = NOW;
+    S.del = makeDelivery(spec); S.phase = "runup"; S.runupStart = NOW; hlStart();
     S.delN = (S.delN || 0) + 1; // (both computers count the same deliveries: online messages about a ball carry this)
     S.del.freeHit = !!S.freeHitNext; S.freeHitNext = false; // the ball after a no-ball is a free hit
     aimMarker.visible = false;
@@ -4261,6 +4473,7 @@
   function swapStrike() { const inn = S.inn; [inn.striker, inn.non] = [inn.non, inn.striker]; }
   function finishBall(r) {
     if (S.tutorial) tutBall(r);
+    hlBall(r);
     const inn = S.inn, st = inn.batters[inn.striker], nb = !!(S.del && S.del.nb), fh = !!(S.del && S.del.freeHit);
     const runOut = r.out === "run out";
     if (r.out && !runOut && (nb || fh)) r = { runs: 0 }; // nobody is out off a no-ball or a free hit (except run out)
@@ -6472,7 +6685,7 @@
     [{ label: "Keep playing it", fn: () => screen("scrSeason") },
       { label: "Abandon it", fn: async () => { try { await call("season_reset"); SEASON = null; newSeasonScreen(); } catch (e) { screen("scrSeason"); formMsg("snMsg", e.message); } } }]);
   function renderOptions() {
-    $("optHq").checked = GFX.hq; $("optLite").checked = GFX.lite; $("optHqWarn").classList.toggle("hidden", !GFX.hq);
+    $("optHq").checked = GFX.hq; $("optLite").checked = GFX.lite; $("optHqWarn").classList.toggle("hidden", !GFX.hq); $("optHl").checked = HL.on;
     // every setting, by section: a switch for the on/off ones, a slider through the levels for the rest
     const chg = (k) => (SET[k] !== SET_DEF[k] ? `<span class="chg">changed</span>` : "");
     $("optSections").innerHTML = SETTINGS.map((sec) => `<section class="optcard"><div class="optsec">${sec.sec}</div>` + sec.items.map(([k, kind, , text, sub]) => {
@@ -6501,7 +6714,7 @@
   }
   $("optReset").onclick = () => {
     for (const k in SET_DEF) SET[k] = SET_DEF[k];
-    saveSettings(); applyVolume(); setGraphics("lite", false); setGraphics("hq", false);
+    saveSettings(); applyVolume(); HL.on = true; store.set("cl3d_nohl", null); setGraphics("lite", false); setGraphics("hq", false);
   };
   function setGraphics(key, on) { // (only one of the two at a time)
     GFX[key] = on; if (on) GFX[key === "hq" ? "lite" : "hq"] = false;
@@ -6510,6 +6723,7 @@
   }
   $("optHq").onchange = (e) => setGraphics("hq", e.target.checked);
   $("optLite").onchange = (e) => setGraphics("lite", e.target.checked);
+  $("optHl").onchange = (e) => { HL.on = e.target.checked; store.set("cl3d_nohl", HL.on ? null : "1"); if (!HL.on) hlStop(false); };
   document.querySelectorAll("[data-back]").forEach((b) => b.addEventListener("click", () => { renderHome(); screen(b.dataset.back); }));
   $("setupStart").onclick = () => { ac(); startOffline(); };
   document.querySelectorAll("#authTabs button").forEach((b) => b.addEventListener("click", () => setAuthTab(b.dataset.tab)));
@@ -6580,6 +6794,7 @@
     const n = Math.max(1, Math.ceil(el / 0.034)), dt = el / n;
     for (let i = 0; i < n; i++) { NOW += dt; update(dt); }
     updateCamera(el);
+    if (HL.rec) hlPause(S.phase === "review" || S.phase === "celebrate" || S.phase === "paused" || S.phase === "menu"); // (reviews and milestone celebrations are left out)
     crowdCheer = Math.max(0, crowdCheer - el * 0.3); // the crowd settles down a few seconds after a cheer
     crowdUniforms.uTime.value = NOW; crowdUniforms.uCheer.value = Math.min(1, crowdCheer * 1.4);
     cloudGroup.rotation.y += el * 0.004; // clouds drift across the sky
